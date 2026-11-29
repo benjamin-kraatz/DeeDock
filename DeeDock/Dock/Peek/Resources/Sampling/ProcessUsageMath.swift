@@ -4,16 +4,16 @@ import Foundation
 ///
 /// On Apple Silicon the timebase is 125/3 (one unit ≈ 41.7 ns); on Intel it is 1/1. Read it once with
 /// `mach_timebase_info` and keep it.
-nonisolated struct AppHealthMachTimebase: Sendable, Equatable {
+nonisolated struct MachTimebase: Sendable, Equatable {
     let numerator: UInt32
     let denominator: UInt32
 
-    static func current() -> AppHealthMachTimebase {
+    static func current() -> MachTimebase {
         var info = mach_timebase_info_data_t()
         guard mach_timebase_info(&info) == KERN_SUCCESS, info.denom != 0 else {
-            return AppHealthMachTimebase(numerator: 1, denominator: 1)
+            return MachTimebase(numerator: 1, denominator: 1)
         }
-        return AppHealthMachTimebase(numerator: info.numer, denominator: info.denom)
+        return MachTimebase(numerator: info.numer, denominator: info.denom)
     }
 
     func seconds(_ units: UInt64) -> Double {
@@ -22,7 +22,7 @@ nonisolated struct AppHealthMachTimebase: Sendable, Equatable {
 }
 
 /// One process's cumulative counters, as `proc_pid_rusage` reports them, converted to usable units.
-nonisolated struct AppHealthProcessCounters: Sendable, Equatable {
+nonisolated struct ProcessCounters: Sendable, Equatable {
     /// User plus system CPU time since the process started, in seconds.
     var cpuSeconds: Double
     /// Package idle wake-ups since the process started.
@@ -30,11 +30,11 @@ nonisolated struct AppHealthProcessCounters: Sendable, Equatable {
     /// Energy since the process started, in nanojoules. Zero means the kernel reports none.
     var energy: UInt64
 
-    static let zero = AppHealthProcessCounters(cpuSeconds: 0, idleWakeups: 0, energy: 0)
+    static let zero = ProcessCounters(cpuSeconds: 0, idleWakeups: 0, energy: 0)
 }
 
 /// What one process contributes to one tick.
-nonisolated enum AppHealthDeltaMath {
+nonisolated enum ProcessDeltaMath {
     /// The counters a process accumulated since the previous tick.
     ///
     /// - A process seen at the previous tick contributes `current − previous`, clamped at zero so a counter that
@@ -47,10 +47,10 @@ nonisolated enum AppHealthDeltaMath {
     /// - Parameters:
     ///   - startedAt: The process start, `ri_proc_start_abstime`, in mach absolute time units.
     ///   - previousTickAt: When the previous tick read its counters, in the same units; nil on a baseline tick.
-    static func delta(current: AppHealthProcessCounters, previous: AppHealthProcessCounters?,
-                      startedAt: UInt64, previousTickAt: UInt64?) -> AppHealthProcessCounters {
+    static func delta(current: ProcessCounters, previous: ProcessCounters?,
+                      startedAt: UInt64, previousTickAt: UInt64?) -> ProcessCounters {
         if let previous {
-            return AppHealthProcessCounters(
+            return ProcessCounters(
                 cpuSeconds: max(0, current.cpuSeconds - previous.cpuSeconds),
                 idleWakeups: current.idleWakeups >= previous.idleWakeups ? current.idleWakeups - previous.idleWakeups : 0,
                 energy: current.energy >= previous.energy ? current.energy - previous.energy : 0)
@@ -61,7 +61,7 @@ nonisolated enum AppHealthDeltaMath {
 }
 
 /// One app's processes added up over one tick.
-nonisolated struct AppHealthAppUsage: Sendable, Equatable {
+nonisolated struct AppProcessUsage: Sendable, Equatable {
     var cpuMain: Double = 0
     var cpuHelpers: Double = 0
     var mem: UInt64 = 0
@@ -76,12 +76,12 @@ nonisolated struct AppHealthAppUsage: Sendable, Equatable {
     /// Adds one process.
     ///
     /// - Parameters:
-    ///   - delta: The process's share of this tick (see `AppHealthDeltaMath`).
+    ///   - delta: The process's share of this tick (see `ProcessDeltaMath`).
     ///   - footprint: The process's current physical footprint, in bytes.
     ///   - reportsEnergy: Whether the kernel reports any energy for this process (its cumulative value is
     ///     non-zero). An app's energy is nil only when none of its processes do.
     ///   - isMain: The process is the app's main process rather than a helper.
-    mutating func add(_ delta: AppHealthProcessCounters, footprint: UInt64, reportsEnergy: Bool, isMain: Bool) {
+    mutating func add(_ delta: ProcessCounters, footprint: UInt64, reportsEnergy: Bool, isMain: Bool) {
         if isMain {
             cpuMain += delta.cpuSeconds
             memMain &+= footprint

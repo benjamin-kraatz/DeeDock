@@ -2,8 +2,8 @@ import AppKit
 
 /// Samples one app's CPU, memory, and network while a Window Peek is open, and stops when it closes.
 ///
-/// CPU and memory come from `AppHealthProcessSampler`, so a number here means the same thing as
-/// App Health: the main process plus helpers whose parent chain or bundle path reaches the app.
+/// CPU and memory come from `ProcessUsageSampler`: the main process plus helpers whose parent
+/// chain or bundle path reaches the app.
 /// Network uses those same process ids. System helpers launchd starts from `/System`, such as
 /// Safari's WebContent processes, are absent for the same reason. The libproc pass runs on the
 /// sampler's actor, and network callbacks arrive on their own queue. Nothing is written down.
@@ -27,7 +27,7 @@ final class WindowPeekResourceMonitor {
         self.generation = generation
         task?.cancel()
         network.start()
-        let sampler = AppHealthProcessSampler()
+        let sampler = ProcessUsageSampler()
         task = Task { @MainActor [weak self] in
             while !Task.isCancelled {
                 guard let self, self.generation == generation else { return }
@@ -76,13 +76,12 @@ final class WindowPeekResourceMonitor {
 enum WindowPeekResourceTarget {
     /// Every live instance of `reference`. Instances share one key, the bundle identifier or, when
     /// the app has none, the bundle path, so their use is added together.
-    static func apps(matching reference: ApplicationReference) -> [AppHealthWatchedApp] {
+    static func apps(matching reference: ApplicationReference) -> [SampledApp] {
         let key = reference.bundleIdentifier ?? reference.url.standardizedFileURL.path
         return NSWorkspace.shared.runningApplications.compactMap { application in
             guard !application.isTerminated, matches(application, reference) else { return nil }
-            return AppHealthWatchedApp(bundleID: key, kind: AppHealthAppKind(application.activationPolicy),
-                                       pid: application.processIdentifier,
-                                       bundlePath: application.bundleURL?.standardizedFileURL.path)
+            return SampledApp(bundleID: key, pid: application.processIdentifier,
+                              bundlePath: application.bundleURL?.standardizedFileURL.path)
         }
     }
 

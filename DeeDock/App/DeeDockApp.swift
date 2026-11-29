@@ -58,7 +58,6 @@ struct DeeDockApp: App {
                 Button(.fusionTitle) { delegate.coordinator.showFusion() }
                 VaporMenuToggle(vapor: delegate.coordinator.vapor)
                 OpenSystemSettingsCloneButton()
-                AppHealthMenuButton(controller: delegate.appHealth) { delegate.appHealthLabelling.showPicker() }
             } header: { Text(.menuSectionTools) }
             Divider()
             OpenDockSettingsButton()
@@ -101,8 +100,7 @@ struct DeeDockApp: App {
                              loginItems: delegate.loginItems, menuBarIcon: delegate.menuBarIcon,
                              windowAccess: delegate.windowAccess,
                              screenCapture: delegate.screenCapture,
-                             coordinator: delegate.coordinator,
-                             appHealth: delegate.appHealth)
+                             coordinator: delegate.coordinator)
             .background { SettingsWindowRegistration() }
             .environment(\.appUpdater, delegate.updater)
         }

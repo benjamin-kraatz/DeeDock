@@ -2,7 +2,7 @@ import Foundation
 
 /// One glance at the app Window Peek is showing: current processor use, memory, and network, with no history.
 ///
-/// CPU is the same scale Activity Monitor and App Health use, where 100 is one core fully busy.
+/// CPU is the same scale Activity Monitor uses, where 100 is one core fully busy.
 /// It stays nil on the baseline sample, which only records counters. Memory is the summed physical
 /// footprint of the app and the helpers attribution can see, and is valid on the first sample.
 /// Network is nil until a second sample, and nil when the private interface is unavailable.
@@ -13,7 +13,7 @@ nonisolated struct WindowPeekResourceReading: Equatable, Sendable {
     var network: WindowPeekNetworkRate?
 
     /// Nil when `usage` names no process, so a quit app does not keep showing its last numbers.
-    init?(usage: AppHealthAppUsage, interval: Double?, network: WindowPeekNetworkRate? = nil) {
+    init?(usage: AppProcessUsage, interval: Double?, network: WindowPeekNetworkRate? = nil) {
         guard usage.procs > 0 else { return nil }
         memoryBytes = usage.mem
         cpuPercent = if let interval, interval > 0 { usage.cpu / interval * 100 } else { nil }

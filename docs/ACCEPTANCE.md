@@ -1869,7 +1869,7 @@ new and existing settings. Display profiles inherit it, and presets leave it unc
 Peek is open and the switch is on, figures under the title show the app's current processor use,
 memory, and down/up rate: a symbol and a number each. The first pass reports memory only; CPU and
 the network rate appear after about a second. A narrow panel moves the network figures to a second
-line. Rates under 1 kB/s read "< 1 kB/s". CPU and memory use `AppHealthProcessSampler`. Network
+line. Rates under 1 kB/s read "< 1 kB/s". CPU and memory use `ProcessUsageSampler`. Network
 uses NetworkStatistics, the private interface behind Activity Monitor, resolved with `dlsym` and
 gated to macOS 27 after a probe on 27.2 (`NStatManagerCreate`, TCP and UDP subscription, pid and
 byte-count dictionaries, `NStatManagerDestroy`). Closing Peek cancels the pass and drops the flow

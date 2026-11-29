@@ -112,8 +112,7 @@ enum SettingsSection: Hashable, Identifiable {
         case .extras:
             [[.islands, .shelfAndTrash, .drives, .hub, .capsules, .badges, .notificationFeed],
              [.actionTiles, .soapBubbles],
-             [.multipleDisplays],
-             [.appHealth]]
+             [.multipleDisplays]]
         case .windowsFocus:
             [[.windowPeek, .harbor, .robi], [.permissions]]
         case .suggestionsHistory:

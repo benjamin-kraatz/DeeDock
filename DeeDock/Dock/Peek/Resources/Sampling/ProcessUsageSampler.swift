@@ -2,24 +2,26 @@ import Darwin
 import Foundation
 
 /// The result of one sampler pass.
-nonisolated struct AppHealthSamplerResult: Sendable {
+nonisolated struct ProcessUsageResult: Sendable {
     /// Seconds since the previous pass, or nil on a baseline pass, whose deltas mean nothing.
     let interval: Double?
     /// Per bundle identifier. An app with no attributable process this pass is absent.
-    let usage: [String: AppHealthAppUsage]
+    let usage: [String: AppProcessUsage]
     /// Process identifiers attributed to each bundle this pass, main process and helpers.
     /// Empty when a caller does not need them.
     var pids: [String: Set<pid_t>] = [:]
-    /// Thread CPU time the pass spent, in milliseconds.
-    let costMilliseconds: Double
 }
 
-/// Reads per-app resource use. The live implementation is `AppHealthProcessSampler`; tests pass a fake.
-nonisolated protocol AppHealthSampling: Actor {
-    /// Forgets every process's previous counters, so the next pass only re-establishes baselines.
-    func resetBaselines()
-    /// Reads every same-user process once and attributes its use over the interval to `apps`.
-    func sample(_ apps: [AppHealthWatchedApp]) -> AppHealthSamplerResult
+/// One running app the sampler attributes processes to.
+///
+/// `bundlePath` lives only in memory: the sampler uses it to attribute embedded helpers whose parent chain ends at
+/// launchd. It is never written or logged.
+nonisolated struct SampledApp: Sendable, Equatable {
+    /// The key usage is reported under: the bundle identifier, or another stable key the caller picks.
+    let bundleID: String
+    let pid: pid_t
+    /// The app bundle's file-system path, for helper attribution only.
+    let bundlePath: String?
 }
 
 /// Reads libproc for every same-user process, attributes each process to a watched app, and turns cumulative
@@ -29,7 +31,7 @@ nonisolated protocol AppHealthSampling: Actor {
 /// only for processes owned by the current user, so other users' processes are skipped up front. Executable paths
 /// are read at most once per process lifetime, only for processes whose parent chain does not reach an app, and
 /// never leave this actor.
-actor AppHealthProcessSampler: AppHealthSampling {
+actor ProcessUsageSampler {
     /// One process instance for delta bookkeeping: a pid is reused, its start time is not.
     private struct ProcessKey: Hashable {
         let pid: pid_t
@@ -44,9 +46,9 @@ actor AppHealthProcessSampler: AppHealthSampling {
         let microseconds: UInt64
     }
 
-    private let timebase = AppHealthMachTimebase.current()
+    private let timebase = MachTimebase.current()
     private let userID = getuid()
-    private var previous: [ProcessKey: AppHealthProcessCounters] = [:]
+    private var previous: [ProcessKey: ProcessCounters] = [:]
     private var previousTickAt: UInt64?
     /// Executable paths of processes attributed by path; an empty string records a failed read.
     private var paths: [ProcessIdentity: String] = [:]
@@ -58,13 +60,8 @@ actor AppHealthProcessSampler: AppHealthSampling {
 
     init() {}
 
-    func resetBaselines() {
-        previous.removeAll()
-        previousTickAt = nil
-    }
-
-    func sample(_ apps: [AppHealthWatchedApp]) -> AppHealthSamplerResult {
-        let costStart = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
+    /// Reads every same-user process once and attributes its use since the previous pass to `apps`.
+    func sample(_ apps: [SampledApp]) -> ProcessUsageResult {
         let now = mach_absolute_time()
         let mainProcesses = Dictionary(apps.map { ($0.pid, $0.bundleID) }, uniquingKeysWith: { first, _ in first })
         updateBundles(apps)
@@ -77,27 +74,27 @@ actor AppHealthProcessSampler: AppHealthSampling {
         }
         let parents = table.mapValues(\.parent)
 
-        var usage: [String: AppHealthAppUsage] = [:]
+        var usage: [String: AppProcessUsage] = [:]
         var pids: [String: Set<pid_t>] = [:]
-        var current: [ProcessKey: AppHealthProcessCounters] = [:]
+        var current: [ProcessKey: ProcessCounters] = [:]
         for (pid, entry) in table {
-            let owner: AppHealthAttribution.Owner
-            if let found = AppHealthAttribution.owner(of: pid, parents: parents, mainProcesses: mainProcesses) {
+            let owner: ProcessAttribution.Owner
+            if let found = ProcessAttribution.owner(of: pid, parents: parents, mainProcesses: mainProcesses) {
                 owner = found
             } else if let app = pathOwner(of: entry.identity) {
-                owner = AppHealthAttribution.Owner(app: app, role: .helper)
+                owner = ProcessAttribution.Owner(app: app, role: .helper)
             } else {
                 continue
             }
             guard let rusage = Self.resourceUsage(pid) else { continue }
             let key = ProcessKey(pid: pid, startedAt: rusage.ri_proc_start_abstime)
-            let counters = AppHealthProcessCounters(
+            let counters = ProcessCounters(
                 cpuSeconds: timebase.seconds(rusage.ri_user_time &+ rusage.ri_system_time),
                 idleWakeups: rusage.ri_pkg_idle_wkups, energy: rusage.ri_energy_nj)
-            let delta = AppHealthDeltaMath.delta(current: counters, previous: previous[key],
+            let delta = ProcessDeltaMath.delta(current: counters, previous: previous[key],
                                                  startedAt: key.startedAt, previousTickAt: previousTickAt)
             current[key] = counters
-            usage[owner.app, default: AppHealthAppUsage()]
+            usage[owner.app, default: AppProcessUsage()]
                 .add(delta, footprint: rusage.ri_phys_footprint, reportsEnergy: counters.energy > 0,
                      isMain: owner.role == .main)
             pids[owner.app, default: []].insert(pid)
@@ -109,13 +106,12 @@ actor AppHealthProcessSampler: AppHealthSampling {
         let interval = previousTickAt.map { timebase.seconds(now &- $0) }
         previous = current
         previousTickAt = now
-        let cost = Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) &- costStart) / 1_000_000
-        return AppHealthSamplerResult(interval: interval, usage: usage, pids: pids, costMilliseconds: cost)
+        return ProcessUsageResult(interval: interval, usage: usage, pids: pids)
     }
 
     /// Keeps the bundle list current and drops path-based owners when it changes, since an app launching or
     /// quitting can change which bundle a helper's path falls in. Cached paths stay valid.
-    private func updateBundles(_ apps: [AppHealthWatchedApp]) {
+    private func updateBundles(_ apps: [SampledApp]) {
         let next = apps.compactMap { app -> (path: String, app: String)? in
             guard let raw = app.bundlePath else { return nil }
             let resolved = resolvedBundlePaths[raw] ?? URL(fileURLWithPath: raw).resolvingSymlinksInPath().path
@@ -140,7 +136,7 @@ actor AppHealthProcessSampler: AppHealthSampling {
             path = Self.executablePath(identity.pid) ?? ""
             paths[identity] = path
         }
-        let owner = path.isEmpty ? nil : AppHealthAttribution.owner(executablePath: path, bundles: bundles)
+        let owner = path.isEmpty ? nil : ProcessAttribution.owner(executablePath: path, bundles: bundles)
         pathOwners[identity] = .some(owner)
         return owner
     }
