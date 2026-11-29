@@ -24,6 +24,8 @@ enum SettingsPage: String, CaseIterable, Identifiable, Hashable {
     case softwareUpdate
     case menuBar
     case startup
+    /// How dock tiles' right-click menus are laid out. Writes the app-wide `groupTileMenus`.
+    case tileMenus
     case privacy
 
     // Features — app-wide capabilities.
@@ -59,7 +61,7 @@ enum SettingsPage: String, CaseIterable, Identifiable, Hashable {
     var group: Group {
         switch self {
         case .appearance, .appNames, .background, .position, .behavior, .shownApps: .dock
-        case .about, .softwareUpdate, .menuBar, .startup, .privacy: .general
+        case .about, .softwareUpdate, .menuBar, .startup, .tileMenus, .privacy: .general
         case .islands, .shelfAndTrash, .drives, .hub, .capsules, .badges, .notificationFeed, .windowPeek, .harbor, .robi,
              .actionTiles, .multipleDisplays, .permissions,
              .appSuggestions, .localHistory, .soapBubbles, .discovery, .appHealth: .features
@@ -88,6 +90,7 @@ enum SettingsPage: String, CaseIterable, Identifiable, Hashable {
         case .softwareUpdate: .updatesSectionTitle
         case .menuBar: .menuBarIconTitle
         case .startup: .settingsStartup
+        case .tileMenus: .settingsTileMenusTitle
         case .privacy: .settingsPrivacy
         case .islands: .islandsTitle
         case .shelfAndTrash: .settingsShelfAndTrash
@@ -158,6 +161,7 @@ enum SettingsPage: String, CaseIterable, Identifiable, Hashable {
         case .softwareUpdate: .symbol("arrow.down.circle.fill")
         case .menuBar: .symbol("menubar.rectangle")
         case .startup: .symbol("power")
+        case .tileMenus: .symbol("contextualmenu.and.cursorarrow")
         case .privacy: .symbol("hand.raised.fill")
         case .islands: .symbol("rectangle.split.3x1.fill")
         case .shelfAndTrash: .symbol("tray.full.fill")
@@ -189,7 +193,7 @@ enum SettingsPage: String, CaseIterable, Identifiable, Hashable {
         case .position: Color(red: 0.16, green: 0.55, blue: 0.98)
         case .behavior: Color(red: 0.12, green: 0.62, blue: 0.47)
         case .shownApps: Color(red: 0.86, green: 0.48, blue: 0.10)
-        case .about, .menuBar: Color(red: 0.42, green: 0.45, blue: 0.50)
+        case .about, .menuBar, .tileMenus: Color(red: 0.42, green: 0.45, blue: 0.50)
         case .softwareUpdate: Color(red: 0.16, green: 0.55, blue: 0.98)
         case .startup: Color(red: 0.20, green: 0.66, blue: 0.32)
         case .privacy: Color(red: 0.16, green: 0.55, blue: 0.98)
@@ -223,7 +227,7 @@ enum SettingsPage: String, CaseIterable, Identifiable, Hashable {
         case .position: [Color(red: 0.32, green: 0.78, blue: 1.0), Color(red: 0.06, green: 0.42, blue: 0.94)]
         case .behavior: [.mint, .teal]
         case .shownApps: [Color(red: 1.0, green: 0.70, blue: 0.24), Color(red: 0.86, green: 0.40, blue: 0.05)]
-        case .about, .menuBar: [Color(red: 0.62, green: 0.65, blue: 0.70), Color(red: 0.36, green: 0.39, blue: 0.44)]
+        case .about, .menuBar, .tileMenus: [Color(red: 0.62, green: 0.65, blue: 0.70), Color(red: 0.36, green: 0.39, blue: 0.44)]
         case .softwareUpdate: [Color(red: 0.42, green: 0.78, blue: 1.0), Color(red: 0.10, green: 0.44, blue: 0.92)]
         case .startup: [Color(red: 0.44, green: 0.84, blue: 0.46), Color(red: 0.10, green: 0.56, blue: 0.24)]
         case .privacy: [Color(red: 0.42, green: 0.78, blue: 1.0), Color(red: 0.10, green: 0.44, blue: 0.92)]
@@ -261,6 +265,7 @@ enum SettingsPage: String, CaseIterable, Identifiable, Hashable {
         case .robi: .robiSettingsKeywords
         case .soapBubbles: .soapBubblesSettingsKeywords
         case .appHealth: .appHealthSettingsKeywords
+        case .tileMenus: .settingsTileMenusKeywords
         case .appearance, .appNames, .background: .settingsAppearanceKeywords
         case .position: .settingsPositionKeywords
         case .behavior, .shownApps: .settingsBehaviorKeywords

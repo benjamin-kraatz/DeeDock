@@ -142,8 +142,13 @@ final class DockCoordinator {
     /// The displays last reported to analytics; nil until the launch arrangement is known.
     @ObservationIgnored private var reportedDisplayIDs: Set<String>?
     @ObservationIgnored private var occupancySuspended = false
+    /// Whether this launch is the first on this Mac: no settings, display profiles, or tour record
+    /// existed when the coordinator was created. Read once, because this launch writes those keys.
+    @ObservationIgnored private let isNewInstall: Bool
 
     init(windowAccess: WindowAccessController, screenCapture: ScreenCaptureAccessController) {
+        // First, before the migration and the stores below can write the keys it reads.
+        isNewInstall = !AnalyticsConsentStore.hasEarlierLaunch(in: .standard)
         // Must run before the stores below read the keys it writes.
         DockModesMigration().run()
         let settings = DockSettingsStore(repository: DockSettingsRepository())
@@ -230,6 +235,9 @@ final class DockCoordinator {
         if !settings.value.harborShortcutEnabled { discovery.markUsed(.harbor) }
         // Someone who turned Flix Files off has decided; the tip would only nag.
         if !flix.settings.isEnabled { discovery.markUsed(.flix) }
+        // The grouped-menu tip is for people who knew the old menu. A new install never saw it, and
+        // someone who turned grouping off has already found the switch.
+        if isNewInstall || !settings.value.groupTileMenus { discovery.markUsed(.groupedTileMenus) }
         notificationFeedPopover.prepareSettings = { [weak self] in self?.settingsNotificationFeedRequest = true }
         configurePlugins()
         configureHarbor()
@@ -270,6 +278,9 @@ final class DockCoordinator {
                 return .none
             case .flix:
                 flix.openFromAnywhere()
+                return .none
+            case .groupedTileMenus:
+                // The tip only informs. The controller already recorded use, so it never returns.
                 return .none
             }
         }
@@ -421,6 +432,8 @@ final class DockCoordinator {
             if self?.settings.value.islands.isEnabled == true { self?.discovery.markUsed(.islands) }
             // Same permanent suppression as at start-up: the Radar tip names a shortcut that is now off.
             if self?.settings.value.harborShortcutEnabled == false { self?.discovery.markUsed(.harbor) }
+            // Turning grouping off answers the grouped-menu tip; turning it back on does not revive it.
+            if self?.settings.value.groupTileMenus == false { self?.discovery.markUsed(.groupedTileMenus) }
             self?.harbor.configureShortcut(enabled: self?.settings.value.harborShortcutEnabled ?? false)
             self?.configureHubGlass()
             self?.configureVolumeReads()

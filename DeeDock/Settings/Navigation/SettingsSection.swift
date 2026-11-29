@@ -106,7 +106,7 @@ enum SettingsSection: Hashable, Identifiable {
     var pageGroups: [[SettingsPage]] {
         switch self {
         case .general:
-            [[.about], [.menuBar, .startup], [.privacy]]
+            [[.about], [.menuBar, .startup, .tileMenus], [.privacy]]
         case .dock, .display:
             SettingsPage.dockGroups
         case .extras:

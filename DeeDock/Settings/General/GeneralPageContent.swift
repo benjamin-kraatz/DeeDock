@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// App-wide preferences. These stay usable even when display configuration cannot be loaded,
-/// so nothing here is disabled by an unreadable dock settings file.
+/// App-wide preferences. These stay usable even when display configuration cannot be loaded.
+/// Only Tile Menus is stored in the dock settings document, so only its switch freezes while that
+/// document is unreadable.
 struct GeneralPageContent: View {
     let page: SettingsPage
     let context: SettingsContext
@@ -22,6 +23,8 @@ struct GeneralPageContent: View {
                                   refresh: controller.refresh, openSettings: controller.openSystemSettings,
                                   dismissError: controller.dismissError)
                 .onAppear { controller.refresh() }
+        case .tileMenus:
+            TileMenuSettingsCard(isOn: context.source().binding(\.groupTileMenus), locked: context.isLocked())
         case .privacy:
             AnalyticsSettingsCard(analytics: .shared)
         default:

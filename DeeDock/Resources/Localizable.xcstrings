@@ -3241,6 +3241,60 @@
         }
       }
     },
+    "discoveryGroupedTileMenusGotIt" : {
+      "comment" : "Discovery callout primary button for the grouped tile menus tip. It closes the tip for good.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verstanden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Got It"
+          }
+        }
+      }
+    },
+    "discoveryGroupedTileMenusMessage" : {
+      "comment" : "Discovery callout text about grouped tile menus. Options and Dock are submenu names; Pin, Move, Islands, Fuse (“Verbinden” in German, from “Mit anderer App verbinden”), Auto-Hide, Position, and Settings are menu items; Settings → General is the settings location.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Rechtsklick auf eine App zeigt jetzt weniger Zeilen. Anpinnen, Verschieben, Inseln und Verbinden findest du unter „Optionen“. „Automatisch verstecken“, Position und Einstellungen stehen unter „Dock“. Die alte Liste kannst du in den Einstellungen unter „Allgemein“ zurückholen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Right-clicking an app now shows fewer rows. Pin, Move, Islands, and Fuse live under Options; Auto-Hide, Position, and Settings live under Dock. You can bring back the old list in Settings → General."
+          }
+        }
+      }
+    },
+    "discoveryGroupedTileMenusTitle" : {
+      "comment" : "Discovery tip title telling updating users that app tile right-click menus are grouped now.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufgeräumte App-Menüs"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidier app menus"
+          }
+        }
+      }
+    },
     "discoveryHarborMessage" : {
       "comment" : "Discovery callout text announcing Radar. Find a Window was the removed window search; use its former German name „Fenster suchen“.",
       "extractionState" : "manual",
@@ -16819,6 +16873,42 @@
         }
       }
     },
+    "settingsGroupTileMenus" : {
+      "comment" : "Settings → General → Tile Menus: switch that groups dock tile context-menu items into Options and Dock submenus. On by default.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menüeinträge gruppieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Group tile menu items"
+          }
+        }
+      }
+    },
+    "settingsGroupTileMenusHelp" : {
+      "comment" : "Settings → General → Tile Menus: footnote under the grouping switch. Options and Dock are the submenu names; Pin, Move, Islands, Show in Finder, Auto-Hide, Position, and Settings are menu items. Use the same names as those items.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Rechtsklick-Menü einer Dock-Kachel zeigt Anpinnen, Verschieben, Inseln und „In Finder anzeigen“ unter „Optionen“. „Automatisch verstecken“, Position und Einstellungen stehen unter „Dock“."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Right-click menus on dock tiles put Pin, Move, Islands, and Show in Finder under Options, and Auto-Hide, Position, and Settings under Dock."
+          }
+        }
+      }
+    },
     "settingsHubKeywords" : {
       "comment" : "Settings search keywords for the DOKK Hub page, separated by spaces. Translate each word; not shown.",
       "extractionState" : "manual",
@@ -17013,6 +17103,78 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "DOKK Hub"
+          }
+        }
+      }
+    },
+    "settingsTileMenusKeywords" : {
+      "comment" : "Settings search: space-separated extra words that find the Tile Menus page. Not shown on screen; include common synonyms.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "rechtsklick sekundärklick kontextmenü kachelmenü menüeinträge untermenü optionen dock gruppieren anpinnen ablösen verschieben inseln finder automatisch verstecken position right-click context menu"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "right-click secondary click context menu tile menus submenu options dock group grouped pin unpin move islands show in finder auto-hide position"
+          }
+        }
+      }
+    },
+    "settingsTileMenusTitle" : {
+      "comment" : "Settings → General: page and card title for how dock tiles' right-click menus are laid out.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kachelmenüs"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tile Menus"
+          }
+        }
+      }
+    },
+    "tileMenuDock" : {
+      "comment" : "Dock tile context-menu submenu that holds Auto-Hide, Position, and Settings… when tile menus are grouped. Names the DOKK dock itself; keep “Dock”.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dock"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dock"
+          }
+        }
+      }
+    },
+    "tileMenuOptions" : {
+      "comment" : "App tile context-menu submenu that holds Pin or Unpin, Move, Islands, Pin on Display, Show in Finder, Fuse with another app, and Badge Details when tile menus are grouped.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optionen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Options"
           }
         }
       }

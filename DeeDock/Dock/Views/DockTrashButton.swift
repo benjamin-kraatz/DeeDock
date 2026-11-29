@@ -121,9 +121,8 @@ private struct TrashContextMenuBridge: NSViewRepresentable {
                 enabled: item?.state != .unavailable)
             add(.trashEmptyAction, action: #selector(empty), symbol: "trash.slash", to: menu,
                 enabled: item?.state == .full)
-            interaction?.arrangementMenu.addItems(to: menu)
-            menu.addItem(.separator())
-            add(.actionSettings, action: #selector(settings), symbol: "gear", to: menu)
+            menu.addTileMenuEnding(interaction?.arrangementMenu,
+                                   settings: make(.actionSettings, action: #selector(settings), symbol: "gear"))
             trackedMenu = menu
             NSMenu.popUpContextMenu(menu, with: event, for: self)
             tracking?(false)
@@ -132,11 +131,16 @@ private struct TrashContextMenuBridge: NSViewRepresentable {
 
         private func add(_ title: LocalizedStringResource, action: Selector, symbol: String,
                          to menu: NSMenu, enabled: Bool = true) {
+            menu.addItem(make(title, action: action, symbol: symbol, enabled: enabled))
+        }
+
+        private func make(_ title: LocalizedStringResource, action: Selector, symbol: String,
+                          enabled: Bool = true) -> NSMenuItem {
             let entry = NSMenuItem(title: String(localized: title), action: action, keyEquivalent: "")
             entry.target = self
             entry.isEnabled = enabled
             entry.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
-            menu.addItem(entry)
+            return entry
         }
 
         func menuWillOpen(_ menu: NSMenu) { tracking?(true) }

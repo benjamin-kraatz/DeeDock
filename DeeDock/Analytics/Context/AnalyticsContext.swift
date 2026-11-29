@@ -186,6 +186,7 @@ enum AnalyticsContext {
          "harbor_shortcut_enabled": AnalyticsValue(settings.harborShortcutEnabled),
          "harbor_show_app_names": AnalyticsValue(settings.harborShowsAppNames),
          "hub_glass_tint": AnalyticsValue(settings.hubGlassTint),
+         "group_tile_menus": AnalyticsValue(settings.groupTileMenus),
          "show_volumes": AnalyticsValue(settings.showVolumes),
          "soap_bubble_effects": AnalyticsValue(settings.soapBubbleEffects)]
     }

@@ -60,9 +60,8 @@ struct FolderContextMenuBridge: NSViewRepresentable {
                 parent.submenu = submenu; menu.addItem(parent)
             }
             if !item.isDownloads { add(.actionUnpin, action: #selector(unpin), symbol: "pin.slash", to: menu) }
-            interaction?.arrangementMenu.addItems(to: menu)
-            menu.addItem(.separator())
-            add(.actionSettings, action: #selector(settings), symbol: "gear", to: menu)
+            let settingsItem = make(.actionSettings, action: #selector(settings), symbol: "gear")
+            menu.addTileMenuEnding(interaction?.arrangementMenu, settings: settingsItem)
             menu.autoenablesItems = false
             trackedMenu = menu
             NSMenu.popUpContextMenu(menu, with: event, for: self)
@@ -71,10 +70,15 @@ struct FolderContextMenuBridge: NSViewRepresentable {
 
         private func add(_ title: LocalizedStringResource, action: Selector, symbol: String? = nil,
                          to menu: NSMenu, enabled: Bool = true, state: NSControl.StateValue = .off) {
+            menu.addItem(make(title, action: action, symbol: symbol, enabled: enabled, state: state))
+        }
+
+        private func make(_ title: LocalizedStringResource, action: Selector, symbol: String? = nil,
+                          enabled: Bool = true, state: NSControl.StateValue = .off) -> NSMenuItem {
             let entry = NSMenuItem(title: String(localized: title), action: action, keyEquivalent: "")
             entry.target = self; entry.isEnabled = enabled; entry.state = state
             if let symbol { entry.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil) }
-            menu.addItem(entry)
+            return entry
         }
 
         func menuWillOpen(_ menu: NSMenu) { tracking?(true) }

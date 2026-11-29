@@ -84,6 +84,11 @@ struct DockSettings: Codable, Equatable {
     /// so existing users get the tint too. Reduce Transparency's opaque background ignores it.
     /// Shared across displays.
     var hubGlassTint: Bool = true
+    /// Whether dock tile context menus fold pin management and tools into an **Options** submenu
+    /// and Auto-Hide, Position, and Settings into a **Dock** submenu (DEE-167). Off keeps the
+    /// earlier flat list. Documents saved before this key decode as on, so updating users get the
+    /// grouped menus too. Shared across displays.
+    var groupTileMenus: Bool = true
     /// Where the App Launcher tile sits. Documents saved before this key keep their
     /// `launcherAtStart` choice as `start` or `end`.
     var launcherPosition: LauncherDockPosition = .start
@@ -220,7 +225,7 @@ extension DockSettings {
         case showBackground, backgroundOpacity, fadeWhenIdle, fadeTarget, idleOpacity, idleDelay, fadeOutDuration, restoreDuration
         case showAppBadges, showAppBadgeCounts
         case launcherPosition, appVisibility, secondaryDisplayAppsOnly, showShelf, showNotificationFeed, notificationFeedClearsOnClose, showHarborTile, harborShortcutEnabled, harborShowsAppNames, showSessionCapsules, showTrash, confirmBeforeEmptyingTrash, tooltipPreset
-        case hubGlassTint
+        case hubGlassTint, groupTileMenus
         case showVolumes, showDiskImages, showNetworkVolumes, showTimeMachineVolumes, confirmBeforeEjectingDisks
         case windowPeekEnabled, windowPeekSplitEnabled, windowPeekEnlargeEnabled, windowPeekResourcesEnabled
         case windowPeekSize, windowPeekLayout, windowPeekStyle
@@ -261,6 +266,7 @@ extension DockSettings {
         harborShortcutEnabled = try values.decodeIfPresent(Bool.self, forKey: .harborShortcutEnabled) ?? true
         harborShowsAppNames = try values.decodeIfPresent(Bool.self, forKey: .harborShowsAppNames) ?? false
         hubGlassTint = try values.decodeIfPresent(Bool.self, forKey: .hubGlassTint) ?? true
+        groupTileMenus = try values.decodeIfPresent(Bool.self, forKey: .groupTileMenus) ?? true
         let legacy = try decoder.container(keyedBy: LegacyCodingKeys.self)
         launcherPosition = try values.decodeIfPresent(LauncherDockPosition.self, forKey: .launcherPosition)
             ?? LauncherDockPosition(legacyAtStart: legacy.decodeIfPresent(Bool.self, forKey: .launcherAtStart) ?? true)

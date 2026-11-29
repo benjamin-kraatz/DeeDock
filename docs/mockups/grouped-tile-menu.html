@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grouped Tile Menus</title>
+<style>
+  :root {
+    --bg: #eef0f4; --panel: #ffffff; --ink: #1d1d1f; --muted: #6e6e73; --line: #d8d8de;
+    --accent: #0a84ff; --menu: rgba(246,246,248,.82); --menu-ink: #1d1d1f; --menu-muted: #8e8e93;
+    --menu-sep: rgba(0,0,0,.10); --menu-hover: #0a84ff; --wall-a: #9ab7e8; --wall-b: #e5b9d6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #16171a; --panel: #1f2024; --ink: #f2f2f5; --muted: #9a9aa2; --line: #33343a;
+      --menu: rgba(44,44,48,.80); --menu-ink: #f2f2f5; --menu-muted: #8d8d93; --menu-sep: rgba(255,255,255,.12);
+      --wall-a: #1d2c52; --wall-b: #4b2350;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #16171a; --panel: #1f2024; --ink: #f2f2f5; --muted: #9a9aa2; --line: #33343a;
+    --menu: rgba(44,44,48,.80); --menu-ink: #f2f2f5; --menu-muted: #8d8d93; --menu-sep: rgba(255,255,255,.12);
+    --wall-a: #1d2c52; --wall-b: #4b2350;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 13px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif; }
+  header { padding: 20px 16px 4px; max-width: 1180px; margin: 0 auto; }
+  h1 { font-size: 20px; margin: 0 0 4px; letter-spacing: -.01em; }
+  header p { margin: 0; color: var(--muted); max-width: 760px; }
+  .controls { max-width: 1180px; margin: 12px auto 0; padding: 0 16px; display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
+  .seg { display: inline-flex; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 2px; }
+  .seg button { border: 0; background: none; color: var(--ink); font: inherit; padding: 4px 10px; border-radius: 6px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  label.chk { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; user-select: none; }
+  .stage { max-width: 1180px; margin: 14px auto 32px; padding: 0 16px; display: grid; gap: 16px;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .card h2 { font-size: 13px; margin: 0; padding: 10px 14px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 8px; }
+  .card h2 span { color: var(--muted); font-weight: 500; }
+  .desk { position: relative; min-height: 540px; padding: 16px; overflow: hidden;
+    background: radial-gradient(120% 90% at 10% 0%, var(--wall-a), transparent 60%),
+                radial-gradient(120% 90% at 100% 100%, var(--wall-b), transparent 60%), var(--bg); }
+  .menu { position: relative; width: 280px; padding: 5px; border-radius: 12px; background: var(--menu);
+    -webkit-backdrop-filter: blur(30px) saturate(1.6); backdrop-filter: blur(30px) saturate(1.6);
+    box-shadow: 0 0 0 .5px rgba(0,0,0,.25), 0 12px 40px rgba(0,0,0,.28); color: var(--menu-ink); font-size: 13px; }
+  .row { position: relative; display: flex; align-items: center; gap: 8px; height: 22px; padding: 0 10px; border-radius: 5px; cursor: default; white-space: nowrap; }
+  .row .ic { width: 15px; text-align: center; opacity: .85; font-size: 12px; }
+  .row .t { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+  .row .k, .row .chev { color: var(--menu-muted); }
+  .row.hdr { color: var(--menu-muted); }
+  .row.off { color: var(--menu-muted); }
+  .row:not(.hdr):not(.off):hover, .row.open { background: var(--menu-hover); color: #fff; }
+  .row:not(.hdr):not(.off):hover .k, .row:not(.hdr):not(.off):hover .chev, .row.open .chev { color: #fff; }
+  .row.moved::after { content: ""; position: absolute; left: 2px; top: 6px; width: 4px; height: 10px; border-radius: 2px; background: #ff9f0a; }
+  .sep { height: 1px; margin: 5px 10px; background: var(--menu-sep); }
+  .sub { position: absolute; left: calc(100% - 4px); top: -5px; z-index: 5; display: none; animation: pop .12s ease-out; }
+  .row.open > .sub { display: block; }
+  @keyframes pop { from { opacity: 0; transform: translateX(-4px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .sub { animation: none; } }
+  .stats { display: flex; gap: 14px; padding: 8px 14px; border-top: 1px solid var(--line); color: var(--muted); font-variant-numeric: tabular-nums; }
+  .stats b { color: var(--ink); }
+  .callout { width: 360px; max-width: 100%; padding: 22px; border-radius: 22px; background: var(--menu);
+    -webkit-backdrop-filter: blur(30px); backdrop-filter: blur(30px); border: 1px solid var(--menu-sep);
+    box-shadow: 0 12px 40px rgba(0,0,0,.25); color: var(--menu-ink); }
+  .callout .top { display: flex; gap: 12px; align-items: center; margin-bottom: 14px; }
+  .callout .tile { width: 48px; height: 48px; border-radius: 12px; background: rgba(10,132,255,.14); color: var(--accent);
+    display: grid; place-items: center; font-size: 24px; }
+  .callout small { color: var(--menu-muted); display: block; font-size: 11px; }
+  .callout strong { font-size: 15px; }
+  .callout p { margin: 0 0 16px; font-size: 13px; }
+  .callout .btns { display: flex; gap: 8px; margin-bottom: 10px; }
+  .callout .b { font: inherit; border-radius: 6px; padding: 3px 12px; border: 0; }
+  .callout .p { background: var(--accent); color: #fff; }
+  .callout .s { background: rgba(127,127,127,.2); color: var(--menu-ink); }
+  .callout .l { color: var(--menu-muted); font-size: 11px; }
+  .notes { max-width: 1180px; margin: -16px auto 32px; padding: 0 16px; color: var(--muted); }
+  .legend { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 4px; height: 10px; border-radius: 2px; background: #ff9f0a; display: inline-block; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Grouped tile menus</h1>
+  <p>Right-click menu of an app tile. Left: today's list. Right: the grouped layout behind the new flag (on by default). Hover rows with ▸ to open submenus. Orange marks rows that moved.</p>
+</header>
+<div class="controls">
+  <div class="seg" id="lang"><button data-v="de" aria-pressed="true">Deutsch</button><button data-v="en">English</button></div>
+  <div class="seg" id="theme"><button data-v="auto" aria-pressed="true">System</button><button data-v="light">Light</button><button data-v="dark">Dark</button></div>
+  <label class="chk"><input type="checkbox" id="running" checked> Running</label>
+  <label class="chk"><input type="checkbox" id="pinned" checked> Pinned</label>
+  <label class="chk"><input type="checkbox" id="dockmenu" checked> App has Dock menu</label>
+  <label class="chk"><input type="checkbox" id="moves" checked> <span class="legend"><i></i> Show moved rows</span></label>
+</div>
+<div class="stage">
+  <section class="card"><h2>Today <span id="cnt-a"></span></h2><div class="desk" id="desk-a"></div><div class="stats" id="stats-a"></div></section>
+  <section class="card"><h2>Grouped (new default) <span id="cnt-b"></span></h2><div class="desk" id="desk-b"></div><div class="stats" id="stats-b"></div></section>
+  <section class="card"><h2>Discovery callout <span>existing users only</span></h2><div class="desk" id="desk-c" style="min-height:320px"></div></section>
+</div>
+<p class="notes">Top-level rows count menu rows a person scans before reaching a submenu. The app's own Dock-menu rows (Recent, More) come from macOS and are the same in both layouts.</p>
+
+<script>
+const L = {
+  de: { melt: "Mit anderer App verbinden …", badge: "Badge-Details", recent: "Recent", r1: "Quarterly notes", r2: "Trip ideas: coast weekend", r3: "Draft: welcome email…", more: "More",
+    open: "Öffnen", files: "Dateien öffnen …", finder: "In Finder anzeigen", hide: "Verstecken", front: "Alle in den Vordergrund", quit: "Beenden",
+    pin: "Anpinnen", unpin: "Ablösen", left: "Nach links", right: "Nach rechts", islands: "Inseln", display: "An Bildschirm anpinnen …",
+    autohide: "Automatisch verstecken", position: "Position", settings: "Einstellungen …", options: "Optionen", dock: "Dock",
+    split: "Hier teilen", mPrev: "Mit vorheriger verbinden", mNext: "Mit nächster verbinden", tint: "Tönung", reset: "Inseln zurücksetzen",
+    d1: "Studio Display", d2: "Integrierter Bildschirm", pStart: "Anfang", pCenter: "Mitte", pEnd: "Ende", pick: "App auswählen …",
+    rows: "Zeilen oben", total: "Einträge gesamt",
+    cTitle: "Aufgeräumte App-Menüs", cKicker: "DOKK Discovery",
+    cMsg: "Ein Rechtsklick auf eine App zeigt jetzt weniger Zeilen. Anpinnen, Verschieben, Inseln und Verbinden findest du unter „Optionen“. „Automatisch verstecken“, Position und Einstellungen stehen unter „Dock“. Die alte Liste kannst du in den Einstellungen unter „Allgemein“ zurückholen.",
+    cOk: "Verstanden", cSnooze: "Morgen", cDismiss: "Nicht mehr anzeigen" },
+  en: { melt: "Connect with Another App…", badge: "Badge Details", recent: "Recent", r1: "Quarterly notes", r2: "Trip ideas: coast weekend", r3: "Draft: welcome email…", more: "More",
+    open: "Open", files: "Open Files…", finder: "Show in Finder", hide: "Hide", front: "Bring All to Front", quit: "Quit",
+    pin: "Pin", unpin: "Unpin", left: "Move Left", right: "Move Right", islands: "Islands", display: "Pin on Display…",
+    autohide: "Automatically Hide", position: "Position", settings: "Settings…", options: "Options", dock: "Dock",
+    split: "Split Here", mPrev: "Merge with Previous", mNext: "Merge with Next", tint: "Tint", reset: "Reset Islands",
+    d1: "Studio Display", d2: "Built-in Display", pStart: "Start", pCenter: "Center", pEnd: "End", pick: "Choose App…",
+    rows: "top-level rows", total: "items in total",
+    cTitle: "Tidier app menus", cKicker: "DOKK Discovery",
+    cMsg: "Right-clicking an app now shows fewer rows. Pin, Move, Islands, and Fuse live under Options; Auto-Hide, Position, and Settings live under Dock. You can bring back the old list in Settings → General.",
+    cOk: "Got It", cSnooze: "Tomorrow", cDismiss: "Don't show again" }
+};
+const state = { lang: "de", running: true, pinned: true, dockmenu: true };
+
+// Row helpers: r(title, opts), sep, sub(title, children)
+const r = (t, o = {}) => ({ t, ...o });
+const SEP = { sep: true };
+
+function appDockMenu(s) {
+  if (!state.dockmenu) return [];
+  return [r(s.recent, { hdr: true }), r(s.r1), r(s.r2), r(s.r3), r(s.more, { sub: [r("…")] })];
+}
+function islandsSub(s) {
+  return [r(s.split, { ic: "◧" }), r(s.mPrev), r(s.mNext), SEP, r(s.tint, { sub: [r("Automatisch"), SEP, r("Lila"), r("Gold"), r("Türkis")] }), SEP, r(s.reset, { ic: "↺" })];
+}
+const displaySub = s => [r(s.d1), r(s.d2)];
+const positionSub = s => [r(s.pStart, { ic: "⇤" }), r(s.pCenter, { ic: "↔", on: true }), r(s.pEnd, { ic: "⇥" })];
+const meltSub = s => [r(s.pick), SEP, r("Safari"), r("Notizen")];
+
+function classic(s) {
+  const out = [];
+  out.push(r(s.melt, { ic: "◫", sub: meltSub(s) }), SEP);
+  out.push(r(s.badge, { ic: "◉" }), SEP);
+  const dm = appDockMenu(s); if (dm.length) out.push(...dm, SEP);
+  out.push(r(s.open, { ic: "↗" }), r(s.files, { k: "⌘O" }), r(s.finder, { ic: "⌂" }));
+  if (state.running) out.push(SEP, r(s.hide), r(s.front), r(s.quit));
+  out.push(SEP, r(state.pinned ? s.unpin : s.pin, { ic: "📌" }));
+  if (state.pinned) out.push(r(s.left), r(s.right), r(s.islands, { ic: "◫", sub: islandsSub(s) }));
+  out.push(r(s.display, { sub: displaySub(s) }));
+  out.push(SEP, r(s.autohide, { ic: "▾", on: false }), r(s.position, { ic: "↔", sub: positionSub(s) }));
+  out.push(SEP, r(s.settings, { ic: "⚙" }));
+  return out;
+}
+
+function grouped(s) {
+  const out = [];
+  const dm = appDockMenu(s); if (dm.length) out.push(...dm, SEP);
+  // Open is redundant while the app runs: clicking the tile already does it, and the system Dock omits it too.
+  if (!state.running) out.push(r(s.open, { ic: "↗" }));
+  out.push(r(s.files, { k: "⌘O" }));
+  out.push(SEP);
+  const options = [r(state.pinned ? s.unpin : s.pin, { ic: "📌" })];
+  if (state.pinned) options.push(r(s.left), r(s.right));
+  options.push(SEP);
+  if (state.pinned) options.push(r(s.islands, { ic: "◫", sub: islandsSub(s) }));
+  options.push(r(s.display, { sub: displaySub(s) }), SEP);
+  options.push(r(s.finder, { ic: "⌂" }), r(s.melt, { ic: "◫", sub: meltSub(s) }), r(s.badge, { ic: "◉" }));
+  out.push(r(s.options, { ic: "⋯", sub: options, moved: true }));
+  out.push(r(s.dock, { ic: "▭", moved: true, sub: [r(s.autohide, { ic: "▾" }), r(s.position, { ic: "↔", sub: positionSub(s) }), SEP, r(s.settings, { ic: "⚙" })] }));
+  if (state.running) out.push(SEP, r(s.hide, { moved: true }), r(s.front, { moved: true }), r(s.quit, { moved: true }));
+  return out;
+}
+
+function count(items, top = true) {
+  let rows = 0, total = 0;
+  for (const i of items) {
+    if (i.sep || i.hdr) continue;
+    rows++; total++;
+  }
+  return { rows, total };
+}
+
+function build(items) {
+  const m = document.createElement("div"); m.className = "menu"; m.setAttribute("role", "menu");
+  for (const i of items) {
+    if (i.sep) { const d = document.createElement("div"); d.className = "sep"; m.appendChild(d); continue; }
+    const row = document.createElement("div");
+    row.className = "row" + (i.hdr ? " hdr" : "") + (i.moved ? " moved" : "");
+    row.setAttribute("role", "menuitem");
+    row.innerHTML = `<span class="ic">${i.on ? "✓" : (i.ic || "")}</span><span class="t"></span>${i.k ? `<span class="k">${i.k}</span>` : ""}${i.sub ? '<span class="chev">›</span>' : ""}`;
+    row.querySelector(".t").textContent = i.t;
+    if (i.sub) {
+      const s = build(i.sub); s.classList.add("sub"); row.appendChild(s);
+      row.addEventListener("mouseenter", () => {
+        [...m.children].forEach(c => c !== row && c.classList.remove("open"));
+        row.classList.add("open");
+      });
+    } else if (!i.hdr) {
+      row.addEventListener("mouseenter", () => [...m.children].forEach(c => c.classList.remove("open")));
+    }
+    m.appendChild(row);
+  }
+  return m;
+}
+
+function callout(s) {
+  const c = document.createElement("div"); c.className = "callout";
+  c.innerHTML = `<div class="top"><div class="tile">☰</div><div><small></small><strong></strong></div></div><p></p>
+    <div class="btns"><button class="b p"></button><button class="b s"></button></div><div class="l"></div>`;
+  c.querySelector("small").textContent = s.cKicker; c.querySelector("strong").textContent = s.cTitle;
+  c.querySelector("p").textContent = s.cMsg; c.querySelector(".p").textContent = s.cOk;
+  c.querySelector(".s").textContent = s.cSnooze; c.querySelector(".l").textContent = s.cDismiss;
+  return c;
+}
+
+function render() {
+  const s = L[state.lang];
+  document.documentElement.lang = state.lang;
+  for (const [id, fn, cid, sid] of [["desk-a", classic, "cnt-a", "stats-a"], ["desk-b", grouped, "cnt-b", "stats-b"]]) {
+    const items = fn(s), desk = document.getElementById(id);
+    desk.replaceChildren(build(items));
+    const c = count(items);
+    document.getElementById(cid).textContent = `${c.rows} ${s.rows}`;
+    document.getElementById(sid).innerHTML = `<span><b>${c.rows}</b> ${s.rows}</span><span><b>${items.filter(i => i.sep).length}</b> separators</span>`;
+  }
+  document.getElementById("desk-c").replaceChildren(callout(s));
+}
+
+function seg(id, fn) {
+  const el = document.getElementById(id);
+  el.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    el.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    fn(b.dataset.v);
+  });
+}
+seg("lang", v => { state.lang = v; render(); });
+seg("theme", v => { if (v === "auto") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = v; });
+for (const k of ["running", "pinned", "dockmenu"]) document.getElementById(k).addEventListener("change", e => { state[k] = e.target.checked; render(); });
+document.getElementById("moves").addEventListener("change", e => document.body.classList.toggle("hide-moves", !e.target.checked));
+const st = document.createElement("style"); st.textContent = ".hide-moves .row.moved::after{display:none}"; document.head.appendChild(st);
+render();
+</script>
+</body>
+</html>
