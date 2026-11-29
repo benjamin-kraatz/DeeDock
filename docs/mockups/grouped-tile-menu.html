@@ -129,7 +129,8 @@ const r = (t, o = {}) => ({ t, ...o });
 const SEP = { sep: true };
 
 function appDockMenu(s) {
-  if (!state.dockmenu) return [];
+  // Apps add these rows only while running.
+  if (!state.dockmenu || !state.running) return [];
   return [r(s.recent, { hdr: true }), r(s.r1), r(s.r2), r(s.r3), r(s.more, { sub: [r("…")] })];
 }
 function islandsSub(s) {
