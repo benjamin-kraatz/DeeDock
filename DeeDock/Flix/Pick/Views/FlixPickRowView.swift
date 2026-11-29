@@ -1,15 +1,18 @@
 import SwiftUI
 
-/// One Flix Pick row: the real file icon, the name, the coloured reason, where it is, and when.
+/// One Flix Pick row: the real file icon, the name, the coloured reason, where it is, when, and
+/// its key (⌃1–⌃5).
 ///
 /// In the closed rail only the icon shows; the text fades in as the rail opens. Hover only
-/// highlights. A click selects in the picker, ⌥-click and double-click also press its default
-/// button, and a drag drops the file in (``FlixPickRowInteraction``). A click flashes the row for
-/// a moment (``FlixPickMotion/hit``), it stays tinted while its action runs, and it dims while it
-/// is dragged. For VoiceOver the row is one button with its name, reason, and place, and two
-/// actions: select (or go there) and open (or save here).
+/// highlights. A click selects in the picker, ⌥-click, double-click, and the row's key also press
+/// its default button, and a drag drops the file in (``FlixPickRowInteraction``). A click flashes
+/// the row for a moment (``FlixPickMotion/hit``), it stays tinted while its action runs, and it
+/// dims while it is dragged. For VoiceOver the row is one button with its name, reason, and place,
+/// and two actions: select and open.
 struct FlixPickRowView: View {
     let row: FlixPickRow
+    /// 1-based place in the rail, the digit of its ⌃ key.
+    let number: Int
     let state: FlixPickState
 
     @State private var hovered = false
@@ -21,7 +24,6 @@ struct FlixPickRowView: View {
 
     private var busy: Bool { state.busyRowID == row.id }
     private var dragged: Bool { state.draggingRowID == row.id }
-    private var isSave: Bool { state.kind == .save }
     /// Held down, or just clicked.
     private var down: Bool { pressed || flashing }
     /// The icon while the rail is closed, so a press never nudges the icon column.
@@ -36,12 +38,15 @@ struct FlixPickRowView: View {
                 .allowsHitTesting(false)
             FlixPickRowText(row: row, tint: FlixPickStyle.tint(row.reason.tone, dark: colorScheme == .dark))
                 .flixPickReveal(state.isOpen)
-            Text(FlixRelativeTime.string(for: row.date, now: state.now))
-                .font(.system(size: 10.5))
-                .monospacedDigit()
-                .foregroundStyle(FlixStyle.faint)
-                .fixedSize()
-                .flixPickReveal(state.isOpen)
+            VStack(alignment: .trailing, spacing: 5) {
+                Text(FlixRelativeTime.string(for: row.date, now: state.now))
+                    .font(.system(size: 10.5))
+                    .monospacedDigit()
+                    .foregroundStyle(FlixStyle.faint)
+                FlixPickKeyCap(number: number)
+            }
+            .fixedSize()
+            .flixPickReveal(state.isOpen)
         }
         .padding(.horizontal, FlixPickStyle.rowPadding)
         .frame(height: FlixPickStyle.rowHeight)
@@ -78,10 +83,10 @@ struct FlixPickRowView: View {
         .accessibilityValue(Text(verbatim: row.reason.text + ", " + row.location))
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { state.activate?(row, .accessibility, false) }
-        .accessibilityAction(named: Text(isSave ? .flixPickActionGoThere : .flixPickActionSelect)) {
+        .accessibilityAction(named: Text(.flixPickActionSelect)) {
             state.activate?(row, .accessibility, false)
         }
-        .accessibilityAction(named: Text(isSave ? .flixPickActionSaveHere : .flixPickActionOpen)) {
+        .accessibilityAction(named: Text(.flixPickActionOpen)) {
             state.activate?(row, .accessibility, true)
         }
     }
@@ -91,6 +96,24 @@ struct FlixPickRowView: View {
     private func flash() {
         flashing = true
         hits += 1
+    }
+}
+
+/// The row's key, "⌃1", drawn as a small key cap. Symbols and a digit, so never translated.
+/// Hidden from VoiceOver, which offers the row's actions instead.
+private struct FlixPickKeyCap: View {
+    let number: Int
+
+    var body: some View {
+        Text(verbatim: "⌃\(number)")
+            .font(.system(size: 9.5, weight: .medium))
+            .monospacedDigit()
+            .foregroundStyle(FlixStyle.faint)
+            .padding(.horizontal, 4)
+            .frame(height: 14)
+            .background(FlixStyle.hover, in: RoundedRectangle(cornerRadius: 3.5, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 3.5, style: .continuous).strokeBorder(FlixStyle.line, lineWidth: 0.5))
+            .accessibilityHidden(true)
     }
 }
 

@@ -7,14 +7,28 @@ import UniformTypeIdentifiers
 /// The importer is always told the document type, so it never sniffs a file into HTML or a web
 /// archive: those importers run WebKit, need the main thread, and load a page's external images,
 /// style sheets, and frames from the network. HTML and web archives are therefore never read here
-/// (and never converted or scanned by Flix Files). Files above ``maximumBytes`` are not read. Every
+/// (and never converted or scanned by Flix). Files above ``maximumBytes`` are not read. Every
 /// read goes through ``FlixSafeFile``, never a path, so a link swapped in after the read policy's
 /// check is not followed.
 nonisolated enum FlixDocumentImport {
     /// The largest document opened for its text.
     static let maximumBytes: Int64 = 25_000_000
 
-    /// The importer's document type for `type`, or nil when Flix Files does not import it.
+    /// The text types read with `NSAttributedString` off the main thread, for the sensitive scanner
+    /// and captions: plain text, Markdown, RTF and RTFD, Word, and OpenDocument text.
+    static let textTypes: [UTType] = [
+        .rtf, .rtfd, .flatRTFD, .plainText,
+        UTType("net.daringfireball.markdown"), UTType("org.openxmlformats.wordprocessingml.document"),
+        UTType("com.microsoft.word.doc"), UTType("org.oasis-open.opendocument.text"),
+    ].compactMap { $0 }
+
+    /// Whether `type` is one of ``textTypes``. Never HTML or a web archive.
+    static func isText(_ type: UTType) -> Bool {
+        guard !type.conforms(to: .html), !type.conforms(to: .webArchive) else { return false }
+        return textTypes.contains { type.conforms(to: $0) }
+    }
+
+    /// The importer's document type for `type`, or nil when Flix does not import it.
     static func documentType(for type: UTType) -> NSAttributedString.DocumentType? {
         if type.conforms(to: .html) || type.conforms(to: .webArchive) { return nil }
         if type.conforms(to: .rtfd) || type.conforms(to: .flatRTFD) { return .rtfd }

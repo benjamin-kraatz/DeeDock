@@ -1,88 +1,67 @@
+import ApplicationServices
 import SwiftUI
 
-/// Settings → Flix Files: where it lives, what it tracks, web links, intelligence, and privacy.
+/// Settings → Flix Pick: the switch and hidden apps, what Pick learns from, the on-device helpers
+/// that rank its rows, the history, and privacy.
 ///
 /// Nothing here asks macOS for access by itself: a watched folder's **Allow…** and **Add Folder…**
-/// are the only controls that read a protected folder, and only when pressed.
+/// are the only controls that read a protected folder, and only when pressed. Settings never asks
+/// for Accessibility either (`FlixPickCard`).
 struct FlixSettingsPane: View {
     let flix: FlixCoordinator
 
     var body: some View {
-        FlixSettingsContent(store: flix.settingsStore, shortcutStatus: flix.shortcutStatus,
-                            requestingAccess: flix.requestingAccess, engines: flix.intelligence.engines,
-                            historyCount: flix.history.items.count,
-                            recordingChanged: { flix.isRecordingShortcut = $0 },
+        FlixSettingsContent(store: flix.settingsStore, requestingAccess: flix.requestingAccess,
+                            engines: flix.intelligence.engines, historyCount: flix.history.items.count,
                             requestAccess: { flix.requestAccess($0) },
                             addFolder: { flix.addWatchedFolder($0) },
-                            forgetDragMemory: { flix.intelligence.forgetDragMemory() },
-                            clearHistory: { flix.history.clear() },
-                            resetMorningCard: resetMorningCard)
-    }
-
-    private var resetMorningCard: () -> Void {
-        #if DEBUG
-        { [flix] in flix.intelligence.resetMorningCard() }
-        #else
-        {}
-        #endif
+                            forgetPicks: { flix.intelligence.forgetDragMemory() },
+                            clearHistory: { flix.history.clear() })
     }
 }
 
 /// The page over plain values and closures, so previews need no live coordinator.
 struct FlixSettingsContent: View {
     @Bindable var store: FlixSettingsStore
-    let shortcutStatus: FlixShortcutStatus
     let requestingAccess: String?
     let engines: FlixEngineStatus
     let historyCount: Int
-    var recordingChanged: (Bool) -> Void = { _ in }
+    var accessibilityGranted = AXIsProcessTrusted()
     var requestAccess: (String) -> Void = { _ in }
     var addFolder: (URL) -> Void = { _ in }
-    var forgetDragMemory: () -> Void = {}
+    var forgetPicks: () -> Void = {}
     var clearHistory: () -> Void = {}
-    /// Debug builds only show the control that calls it.
-    var resetMorningCard: () -> Void = {}
 
     var body: some View {
         SettingsPageScaffold {
-            SettingsCard(footnote: .flixSettingsFootnote) {
-                SettingsToggleRow(title: .flixSettingsEnabled, subtitle: .flixSettingsEnabledHelp,
-                                  isOn: $store.settings.isEnabled)
-            }
+            FlixPickCard(store: store, accessibilityGranted: accessibilityGranted)
             Group {
-                FlixPlacementCard(settings: $store.settings, shortcutStatus: shortcutStatus,
-                                  recordingChanged: recordingChanged)
-                FlixBehaviorCard(settings: $store.settings)
-                FlixPickCard(settings: $store.settings)
                 FlixTrackingCard(settings: $store.settings)
                 FlixWatchedFoldersCard(store: store, requestingAccess: requestingAccess,
                                        requestAccess: requestAccess, addFolder: addFolder)
-                FlixWebLinksCard(settings: $store.settings)
-                FlixIntelligenceCard(settings: $store.settings, engines: engines, forgetDragMemory: forgetDragMemory)
+                FlixIntelligenceCard(settings: $store.settings, engines: engines, forgetPicks: forgetPicks)
                 FlixHistoryCard(count: historyCount, clear: clearHistory)
-                #if DEBUG
-                FlixDebugCard(resetMorningCard: resetMorningCard)
-                #endif
             }
-            .disabled(!store.settings.isEnabled)
+            .disabled(!store.pickIsOn)
             FlixPrivacyNote()
         }
-        .navigationTitle(Text(.flixName))
+        .navigationTitle(Text(.flixPickName))
     }
 }
 
 #if DEBUG
-#Preview("Flix Files settings") {
-    FlixSettingsContent(store: FlixSettingsStore(repository: nil), shortcutStatus: .registered, requestingAccess: nil,
-                        engines: FlixEngineStatus(lookout: .ready(detail: 4), appleIntelligence: .ready(detail: nil),
-                                                  robi: .ready(detail: nil)),
-                        historyCount: 128)
+#Preview("Flix Pick settings") {
+    FlixSettingsContent(store: FlixSettingsStore(repository: nil), requestingAccess: nil,
+                        engines: FlixEngineStatus(lookout: .ready(detail: 4), appleIntelligence: .ready(detail: nil)),
+                        historyCount: 128, accessibilityGranted: true)
         .frame(width: 700, height: 900)
 }
 
-#Preview("Flix Files settings, shortcut taken, German") {
-    FlixSettingsContent(store: FlixSettingsStore(repository: nil), shortcutStatus: .unavailable, requestingAccess: nil,
-                        engines: FlixEngineStatus(), historyCount: 0)
+#Preview("Flix Pick settings, off, German") {
+    let store = FlixSettingsStore(repository: nil)
+    store.pickIsOn = false
+    return FlixSettingsContent(store: store, requestingAccess: nil, engines: FlixEngineStatus(), historyCount: 0,
+                               accessibilityGranted: false)
         .environment(\.locale, Locale(identifier: "de"))
         .frame(width: 700, height: 900)
 }

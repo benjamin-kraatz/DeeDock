@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// How Flix Files handles data, in one calm line beside a lock.
+/// How Flix Pick handles data, in one calm line beside a lock.
 struct FlixPrivacyNote: View {
     var body: some View {
         HStack(alignment: .top, spacing: 10) {

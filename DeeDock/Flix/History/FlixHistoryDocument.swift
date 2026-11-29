@@ -7,10 +7,13 @@ import Foundation
 /// - `items` sorted by `date`, newest first, then by key (``precedes(_:_:)``);
 /// - at most ``capacity`` items in all, never dropping a flagged one; at most ``noiseCapacity``
 ///   unflagged noise items;
-/// - an item removed from Flix Files comes back only with an event newer than its removal;
+/// - an item removed from the history (by Flix Files, which is gone) comes back only with an event
+///   newer than its removal;
 /// - after Clear History, no event dated at or before the clear is recorded (``clearedAt``);
-/// - a file row's download page is set only by ``attachVerifiedSource(_:toPath:)``, never from an
-///   event, so a stored page is always one the link tracker verified.
+/// - no row takes a download page from an event (no source reports one).
+///
+/// Rows saved by Flix Files may still carry fields it wrote (a flag, a verified download page);
+/// they decode and are kept as they are.
 nonisolated struct FlixHistoryDocument: Codable, Equatable, Sendable {
     /// Total items kept. Older unflagged items fall off first.
     static let capacity = 5_000
@@ -20,9 +23,9 @@ nonisolated struct FlixHistoryDocument: Codable, Equatable, Sendable {
 
     var version = currentVersion
     var items: [FlixItem] = []
-    /// Keys removed from Flix Files, with when. Pruned with the items they refer to.
+    /// Keys removed from the history in Flix Files, with when. Pruned with the items they refer to.
     var removed: [String: Date] = [:]
-    /// When the panel was last opened. Drives the tile's unseen badge.
+    /// When Flix Files' panel was last opened. Kept so saved files round-trip; nothing reads it.
     var lastSeen: Date = .distantPast
     /// When the history was last cleared. Sources replay the past (Spotlight seeds the last 30
     /// days of opened files at every launch), so an event dated at or before this is dropped;
@@ -145,10 +148,6 @@ nonisolated struct FlixHistoryDocument: Codable, Equatable, Sendable {
 
     /// `item` with `event` merged in. See ``record(_:)``.
     ///
-    /// A newer event takes over the file identity it carries, or clears it when it carries none,
-    /// so the background pass captures the file as it is now: a newer event means the file may
-    /// have changed. An older event only fills a missing identity. A download page is never taken
-    /// from an event (``FlixItem/sourcePageIsVerified``); only its host is.
     private static func merged(_ original: FlixItem, with event: FlixActivityEvent) -> FlixItem {
         var item = original
         if event.date > item.date {
@@ -156,16 +155,13 @@ nonisolated struct FlixHistoryDocument: Codable, Equatable, Sendable {
             item.date = event.date
             if !event.name.isEmpty { item.name = event.name }
             item.kind = event.kind
-            if event.path != nil { item.fileIdentity = event.fileIdentity }
         } else {
             if event.date == item.date, event.activity != item.activity,
                precedence(event.activity) > precedence(item.activity) {
                 // Two sources saw the same moment: a download beats "new", "new" beats "saved".
                 item.activity = event.activity
             }
-            item.fileIdentity = item.fileIdentity ?? event.fileIdentity
         }
-        item.sourceHost = item.sourceHost ?? event.sourceHost
         item.contentTypeIdentifier = item.contentTypeIdentifier ?? event.contentTypeIdentifier
         item.byteSize = event.byteSize ?? item.byteSize
         item.bundleIdentifier = item.bundleIdentifier ?? event.bundleIdentifier
@@ -175,97 +171,14 @@ nonisolated struct FlixHistoryDocument: Codable, Equatable, Sendable {
 
     private static func newItem(from event: FlixActivityEvent) -> FlixItem {
         FlixItem(path: event.path, link: event.link, name: event.name, kind: event.kind, activity: event.activity,
-                 date: event.date, sourceHost: event.sourceHost, contentTypeIdentifier: event.contentTypeIdentifier,
-                 byteSize: event.byteSize, bundleIdentifier: event.bundleIdentifier, fileIdentity: event.fileIdentity)
+                 date: event.date, contentTypeIdentifier: event.contentTypeIdentifier,
+                 byteSize: event.byteSize, bundleIdentifier: event.bundleIdentifier)
     }
 
     /// The list's order: newest first, and by key among items of the same moment, so sequential
     /// and batch merging produce the same list.
     static func precedes(_ a: FlixItem, _ b: FlixItem) -> Bool {
         a.date != b.date ? a.date > b.date : a.key < b.key
-    }
-
-    /// Removes items from Flix Files. The files stay where they are.
-    mutating func remove(_ ids: Set<FlixItem.ID>, at date: Date = .now) {
-        for item in items where ids.contains(item.id) { removed[item.key] = date }
-        items.removeAll { ids.contains($0.id) }
-    }
-
-    /// Puts back items removed by ``remove(_:at:)``, for Undo.
-    mutating func restore(_ restored: [FlixItem]) {
-        for item in restored where !items.contains(where: { $0.key == item.key }) {
-            removed[item.key] = nil
-            insertSorted(item)
-        }
-        enforceCapacity()
-    }
-
-    /// Drops items whose files are gone, without remembering them as removed.
-    mutating func forget(_ ids: Set<FlixItem.ID>) {
-        items.removeAll { ids.contains($0.id) }
-    }
-
-    mutating func setFlagged(_ flagged: Bool, for ids: Set<FlixItem.ID>) {
-        for index in items.indices where ids.contains(items[index].id) { items[index].isFlagged = flagged }
-    }
-
-    /// Points an item at its new place after Flix Files moved or renamed it, keeping its row.
-    /// - Parameter identity: The moved file as it is now, so the next command recognizes it.
-    mutating func relocate(_ id: FlixItem.ID, to path: String, name: String, identity: FlixFileIdentity?) {
-        let path = FlixPaths.standardized(path)
-        items.removeAll { $0.key == "file:" + path && $0.id != id }
-        guard let index = items.firstIndex(where: { $0.id == id }) else { return }
-        items[index].path = path
-        items[index].name = name
-        items[index].fileIdentity = identity
-    }
-
-    /// Stores the identity of the file at an item's path, captured in the background or after a
-    /// command found the file changed. Ignored when the item has moved on since (`path` differs).
-    /// - Returns: True when the item changed.
-    @discardableResult
-    mutating func setIdentity(_ identity: FlixFileIdentity?, for id: FlixItem.ID, path: String) -> Bool {
-        guard let index = items.firstIndex(where: { $0.id == id }), items[index].path == path,
-              items[index].fileIdentity != identity else { return false }
-        items[index].fileIdentity = identity
-        return true
-    }
-
-    /// Stores the page a download came from on the file's row, after the link tracker verified the
-    /// download arrived from a normal browser window showing that page. The only way a full page
-    /// address reaches a file row.
-    /// - Returns: True when the item changed.
-    @discardableResult
-    mutating func attachVerifiedSource(_ page: URL, toPath path: String) -> Bool {
-        let path = FlixPaths.standardized(path)
-        guard let index = items.firstIndex(where: { $0.path == path }),
-              items[index].sourcePage != page || items[index].sourcePageIsVerified != true else { return false }
-        items[index].sourcePage = page
-        items[index].sourcePageIsVerified = true
-        items[index].sourceHost = FlixPaths.displayHost(of: page) ?? items[index].sourceHost
-        return true
-    }
-
-    /// Strips download pages the settings no longer allow (``FlixSourcePolicy``).
-    /// - Returns: True when any item changed.
-    @discardableResult
-    mutating func applySourcePolicy(_ settings: FlixSettings) -> Bool {
-        var changed = false
-        for index in items.indices {
-            let allowed = FlixSourcePolicy.apply(to: items[index], settings: settings)
-            if allowed != items[index] {
-                items[index] = allowed
-                changed = true
-            }
-        }
-        return changed
-    }
-
-    /// Items that arrived by themselves since the panel was last opened, noise excluded.
-    func unseenCount(hidingNoise: Bool = true) -> Int {
-        items.lazy.filter { item in
-            item.date > lastSeen && item.activity.countsAsNew && !(hidingNoise && FlixNoiseRules.isNoise(path: item.path))
-        }.count
     }
 
     /// Restores the invariants after decoding or a bulk change.

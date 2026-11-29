@@ -3,7 +3,8 @@ import Testing
 @testable import DeeDock
 
 /// The history's merge rules: one item per path, newest first, removals that stick, a cap that
-/// spares flagged items, and persistence that survives a round trip.
+/// spares flagged items, and persistence that survives a round trip. Flags and removals were Flix
+/// Files' doing; histories it saved still carry them.
 struct FlixHistoryTests {
     private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
 
@@ -30,15 +31,12 @@ struct FlixHistoryTests {
     @Test func olderEventsOnlyFillInDetails() {
         var document = FlixHistoryDocument()
         document.record(event("/a/report.pdf", .opened, at: 50))
-        // The host is derived from the page when the event is made, as the download source does.
         document.record(FlixActivityEvent(path: "/a/report.pdf", name: "report.pdf", kind: .document, activity: .downloaded,
-                                          date: t0.addingTimeInterval(10), sourcePage: URL(string: "https://example.com/files")))
+                                          date: t0.addingTimeInterval(10), contentTypeIdentifier: "com.adobe.pdf"))
         #expect(document.items.count == 1)
         #expect(document.items[0].activity == .opened)
         #expect(document.items[0].date == t0.addingTimeInterval(50))
-        #expect(document.items[0].sourceHost == "example.com")
-        // A page is never stored from an event; only a verified one is attached.
-        #expect(document.items[0].sourcePage == nil)
+        #expect(document.items[0].contentTypeIdentifier == "com.adobe.pdf")
     }
 
     @Test func aDownloadWinsATieWithNew() {
@@ -59,7 +57,9 @@ struct FlixHistoryTests {
     @Test func removedItemsReturnOnlyWithNewerActivity() {
         var document = FlixHistoryDocument()
         document.record(event("/a/report.pdf", at: 0))
-        document.remove(Set(document.items.map(\.id)), at: t0.addingTimeInterval(100))
+        let key = document.items[0].key
+        document.items = []
+        document.removed[key] = t0.addingTimeInterval(100)
         #expect(document.items.isEmpty)
         let stale = document.record(event("/a/report.pdf", at: 50))
         #expect(!stale)
@@ -70,21 +70,10 @@ struct FlixHistoryTests {
         #expect(document.removed.isEmpty)
     }
 
-    @Test func undoRestoresRemovedItems() {
-        var document = FlixHistoryDocument()
-        document.record(event("/a/one.pdf", at: 0))
-        document.record(event("/a/two.pdf", at: 10))
-        let removed = document.items.filter { $0.path == "/a/one.pdf" }
-        document.remove(Set(removed.map(\.id)))
-        document.restore(removed)
-        #expect(document.items.map(\.path) == ["/a/two.pdf", "/a/one.pdf"])
-        #expect(document.removed.isEmpty)
-    }
-
     @Test func theCapDropsTheOldestButNeverFlaggedItems() {
         var document = FlixHistoryDocument()
         document.record(event("/old/flagged.pdf", at: -1))
-        document.setFlagged(true, for: Set(document.items.map(\.id)))
+        document.items[0].isFlagged = true
         // Filled in one batch: one by one, 5,000 events take minutes in a debug build. The last few
         // arrive singly, so the single-event path enforces the cap too.
         let capacity = FlixHistoryDocument.capacity
@@ -115,29 +104,6 @@ struct FlixHistoryTests {
         #expect(document.items.map(\.path) == ["/Downloads/Report.pdf"])
     }
 
-    @Test func unseenCountsArrivalsSinceTheLastLook() {
-        var document = FlixHistoryDocument()
-        document.record(event("/d/a.pdf", .downloaded, at: 0))
-        document.record(event("/d/b.png", .created, at: 10))
-        document.record(event("/d/c.pdf", .opened, at: 20))
-        document.record(event("/d/c.pdf.part", .created, at: 25))
-        #expect(document.unseenCount() == 2)
-        #expect(document.unseenCount(hidingNoise: false) == 3)
-        document.lastSeen = t0.addingTimeInterval(5)
-        #expect(document.unseenCount() == 1)
-    }
-
-    @Test func relocateKeepsIdentityAndDropsAnyItemAlreadyThere() {
-        var document = FlixHistoryDocument()
-        document.record(event("/d/a.pdf", at: 0))
-        document.record(event("/e/a.pdf", at: 1))
-        let moving = document.items.first { $0.path == "/d/a.pdf" }!.id
-        document.relocate(moving, to: "/e/a.pdf", name: "a.pdf", identity: nil)
-        #expect(document.items.count == 1)
-        #expect(document.items[0].id == moving)
-        #expect(document.items[0].path == "/e/a.pdf")
-    }
-
     @Test func decodingNormalizesOrderAndDuplicates() throws {
         var document = FlixHistoryDocument()
         let older = FlixItem(path: "/a/x.pdf", name: "x.pdf", kind: .document, activity: .opened, date: t0)
@@ -153,8 +119,6 @@ struct FlixHistoryTests {
     @Test func aDocumentWithoutKeysDecodesEmpty() throws {
         let decoded = try JSONDecoder().decode(FlixHistoryDocument.self, from: Data("{}".utf8))
         #expect(decoded.items.isEmpty && decoded.removed.isEmpty && decoded.lastSeen == .distantPast)
-        let library = try JSONDecoder().decode(FlixLibraryDocument.self, from: Data("{}".utf8))
-        #expect(library.favorites.isEmpty && library.smartFilters.isEmpty)
     }
 
     @MainActor @Test func theHistoryPersistsAndSurvivesAnUnreadableFile() throws {
@@ -162,15 +126,11 @@ struct FlixHistoryTests {
         defer { try? FileManager.default.removeItem(at: folder) }
         let history = FlixHistory(folder: folder)
         history.record(event("/a/report.pdf", .downloaded, at: 0))
-        history.addFavorite(FlixFavorite(kind: .folder, path: "/a", name: "a"))
-        history.saveSmartFilter(FlixSmartFilter(name: "PDFs", rules: [.fileExtension("pdf")]))
         history.flush()
 
         let reloaded = FlixHistory(folder: folder)
         reloaded.load()
         #expect(reloaded.items.map(\.path) == ["/a/report.pdf"])
-        #expect(reloaded.favorites.map(\.path) == ["/a"])
-        #expect(reloaded.smartFilters.map(\.name) == ["PDFs"])
         #expect(!reloaded.recoveredFromUnreadableFile)
 
         try Data("{ broken".utf8).write(to: folder.appending(path: "history.json"))
@@ -178,7 +138,6 @@ struct FlixHistoryTests {
         recovered.load()
         #expect(recovered.recoveredFromUnreadableFile)
         #expect(recovered.items.isEmpty)
-        #expect(recovered.favorites.count == 1)
         let names = try FileManager.default.contentsOfDirectory(atPath: folder.path)
         #expect(names.contains { $0.hasPrefix("history.unreadable-") })
     }
@@ -190,15 +149,6 @@ struct FlixHistoryTests {
         let base = URL(fileURLWithPath: "/tmp/support")
         #expect(FlixStorageLocation.folder(bundleIdentifier: "de.benjaminkraatz.DeeDock.dev", applicationSupport: base).path
                 == "/tmp/support/DDock/Flix-dev")
-    }
-
-    @Test func downloadSourcesKeepNoTokens() {
-        let page = FlixPaths.sourcePage(fromWhereFroms: ["https://cdn.example.com/f.pdf?sig=abc",
-                                                         "https://billing.example.com/invoices?token=secret#top"])
-        #expect(page?.absoluteString == "https://billing.example.com/invoices")
-        #expect(FlixPaths.sourcePage(fromWhereFroms: ["https://u:p@cdn.example.com/f.pdf?x=1"])?.absoluteString
-                == "https://cdn.example.com/f.pdf")
-        #expect(FlixPaths.sourcePage(fromWhereFroms: ["file:///tmp/x"]) == nil)
     }
 
     // MARK: Clear History
@@ -222,39 +172,5 @@ struct FlixHistoryTests {
         history.clear(at: t0.addingTimeInterval(10))
         history.record([event("/a/report.pdf", at: 5), event("/a/notes.txt", at: 20)])
         #expect(history.items.map(\.name) == ["notes.txt"])
-    }
-
-    // MARK: Download pages
-
-    @Test func storedDownloadPagesAreStrippedToTheirHostWhenWebLinksAreOff() {
-        var document = FlixHistoryDocument()
-        document.record(event("/a/invoice.pdf", .downloaded, at: 0))
-        document.attachVerifiedSource(URL(string: "https://billing.example.com/invoices/2026")!, toPath: "/a/invoice.pdf")
-        document.record(event("/a/statement.pdf", .downloaded, at: 1))
-        document.attachVerifiedSource(URL(string: "https://www.paypal.com/statements")!, toPath: "/a/statement.pdf")
-        var settings = FlixSettings()
-        settings.tracksLinks = false
-        let stripped = document.applySourcePolicy(settings)
-        #expect(stripped)
-        let invoice = document.items.first { $0.name == "invoice.pdf" }
-        #expect(invoice?.sourcePage == nil)
-        #expect(invoice?.sourceHost == "billing.example.com")
-        // An excluded site keeps nothing, not even the host.
-        let statement = document.items.first { $0.name == "statement.pdf" }
-        #expect(statement?.sourcePage == nil && statement?.sourceHost == nil)
-        let again = document.applySourcePolicy(settings)
-        #expect(!again)
-    }
-
-    @Test func oldHistoriesDecodeAndMigrate() throws {
-        // A file written before hosts were stored: the page only.
-        let json = #"{"items":[{"id":"\#(UUID().uuidString)","path":"/a/f.pdf","name":"f.pdf","kind":"document","activity":"downloaded","date":0,"firstSeen":0,"sourcePage":"https://www.example.com/reset/abc","isFlagged":false}]}"#
-        var document = try JSONDecoder().decode(FlixHistoryDocument.self, from: Data(json.utf8))
-        var settings = FlixSettings()
-        settings.tracksLinks = true
-        document.applySourcePolicy(settings)
-        // The stricter cleaning applies to what was stored before: a reset link is not kept.
-        #expect(document.items[0].sourcePage == nil)
-        #expect(document.items[0].sourceHost == "example.com")
     }
 }

@@ -3,7 +3,7 @@ import Foundation
 /// Marks an enum whose raw values may leave the device as analytics property values.
 ///
 /// Conform only enums whose cases are compile-time constants, or a type whose `init(rawValue:)`
-/// accepts nothing but a closed grammar (``AnalyticsShortcutCombo``). A type that wraps arbitrary
+/// accepts nothing but a closed grammar. A type that wraps arbitrary
 /// text, such as an app name or a path, must never conform: this protocol, ``AnalyticsFileType``,
 /// ``AnalyticsVersion``, and ``AnalyticsPublicAppIdentifier`` are the only ways text becomes an
 /// ``AnalyticsValue``.
@@ -298,7 +298,7 @@ nonisolated struct AnalyticsSettingChange: Equatable, Sendable {
     }
 
     /// Every key whose value differs between two property sets, for a settings model whose
-    /// reflection is adjusted before it is compared (Flix Files' shortcut and list counts).
+    /// reflection is adjusted before it is compared (Flix Pick's list counts).
     static func changes(from old: AnalyticsProperties, to new: AnalyticsProperties) -> [AnalyticsSettingChange] {
         let before = old.values
         let after = new.values

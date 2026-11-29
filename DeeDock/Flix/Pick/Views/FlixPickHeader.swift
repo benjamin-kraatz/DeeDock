@@ -45,13 +45,8 @@ struct FlixPickHeader: View {
     }
 
     private var subtitle: String {
-        switch state.kind {
-        case .open:
-            guard let button = state.buttonTitle, !button.isEmpty else { return String(localized: .flixPickSubtitleOpenPlain(state.appName)) }
-            return String(localized: .flixPickSubtitleOpen(state.appName, button))
-        case .save:
-            return String(localized: .flixPickSubtitleSave(state.appName))
-        }
+        guard let button = state.buttonTitle, !button.isEmpty else { return String(localized: .flixPickSubtitleOpenPlain(state.appName)) }
+        return String(localized: .flixPickSubtitleOpen(state.appName, button))
     }
 }
 

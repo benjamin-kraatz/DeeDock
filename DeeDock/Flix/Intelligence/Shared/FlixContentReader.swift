@@ -6,7 +6,7 @@ import PDFKit
 import UniformTypeIdentifiers
 import Vision
 
-/// What Flix Files read from one file for captions, facts, and Ask Robi. Bounded: at most
+/// What Flix read from one file for its analysis (caption, kind, facts). Bounded: at most
 /// ``FlixContentReader/textLimit`` characters by default, one downscaled picture.
 nonisolated struct FlixFileContent: @unchecked Sendable {
     // `@unchecked`: the CGImage is immutable and only handed from the reader to one model call.
@@ -71,8 +71,8 @@ nonisolated enum FlixContentReader {
     /// - Parameters:
     ///   - limit: The most text to return.
     ///   - wantsPicture: Load a downscaled picture for images and screenshots.
-    ///   - recognizesText: Run Vision text recognition on that picture (when no model reads images,
-    ///     or for Ask Robi). The first recognition in a process loads Vision's models and is slow.
+    ///   - recognizesText: Run Vision text recognition on that picture (when no model reads
+    ///     images). The first recognition in a process loads Vision's models and is slow.
     @concurrent static func read(path: String, kind: FlixItemKind, contentType: String?, policy: FlixReadPolicy,
                                  limit: Int = textLimit, wantsPicture: Bool, recognizesText: Bool) async -> FlixFileContent? {
         guard let file = FlixSafeFile.open(path, policy: policy) else { return nil }

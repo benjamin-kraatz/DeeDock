@@ -1,6 +1,6 @@
 import Foundation
 
-/// Safe conversions for numbers Flix Files did not produce itself: values parsed from window text,
+/// Safe conversions for numbers Flix did not produce itself: values parsed from window text,
 /// OCR, file contents, metadata, and model output.
 ///
 /// `Int(_:)` and `Int64(_:)` trap on NaN, infinity, and anything outside their range, and such a
@@ -8,7 +8,7 @@ import Foundation
 /// `Double` goes through here: non-finite values and values outside the caller's bounds come back
 /// as nil, so the caller treats them as "no number".
 nonisolated enum FlixNumbers {
-    /// The largest amount of money Flix Files keeps as a fact or a search bound. Far above any
+    /// The largest amount of money Flix keeps as a fact or a search bound. Far above any
     /// invoice, far below where `Double` loses whole units.
     static let maximumAmount: Double = 1_000_000_000_000
 

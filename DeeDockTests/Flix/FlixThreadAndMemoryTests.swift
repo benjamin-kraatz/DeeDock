@@ -2,8 +2,8 @@ import Foundation
 import Testing
 @testable import DeeDock
 
-/// Threads without Lookout (time, working folder, shared name words), and drag memory's counts and
-/// filter tip.
+/// Threads without Lookout (time, working folder, shared name words), and the kinds drag memory
+/// counts by.
 struct FlixThreadAndMemoryTests {
     private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
     private let home = "/Users/test"
@@ -78,45 +78,9 @@ struct FlixThreadAndMemoryTests {
         FlixItem(path: folder + "/" + name, name: name, kind: kind, activity: activity, date: date ?? t0)
     }
 
-    @Test func kindsAreCountedPerApp() {
+    @Test func kindsAreCountedByClass() {
         #expect(FlixDragMemory.kindClass(of: item("Invoice.pdf")) == "pdf")
         #expect(FlixDragMemory.kindClass(of: item("Shot.png", kind: .screenshot)) == "image")
         #expect(FlixDragMemory.kindClass(of: item("Budget.xlsx")) == "spreadsheet")
-
-        var memory = FlixDragMemory()
-        let pdf = item("Invoice.pdf")
-        var noticed: [[String]] = []
-        for _ in 0..<4 { noticed.append(memory.recordDrop(of: [pdf], destination: "com.apple.Safari", name: "Safari")) }
-        // Said once, on the third drop.
-        #expect(noticed == [[], [], ["pdf"], []])
-        #expect(memory.count(kind: "pdf", destination: "com.apple.Safari") == 4)
-        #expect(memory.count(kind: "pdf", destination: "com.apple.mail") == 0)
-        _ = memory.recordDrop(of: [item("Shot.png", kind: .image)], destination: "com.apple.Safari", name: "Safari")
-        #expect(memory.usualKind(for: "com.apple.Safari") == "pdf")
-    }
-
-    @Test func aFolderOpenedOnThreeMorningsEarnsOneTip() throws {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
-        let monday = try #require(calendar.date(from: DateComponents(year: 2026, month: 11, day: 16, hour: 9)))
-        let folder = "/Users/test/Projects/Oak"
-        var memory = FlixDragMemory()
-        let id = UUID()
-        for day in 0..<3 {
-            let opened = FlixItem(id: id, path: folder + "/brief.pdf", name: "brief.pdf", kind: .document, activity: .opened,
-                                  date: monday.addingTimeInterval(Double(day) * 86_400))
-            let counted = memory.observeOpens([opened], calendar: calendar)
-            #expect(counted)
-            // The same open seen again is not counted twice.
-            let countedAgain = memory.observeOpens([opened], calendar: calendar)
-            #expect(!countedAgain)
-        }
-        let now = monday.addingTimeInterval(3 * 86_400)
-        let tip = try #require(memory.tipCandidate(now: now, calendar: calendar, excluding: []))
-        #expect(tip.folder == folder)
-        #expect(tip.part == .morning)
-        memory.offeredTips.insert(FlixDragMemory.tipID(folder: tip.folder, part: tip.part))
-        #expect(memory.tipCandidate(now: now, calendar: calendar, excluding: []) == nil)
-        #expect(FlixDragMemory().tipCandidate(now: now, calendar: calendar, excluding: []) == nil)
     }
 }

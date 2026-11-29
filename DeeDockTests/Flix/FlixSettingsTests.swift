@@ -2,7 +2,8 @@ import Foundation
 import Testing
 @testable import DeeDock
 
-/// Flix Files' settings persist as JSON under `flix.settings.v1`, in a throwaway defaults suite here.
+/// Flix Pick's settings persist as JSON under `flix.settings.v1` (Flix Files' key), in a throwaway
+/// defaults suite here.
 struct FlixSettingsTests {
     private let suite = "dokk.tests.flix.\(UUID().uuidString)"
 
@@ -17,13 +18,9 @@ struct FlixSettingsTests {
         defer { defaults.removePersistentDomain(forName: suite) }
         let settings = try repository.load()
         #expect(settings == FlixSettings())
-        #expect(settings.isEnabled && settings.showsDockTile)
-        #expect(!settings.showsMenuBarItem)
-        #expect(settings.shortcutEnabled && settings.shortcut == .default)
-        #expect(settings.shortcut.modifiers == [.control, .option, .command])
-        #expect(!settings.tracksLinks && !settings.tracksPagesYouRead && !settings.fetchesSiteIcons)
-        #expect(settings.excludesSensitiveSites)
-        #expect(settings.onOpen == .nothing && settings.afterDrag == .close)
+        #expect(settings.isEnabled && settings.showsFlixPick)
+        #expect(settings.tracksOpenedFiles && settings.tracksWatchedFolders && settings.tracksFolders)
+        #expect(settings.flixPickExcludedApps.isEmpty)
         #expect(settings.watchedFolders.count == 4)
         #expect(settings.watchedFolders.allSatisfy { $0.isEnabled && $0.access == .unknown })
     }
@@ -32,12 +29,8 @@ struct FlixSettingsTests {
         let (repository, defaults) = repository()
         defer { defaults.removePersistentDomain(forName: suite) }
         var settings = FlixSettings()
-        settings.showsMenuBarItem = true
-        settings.shortcut = FlixShortcutCombo(keyCode: 49, modifiers: [.control, .command])
-        settings.onOpen = .copyNewestPath
-        settings.afterDrag = .stayOpen
-        settings.tracksLinks = true
-        settings.excludedSites = ["bank.example.com"]
+        settings.showsFlixPick = false
+        settings.flixPickExcludedApps = ["com.example.writer"]
         settings.watchedFolders = [FlixWatchedFolder(path: "/tmp/watch/", access: .allowed)]
         settings.learnsDragDestinations = false
         try repository.save(settings)
@@ -51,20 +44,24 @@ struct FlixSettingsTests {
     @Test func missingKeysTakeTheirDefaults() throws {
         let (repository, defaults) = repository()
         defer { defaults.removePersistentDomain(forName: suite) }
-        defaults.set(Data(#"{"showsDockTile":false,"tracksLinks":true}"#.utf8), forKey: FlixSettingsRepository.key)
+        defaults.set(Data(#"{"showsFlixPick":false}"#.utf8), forKey: FlixSettingsRepository.key)
         let settings = try repository.load()
-        #expect(!settings.showsDockTile && settings.tracksLinks)
-        #expect(settings.isEnabled && !settings.showsMenuBarItem && settings.shortcut == .default)
+        #expect(!settings.showsFlixPick)
+        #expect(settings.isEnabled && settings.groupsThreads)
         #expect(settings.watchedFolders == FlixSettings().watchedFolders)
     }
 
-    @Test func anUnknownEnumValueFallsBackInsteadOfFailing() throws {
+    /// Settings Flix Files saved carry keys for its tile, shortcut, and web links, some with values
+    /// this version cannot read: they are ignored, and the rest still loads.
+    @Test func flixFilesKeysAreIgnored() throws {
         let (repository, defaults) = repository()
         defer { defaults.removePersistentDomain(forName: suite) }
-        defaults.set(Data(#"{"onOpen":"teleport","afterDrag":"stayOpen"}"#.utf8), forKey: FlixSettingsRepository.key)
+        let saved = #"{"isEnabled":false,"showsDockTile":false,"onOpen":"teleport","shortcut":{"keyCode":"x"},"#
+            + #""tracksLinks":true,"excludedSites":["bank.example.com"],"groupsThreads":false}"#
+        defaults.set(Data(saved.utf8), forKey: FlixSettingsRepository.key)
         let settings = try repository.load()
-        #expect(settings.onOpen == .nothing)
-        #expect(settings.afterDrag == .stayOpen)
+        #expect(!settings.isEnabled && !settings.groupsThreads)
+        #expect(settings.showsFlixPick)
     }
 
     @Test func unreadableDataFallsBackToDefaults() {

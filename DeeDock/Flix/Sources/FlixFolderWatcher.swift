@@ -15,8 +15,7 @@ import UniformTypeIdentifiers
 /// event path is checked against the read policy right before it is read (so a folder that became
 /// a link since the stream started is not read through), the resource values describe the item
 /// itself (`lstat` semantics), and extended attributes are read with `XATTR_NOFOLLOW`, so a link in
-/// a watched folder can never lead a read into a folder DOKK was not allowed. Each file's identity
-/// (`FlixFileIdentity`) is read here too, so its row can tell a later replacement apart.
+/// a watched folder can never lead a read into a folder DOKK was not allowed.
 ///
 /// The stream runs on a private queue and is invalidated by ``stop()``; nothing polls.
 nonisolated final class FlixFolderWatcher: @unchecked Sendable {
@@ -137,15 +136,12 @@ nonisolated final class FlixFolderWatcher: @unchecked Sendable {
         }
         let date = isNew ? max(created, values.contentModificationDate ?? created) : (values.contentModificationDate ?? now)
         let type = values.contentType
-        let source = FlixPaths.sourcePageAndIdentity(fromWhereFroms: whereFroms)
         return FlixActivityEvent(path: path, name: values.localizedName ?? url.lastPathComponent,
                                  kind: FlixItemKind.classify(contentType: type, isDirectory: isDirectory,
                                                              isPackage: isPackage, isScreenshot: isScreenshot),
                                  activity: activity, date: min(date, now),
-                                 sourcePage: source?.page, sourcePageIdentity: source?.identity,
                                  contentTypeIdentifier: type?.identifier,
-                                 byteSize: values.fileSize.map(Int64.init),
-                                 fileIdentity: FlixFileIdentity.of(url))
+                                 byteSize: values.fileSize.map(Int64.init))
     }
 
     /// Hidden components, package internals, partial downloads, and noise never become events.

@@ -2,9 +2,8 @@ import AppKit
 
 /// Reads the file URLs a drag carries.
 enum VaporDragPasteboard {
-    /// A Flix drag may carry converted upload copies; Vapor deletes the originals, never a copy.
     static func fileURLs(_ pasteboard: NSPasteboard) -> [URL] {
-        FlixDragSession.fileURLs(on: pasteboard)
+        pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
     }
 }
 

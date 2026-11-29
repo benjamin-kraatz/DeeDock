@@ -1,23 +1,27 @@
 import AppKit
 import ApplicationServices
 
-/// Flix Pick: when another app shows an Open or Save picker, a slim rail beside it lists the files
-/// (Open) or folders (Save) that app most likely wants. A click selects the row in the picker,
-/// ⌥-click and double-click also press its default button, and a drag drops it in. The panel never
-/// takes focus from the app (DEE-164, `docs/mockups/flix-pick.html`).
+/// Flix Pick: when another app shows an Open picker, a slim rail beside it lists the files that app
+/// most likely wants. A click selects the row in the picker, ⌥-click, double-click, and ⌃1–⌃5 also
+/// press its default button, and a drag drops it in. The panel never takes focus from the app
+/// (DEE-164, `docs/mockups/flix-pick.html`). Save pickers are left alone (DEE-169).
 ///
 /// Owned by `FlixCoordinator` (``FlixCoordinator/pick``, set by `live()`), which calls
-/// ``start(with:)``, ``apply(_:)`` on every settings change, and ``stop()``. It runs only while Flix
-/// Files and **Flix Pick** are on, and stays silent without Accessibility permission, which it
-/// never asks for. Apps in **Not in <App>** and DOKK itself are never observed.
+/// ``start(with:)``, ``apply(_:)`` on every settings change, and ``stop()``. It runs only while
+/// **Flix Pick** is on, and stays silent without Accessibility permission, which it never asks
+/// for. Apps in **Not in <App>** and DOKK itself are never observed.
 ///
-/// Per picker: `FlixPickObserver` reports it (``FlixPickEvent``); the rows are built from Flix
-/// Files' data (`FlixPickCandidates`) after the app's document types are read off the main actor;
-/// files that are gone are dropped where the read policy lets DOKK look. A global mouse-down
-/// monitor (location and click count only) runs while the picker is open, so its closing can be
-/// told apart (`FlixPickClosing`); what was picked is learned into drag memory
-/// (`FlixIntelligence.recordPickerPick`). The panel hides when the picker closes or loses focus,
-/// its app moves to the back, the displays change, or the Mac sleeps.
+/// Per picker: `FlixPickObserver` reports it (``FlixPickEvent``); the suggestions are built from
+/// Flix's data (`FlixPickCandidates`) after the app's document types are read off the main actor;
+/// files that are gone are dropped where the read policy lets DOKK look. The rail shows only when
+/// a suggestion is confident (``FlixPickSignals/isConfident``); otherwise the picker is still
+/// followed, so its pick is learned and measured. A global mouse-down monitor (location and click
+/// count only) runs while the picker is open, so its closing can be told apart
+/// (`FlixPickClosing`); what was picked is learned into drag memory
+/// (`FlixIntelligence.recordPickerPick`) and, as ranks and a category only, reported with where it
+/// stood in the suggestions. While the rail shows, ``FlixPickHotkeys`` reads ⌃1–⌃5. The panel
+/// hides when the picker closes or loses focus, its app moves to the back, the displays change, or
+/// the Mac sleeps.
 ///
 /// Task ownership: at most one rows task (``rowsTask``) and one action (``actionTask``) at a time;
 /// a new picker or a closed one cancels both. Main actor.
@@ -25,6 +29,7 @@ import ApplicationServices
 final class FlixPickCoordinator {
     private weak var flix: FlixCoordinator?
     private let observer = FlixPickObserver()
+    private let hotkeys = FlixPickHotkeys()
     let state = FlixPickState()
     private var panel: FlixPickPanelController?
     private var isActive = false
@@ -42,6 +47,9 @@ final class FlixPickCoordinator {
         var reportedNoCandidates = false
         /// The rows shown, by standardized path, for the chosen row's rank when it closes.
         var rowPaths: [String] = []
+        /// The best candidates whether shown or not (``FlixPickSuggestions/ranked``), for where the
+        /// chosen file stood when the rail stayed hidden or did not list it.
+        var rankedPaths: [String] = []
     }
 
     private var session: Session?
@@ -99,6 +107,7 @@ final class FlixPickCoordinator {
             self?.menuOpen = open
             if !open { self?.scheduleCollapse() }
         }
+        hotkeys.pressed = { [weak self] index in self?.pressedHotkey(index) ?? false }
     }
 
     /// Starts or stops with the settings: Flix Files and Flix Pick on.
@@ -120,6 +129,7 @@ final class FlixPickCoordinator {
         panel?.stop()
         panel = nil
         observer.event = nil
+        hotkeys.pressed = nil
     }
 
     private func deactivate() {
@@ -161,12 +171,6 @@ final class FlixPickCoordinator {
         case .selection(let serial, let url):
             guard session?.picker.serial == serial else { return }
             session?.evidence.selection = url
-        case .folderChanged(let serial, let name):
-            // The person moved a Save picker elsewhere: the folder Flix Pick put there no longer counts.
-            guard session?.picker.serial == serial, running == nil, let placed = session?.evidence.placedByFlix,
-                  name.map({ $0.localizedCaseInsensitiveCompare(Self.folderName(placed)) != .orderedSame }) ?? true
-            else { return }
-            session?.evidence.placedByFlix = nil
         case .closed(let serial, let destroyed, let pressedAt):
             guard session?.picker.serial == serial else { return }
             closed(destroyed: destroyed, pressedAt: pressedAt)
@@ -186,7 +190,7 @@ final class FlixPickCoordinator {
         } else {
             session = Session(picker: picker, bundleIdentifier: bundleIdentifier,
                               category: FlixAppCategory.of(bundleIdentifier: bundleIdentifier, bundleURL: app.bundleURL),
-                              evidence: FlixPickClosingEvidence(kind: picker.kind))
+                              evidence: FlixPickClosingEvidence())
         }
         parked = nil
         installMouseMonitor()
@@ -197,26 +201,26 @@ final class FlixPickCoordinator {
             guard let self else { return }
             let types = await documentTypes(bundleIdentifier, bundleURL: bundleURL)
             guard !Task.isCancelled, session?.picker.serial == serial, let flix = self.flix else { return }
-            let candidates = FlixPickCandidates.rows(for: context(for: picker, appName: appName, bundleIdentifier: bundleIdentifier,
-                                                                  types: picker.kind == .open ? types.open : types.save,
-                                                                  flix: flix),
-                                                     limit: FlixPickRanker.limit * 2)
-            let missing = await Self.missing(candidates.map(\.path), policy: flix.readPolicy)
+            let suggestions = FlixPickCandidates.suggestions(
+                for: context(appName: appName, bundleIdentifier: bundleIdentifier, types: types.open, flix: flix),
+                limit: FlixPickRanker.limit * 2)
+            let missing = await Self.missing(suggestions.rows.map(\.path), policy: flix.readPolicy)
             guard !Task.isCancelled, session?.picker.serial == serial else { return }
             for path in missing { flix.intelligence.forgetPickerPick(path, app: bundleIdentifier) }
-            let rows = Array(candidates.filter { !missing.contains($0.path) }.prefix(FlixPickRanker.limit))
+            let rows = Array(suggestions.rows.filter { !missing.contains($0.path) }.prefix(FlixPickRanker.limit))
+            session?.rankedPaths = suggestions.ranked
             show(rows, appName: appName)
         }
     }
 
-    private func context(for picker: FlixPickPicker, appName: String, bundleIdentifier: String,
-                         types: FlixPickDocumentTypes, flix: FlixCoordinator) -> FlixPickContext {
+    private func context(appName: String, bundleIdentifier: String, types: FlixPickDocumentTypes,
+                         flix: FlixCoordinator) -> FlixPickContext {
         let intelligence = flix.intelligence
         let settings = flix.settings
         let sensitive = settings.guardsSensitiveFiles
             ? Set(intelligence.annotations.filter { $0.value.isSensitive }.keys) : []
-        let guardian = settings.guardsSensitiveFiles ? flix.contextServices?.sensitive : nil
-        var context = FlixPickContext(kind: picker.kind, appName: appName, types: types, items: flix.history.items,
+        let guardian = settings.guardsSensitiveFiles ? flix.sensitive : nil
+        var context = FlixPickContext(appName: appName, types: types, items: flix.history.items,
                                       picks: intelligence.pickerPicks(for: bundleIdentifier),
                                       dropCounts: intelligence.dropCounts(for: bundleIdentifier),
                                       threads: settings.groupsThreads ? intelligence.threads : [],
@@ -227,12 +231,14 @@ final class FlixPickCoordinator {
 
     private func show(_ rows: [FlixPickRow], appName: String) {
         guard var current = session, let flix else { return }
-        // Nothing likely: no panel, but the picker is still followed so a pick there is learned.
+        // Nothing confident: no panel, but the picker is still followed so a pick there is learned
+        // and measured against the candidates that were held back.
         guard !rows.isEmpty else {
             if !current.shown, !current.reportedNoCandidates {
                 session?.reportedNoCandidates = true
                 Analytics.track(.flixPickNoCandidates(picker: AnalyticsFlixPickerKind(current.picker.kind),
-                                                      appCategory: current.category))
+                                                      appCategory: current.category,
+                                                      reason: current.rankedPaths.isEmpty ? .noCandidates : .notConfident))
             }
             return
         }
@@ -247,6 +253,7 @@ final class FlixPickCoordinator {
         state.busyRowID = nil
         let panel = panel ?? makePanel()
         panel.show(beside: Self.appKit(current.picker.frame))
+        hotkeys.start()
         current.rowPaths = rows.map { FlixPaths.standardized($0.path) }
         if !current.shown {
             current.shown = true
@@ -269,6 +276,7 @@ final class FlixPickCoordinator {
         rowsTask?.cancel()
         actionTask?.cancel()
         panel?.hide()
+        hotkeys.stop()
         removeMouseMonitor()
         session = nil
         guard destroyed else {
@@ -294,17 +302,21 @@ final class FlixPickCoordinator {
         evidence.confirmedByFlix = pressed
     }
 
-    /// Decides how the picker closed, learns the pick, and reports it.
+    /// Decides how the picker closed, learns the pick, and reports it with where the chosen file
+    /// stood in the suggestions, whether the rail showed or not (DEE-169). Only ranks and a
+    /// category leave the Mac, never the file.
     private func resolveClosing(_ current: Session, at date: Date) {
         let (outcome, chosen) = FlixPickClosing.outcome(current.evidence, closedAt: date)
         if let chosen, outcome == .pickedViaFlixPick || outcome == .pickedElsewhere {
-            flix?.intelligence.recordPickerPick(chosen, isFolder: current.picker.kind == .save,
-                                                app: current.bundleIdentifier)
+            flix?.intelligence.recordPickerPick(chosen, isFolder: false, app: current.bundleIdentifier)
         }
-        guard current.shown else { return }
-        let rank = chosen.flatMap { current.rowPaths.firstIndex(of: $0) }
-        Analytics.track(.flixPickPickerClosed(picker: AnalyticsFlixPickerKind(current.picker.kind), outcome: outcome,
-                                              chosenRank: rank.map { $0 + 1 }))
+        let standing = FlixPickStanding(chosen: chosen, rows: current.rowPaths, ranked: current.rankedPaths,
+                                        isInHistory: { [weak flix] path in
+                                            flix?.history.items.contains { $0.path.map(FlixPaths.standardized) == path } ?? false
+                                        })
+        Analytics.track(.flixPickPickerClosed(AnalyticsFlixPickClosing(
+            picker: AnalyticsFlixPickerKind(current.picker.kind), outcome: outcome, shown: current.shown,
+            chosenRank: standing.rowRank, candidateRank: standing.candidateRank, chosenSource: standing.source)))
     }
 
     private func endSession() {
@@ -322,6 +334,7 @@ final class FlixPickCoordinator {
     private func hide() {
         collapseTask?.cancel()
         hovering = false
+        hotkeys.stop()
         panel?.hide()
     }
 
@@ -348,19 +361,17 @@ final class FlixPickCoordinator {
         let primaryMaxY = NSScreen.screens.first?.frame.maxY ?? 0
         // AppKit (bottom-left, y up) to Accessibility (top-left, y down): only y flips.
         let target = picker.target(at: CGPoint(x: point.x, y: primaryMaxY - point.y))
-        let at = Date.now
-        session?.evidence.lastPress = (target, clickCount, at)
-        session?.evidence.folderAtPress = nil
-        // A Save picker's folder is learned only as its listed rows prove it at the press, never
-        // by its name. Read now, before the button's release closes the picker.
-        guard target == .confirm, picker.kind == .save else { return }
-        let serial = picker.serial
-        let observer = observer
-        Task { [weak self] in
-            let folder = await observer.run { $0.listedFolder(serial: serial) }
-            guard let self, session?.picker.serial == serial, session?.evidence.lastPress?.at == at else { return }
-            session?.evidence.folderAtPress = folder
-        }
+        session?.evidence.lastPress = (target, clickCount, .now)
+    }
+
+    // MARK: Keys
+
+    /// ⌃1–⌃5 from ``FlixPickHotkeys``: the row at `index` is put into the picker and opened, like an
+    /// ⌥-click. False when the rail is not on screen or has no such row, so the key passes on.
+    private func pressedHotkey(_ index: Int) -> Bool {
+        guard session?.shown == true, panel?.isVisible == true, state.rows.indices.contains(index) else { return false }
+        activate(state.rows[index], trigger: .keyboard, confirm: true)
+        return true
     }
 
     // MARK: Rows
@@ -432,7 +443,7 @@ final class FlixPickCoordinator {
             if result.selected {
                 session?.evidence.placedByFlix = path
                 // Setting the selection through Accessibility may not post a selection change.
-                if action.kind == .open { session?.evidence.selection = URL(fileURLWithPath: path) }
+                session?.evidence.selection = URL(fileURLWithPath: path)
             }
             if !result.selected, let failure = result.failure, failure != .pickerClosed {
                 setMessage(String(localized: failure == .secureInput ? .flixPickFailedSecureInput : .flixPickFailed))
@@ -574,9 +585,5 @@ final class FlixPickCoordinator {
     /// An Accessibility frame in AppKit's screen space (see `FlixPickPlacement.appKitRect`).
     private static func appKit(_ rect: CGRect) -> CGRect {
         FlixPickPlacement.appKitRect(fromAX: rect, primaryMaxY: NSScreen.screens.first?.frame.maxY ?? 0)
-    }
-
-    private static func folderName(_ path: String) -> String {
-        FlixPickCandidates.folderName(FlixPaths.standardized(path), home: NSHomeDirectory())
     }
 }

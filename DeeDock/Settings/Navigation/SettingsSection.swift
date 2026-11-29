@@ -15,7 +15,8 @@ enum SettingsSection: Hashable, Identifiable {
     case lookout
     /// DOKK Plugins: installed plugins, their pins, and the system approval window. The section is the page.
     case plugins
-    /// Flix Files: where it lives, what it tracks, web links, and intelligence. The section is the page.
+    /// Flix Pick: the rail beside other apps' Open and Save pickers, what it learns from, and its
+    /// on-device helpers. The section is the page. Its identifier stays `flix`, as for Flix Files.
     case flix
     case display(String)
 
@@ -50,7 +51,7 @@ enum SettingsSection: Hashable, Identifiable {
         case .suggestionsHistory: .settingsSuggestionsHistory
         case .lookout: .lookoutSettingsTitle
         case .plugins: .pluginsSettingsTitle
-        case .flix: .flixName
+        case .flix: .flixPickName
         case .display: nil
         }
     }
@@ -64,7 +65,7 @@ enum SettingsSection: Hashable, Identifiable {
         case .suggestionsHistory: .settingsSuggestionsHistorySummary
         case .lookout: .lookoutSettingsSummary
         case .plugins: .pluginsSettingsSummary
-        case .flix: .flixSettingsSummary
+        case .flix: .flixPickSettingsSummary
         case .display: .settingsDisplaySummary
         }
     }
@@ -79,7 +80,7 @@ enum SettingsSection: Hashable, Identifiable {
         case .suggestionsHistory: .symbol("clock.arrow.circlepath")
         case .lookout: .lookout
         case .plugins: .symbol("puzzlepiece.extension.fill")
-        case .flix: .symbol("tray.full.fill")
+        case .flix: .symbol("sidebar.right")
         case .display: .symbol("display")
         }
     }
@@ -96,7 +97,7 @@ enum SettingsSection: Hashable, Identifiable {
                         Color(red: 94 / 255, green: 92 / 255, blue: 230 / 255)]
         // The DEE-140 mockup's Plugins tile, #4CD9A3 to #16946B.
         case .plugins: [Color(red: 76 / 255, green: 217 / 255, blue: 163 / 255), Color(red: 22 / 255, green: 148 / 255, blue: 107 / 255)]
-        // The mockup's intelligence gradient, #8B6CFF to #3AA8FF.
+        // Flix's intelligence gradient, #8B6CFF to #3AA8FF.
         case .flix: [Color(red: 139 / 255, green: 108 / 255, blue: 1), Color(red: 58 / 255, green: 168 / 255, blue: 1)]
         }
     }
@@ -139,7 +140,7 @@ enum SettingsSection: Hashable, Identifiable {
         case .extras, .windowsFocus, .suggestionsHistory: [.settingsFeatures, .settingsFeaturesKeywords]
         case .lookout: [.lookoutSettingsKeywords]
         case .plugins: [.pluginsSettingsKeywords]
-        case .flix: [.flixSettingsKeywords]
+        case .flix: [.flixPickSettingsKeywords]
         case .display: []
         }
     }

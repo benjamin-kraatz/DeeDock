@@ -1,8 +1,7 @@
 import Foundation
 
-/// Word handling shared by search, Threads, version families, and folder rules: splitting names
-/// into comparable words, a light stem, and the generic file words (English and German) that say
-/// nothing about what a file is about.
+/// Word handling for Threads: splitting names into comparable words, a light stem, and the generic
+/// file words (English and German) that say nothing about what a file is about.
 nonisolated enum FlixWords {
     /// Words every kind of file name uses: "Screenshot", "IMG", "final", "Kopie". They never make
     /// two files related.
@@ -48,10 +47,21 @@ nonisolated enum FlixWords {
         return word
     }
 
-    /// Whether `haystack` contains every one of `words`, each compared by its stem, ignoring case and
-    /// diacritics.
-    static func containsAll(_ words: [String], in haystack: String) -> Bool {
-        let folded = haystack.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
-        return !words.isEmpty && words.allSatisfy { folded.contains(stem($0)) }
+    /// The words as the name spells them: "Oak & Ash", not "oak ash". When they stand together in
+    /// `original`, separated only by spaces, `&`, or dashes, that stretch is returned; otherwise
+    /// each word in its original form, joined by spaces.
+    static func cased(_ words: String, in original: String) -> String {
+        let parts = Self.words(words)
+        guard !parts.isEmpty else { return words.trimmingCharacters(in: .whitespaces) }
+        let folded = original.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+        let pattern = "\\b" + parts.map(NSRegularExpression.escapedPattern(for:)).joined(separator: "[\\s&+\\-–]+") + "\\b"
+        if (folded as NSString).length == (original as NSString).length,
+           let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive),
+           let match = regex.firstMatch(in: folded, range: NSRange(location: 0, length: (folded as NSString).length)) {
+            return (original as NSString).substring(with: match.range)
+        }
+        return parts.map { part in
+            original.range(of: part, options: [.caseInsensitive, .diacriticInsensitive]).map { String(original[$0]) } ?? part
+        }.joined(separator: " ")
     }
 }

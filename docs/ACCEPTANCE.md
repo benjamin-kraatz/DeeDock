@@ -469,6 +469,119 @@ Implemented on `feat/notification-panel`. An opt-in Notification Feed reads Noti
 
 Validation on 2026-10-06: `xcodebuild -project DeeDock.xcodeproj -scheme DeeDock -configuration Debug -destination 'platform=macOS' -derivedDataPath /tmp/dokk-build/DerivedData CODE_SIGNING_ALLOWED=NO build` succeeded. New unit tests in `NotificationFeedTests.swift` and `DiscoveryEngineTests.swift` were compiled with `build-for-testing` and not run. The app was not launched. No banner was read through the shipped code, and previews were not rendered. Compilation does not establish native acceptance.
 
+## Flix Files removed
+
+Flix Files (DEE-163) is gone; Flix Pick (DEE-164) stays. PostHog showed nobody browsing the
+activity stream. Removed: the Flix Files dock tile and its slot in the utility order, the panel
+with its sidebar, list, search, Smart Filters, Favorites, flags, Tidy, the morning card, More like
+this, Ask Robi, and Quick Look, the menu bar item, the ⌃⌥⌘F shortcut and its recorder, Fits this
+window and the tile's ✦ pill (window reading and the front-window observer), upload conversion,
+web links (link tracking, Save this page, site icons), version families, folder suggestions, the
+drop questions, drops onto the tile, the Discovery tip, and the toasts and notices. 341 String
+Catalog keys went with it; 10 new keys carry Flix Pick's page. Every `flix_*` event except Flix
+Pick's, `flix_folder_access`, and `flix_drag_memory_forgotten` is removed, with the counters and
+person properties only Flix Files produced (see [ANALYTICS.md](ANALYTICS.md#flix-pick)).
+
+Kept, because Flix Pick ranks from it: the history and its sources (Spotlight, the folder
+watcher), the read policy, Threads, the file analysis (captions and document kinds), the
+sensitive file guard, and pick memory. [FLIX.md](FLIX.md) now documents Flix Pick and that
+pipeline.
+
+Dependent behavior changes:
+
+- Settings → Flix Files is now **Settings → Flix Pick** (same section identifier). Its one
+  **Show Flix Pick** switch is on only while Flix Files' master switch and Flix Pick's own are
+  both on, and writes both, so someone who had turned Flix Files off finds Flix Pick off.
+  Placement, behavior, web links, window suggestions, folder suggestions, the Apps switch, the
+  Robi engine row, and the debug card are gone. Saved settings still decode; the keys of removed
+  options are ignored and dropped at the next save.
+- Apps are no longer recorded in the history, and the sources no longer read a download's page.
+- Drags: `FlixDragSession` is a plain file drag. Folder and drive tiles, the Trash, the Shelf, app
+  tiles, Hub Files, Hub Apps, and Vapor read dragged file URLs directly again: no Flix drag
+  carries converted copies any more, and the identity check of Flix rows before a move or the
+  Trash is gone with them (a Flix Pick row dragged onto the Trash now acts like a Finder drag).
+- Discovery: the `flix` tip is gone; grouped tile menus keep their 210-second slot.
+- Lookout loses `embed(text:)` and `contentMatches(for:limit:)`, which only Flix Files' search
+  used; Threads keep `storedVectors(forPaths:)`. Robi's `RobiFileQuestion` (Ask Robi) is removed.
+
+Data on disk is left alone: `history.json`, `analysis.json`, `threads.json`, `sensitive.json`,
+and `memory.json` keep working; `library.json`, `links.json`, the site icon cache, and the
+`flix.morning.lastShownDay` default are no longer read. None of them grows any more, so there is
+no cleanup code. A converted copy left in the temporary `DOKK Flix Conversions` folder by a crash
+is no longer removed at launch; macOS clears the temporary folder.
+
+Tests for removed code are deleted (conversion, drop safety, file commands, links, the list and
+placement, the query parser, share links, the shortcut, window fits, gating); the remaining Flix
+tests were trimmed to what is kept. On 2026-11-29, `xcodebuild -project DeeDock.xcodeproj -scheme DeeDock -configuration Debug
+-destination 'platform=macOS' -derivedDataPath <isolated folder> CODE_SIGNING_ALLOWED=NO build`
+and the same command with `build-for-testing` succeeded (`** TEST BUILD SUCCEEDED **`), with no
+new warnings in the changed files. No tests were run, and the app was not launched.
+
+- [ ] After updating, the dock shows no Flix Files tile, and the utility tiles keep their order.
+- [ ] Settings → Flix Pick shows the switch, hidden apps, what it learns from, the watched
+  folders, the helpers, the history, and the privacy note, in light, dark, and German.
+- [ ] With Flix Files switched off before the update, Flix Pick is off; turning it on starts the
+  sources and the rail.
+- [ ] Flix Pick still shows beside an Open picker for a file picked there before, and a row dragged
+  into the picker arrives as the file.
+
+## DEE-169 Flix Pick changes
+
+Flix Pick now follows Open pickers only, shows up only when it has a confident reason, opens a row
+with ⌃1–⌃5, and reports where the chosen file stood for every picker it followed. PostHog drove
+the cut: beside Save pickers the rail showed 44 times in 30 days and was used 0 times, and in Open
+pickers 50 of 67 known picks were files the rail did not list. [FLIX.md](FLIX.md#how-flix-pick-works)
+has the details.
+
+Built:
+
+- Open pickers only. `FlixPickPickerKind` has just `.open`; a `save-panel` window or sheet is not
+  a picker and is never read. Gone with Save: folder rows and their ranking, the `where popup`
+  control and its value-changed notification, `folderChanged` events, learning a Save folder at a
+  press, the fitting-files weight, and the Save strings, hints, and VoiceOver actions (Go There,
+  Save Here). Folders picked in Save pickers earlier stay in `memory.json` and are skipped.
+- Confidence gate. A candidate becomes a row only when it was picked in this app before or shares
+  a Thread with this app's latest pick (`FlixPickSignals.isConfident`), and the Thread counts only
+  while that pick is at most 14 days old (`FlixPickCandidates.threadFreshness`).
+  `FlixPickCandidates.suggestions(for:limit:)` returns `FlixPickSuggestions`: `rows` (confident,
+  at most five shown) and `ranked` (the ten best by score, never shown). With no row the rail
+  stays hidden, but the picker is still followed, learned from, and measured. The weights are
+  unchanged.
+- ⌃1–⌃5 (`FlixPickHotkeys`): an active session event tap, key-down only, installed only while the
+  rail is on screen beside an Open picker. ⌃ with no other modifier on the number-row keys 1–5
+  puts that row into the picker and presses Open, like ⌥-click (trigger `keyboard`). The key is
+  swallowed only when the row exists; every other key passes on untouched, and none is stored or
+  reported. Each open-rail row shows its "⌃1" key cap under its time.
+- Measurement. `flix_pick_picker_closed` is sent for every followed Open picker, shown or not,
+  with `shown`, `chosen_rank`, `candidate_rank`, and `chosen_source` (`row`, `candidate`,
+  `history`, `untracked`, `none`), from the pure `FlixPickStanding`. `flix_pick_no_candidates`
+  gains `reason` (`no_candidates`, `not_confident`), and `flix_pick_used` `trigger` gains
+  `keyboard` ([ANALYTICS.md](ANALYTICS.md#flix-pick)).
+- Settings copy: the summary ("Likely files beside other apps' Open pickers"), the help text with
+  the gate and ⌃1–⌃5, the privacy footnote about the keys, and the **Folders** switch ("For apps
+  that open folders, such as code editors.").
+
+Verified: `xcodebuild … build-for-testing` (scheme DeeDock, Debug, isolated derived-data folder)
+succeeded.
+
+Tests: `./scripts/build-and-test.sh` passed on 2026-11-29 (1464 tests in 188 suites), including the new
+`recencyAloneKeepsTheRailHiddenButStillRanksTheFile`.
+
+Hands-on acceptance:
+
+- [ ] TextEdit or Preview, File › Open, with a file picked there before: the rail shows it in
+  green; ⌃1 opens it.
+- [ ] An app with no picks yet: no rail. `flix_pick_no_candidates` arrives with
+  `reason = not_confident`, and after the picker closes `flix_pick_picker_closed` with
+  `shown = false` and a `chosen_source`.
+- [ ] A Save picker: no rail at all.
+- [ ] With the rail showing, digits and ⌥-digits typed into the picker's search field still arrive
+  there.
+- [ ] With only two rows, ⌃1 opens the first row and ⌃3 passes through to the picker, which beeps
+  or ignores it.
+- [ ] A password field with Secure Input has the keyboard: ⌃1 does nothing.
+- [ ] VoiceOver on a row offers two actions, Select in Picker and Open.
+
 ## DEE-157 Atmosphere removed
 
 Atmosphere is gone, with no replacement. Settings → Atmosphere and its sidebar entry and search
@@ -3693,6 +3806,8 @@ The first hands-on run found that the orb took no clicks or drags: Liquid Glass 
 
 ## DEE-163 Flix Files
 
+Flix Files was removed later; see [Flix Files removed](#flix-files-removed). Flix Pick, below, stays. The checklists in this section are kept as history.
+
 Built on `codex/dee-163-flix-files` after the confirmed mockups `docs/mockups/flix-files-v2.html` and `docs/mockups/flix-files-ai.html`, in four phases: A (foundation and the full UI), B1 (window reading, conversions, sensitive guard, web links), B2 (intelligence), and C (analytics and the integration between B1 and B2). B1 and B2 were built on their own branches and merged here. Architecture, privacy, analytics, and limits are in [FLIX.md](FLIX.md). None of the four phases has been exercised on screen; every checklist below is open.
 
 ### Phase A: foundation and UI
@@ -3932,6 +4047,8 @@ Fixes for the third cross-model review of PR #432, on the same branch. Details i
 ### Flix Pick (DEE-164)
 
 Built on `codex/dee-163-flix-files` after the approved mockup `docs/mockups/flix-pick.html` (style Tuck, name Flix Pick, both ⌥-click and double-click open). A rail beside other apps' Open and Save pickers lists the files or folders the app most likely wants; click selects in the picker, ⌥-click and double-click also press its default button, and rows drag in. Architecture, routes, ranking, learning, and limits are in [FLIX.md](FLIX.md#flix-pick).
+
+Save picker support was removed later in DEE-169; see [DEE-169 Flix Pick changes](#dee-169-flix-pick-changes).
 
 #### Implemented
 

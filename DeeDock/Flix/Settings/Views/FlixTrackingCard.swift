@@ -1,17 +1,18 @@
 import SwiftUI
 
-/// "What it tracks".
+/// What Flix Pick learns from: files you open, files that arrive in the watched folders, and
+/// folders you open (for Save pickers).
 struct FlixTrackingCard: View {
     @Binding var settings: FlixSettings
 
     var body: some View {
-        SettingsCard(title: .flixSettingsWhatItTracks) {
+        SettingsCard(title: .flixSettingsLearnsFrom) {
             SettingsToggleRow(title: .flixSettingsTrackOpened, subtitle: .flixSettingsTrackOpenedHelp,
                               isOn: $settings.tracksOpenedFiles)
             SettingsToggleRow(title: .flixSettingsTrackWatched, subtitle: .flixSettingsTrackWatchedHelp,
                               isOn: $settings.tracksWatchedFolders)
-            SettingsToggleRow(title: .flixSettingsTrackFolders, isOn: $settings.tracksFolders)
-            SettingsToggleRow(title: .flixSettingsTrackApps, isOn: $settings.tracksApps)
+            SettingsToggleRow(title: .flixSettingsTrackFolders, subtitle: .flixSettingsTrackFoldersHelp,
+                              isOn: $settings.tracksFolders)
         }
     }
 }

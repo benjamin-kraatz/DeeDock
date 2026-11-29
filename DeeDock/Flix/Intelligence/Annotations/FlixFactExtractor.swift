@@ -47,12 +47,6 @@ nonisolated enum FlixFactExtractor {
     private static let machineExtensions: Set<String> = ["toml", "ini", "cfg", "conf", "env", "lock", "manifest",
                                                          "jsonl", "ndjson", "geojson", "har", "map"]
 
-    /// Whether the text speaks of a payment due date ("due", "fällig", "zahlbar bis", …), as a whole word.
-    static func mentionsDueDate(_ text: String) -> Bool {
-        let folded = fold(text) as NSString
-        return dueWords.contains { !wordRanges(of: $0, in: folded).isEmpty }
-    }
-
     /// Where `word` stands in `text` as a whole word: no letter or digit right before it, and none
     /// right after it unless the word ends in punctuation ("due:"). A word ending in `*` is a stem
     /// and matches anywhere, inside compounds too ("rechnung*" in "Stromrechnung"). `text` and

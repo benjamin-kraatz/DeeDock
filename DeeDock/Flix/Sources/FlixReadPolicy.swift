@@ -1,11 +1,11 @@
 import Foundation
 
-/// Which paths Flix Files may touch on disk without making macOS ask.
+/// Which paths Flix Pick and its background sources may touch on disk without making macOS ask.
 ///
 /// macOS protects Desktop, Documents, Downloads, iCloud Drive, cloud storage, and other volumes:
-/// the first read from DOKK shows a Files and Folders prompt. Flix Files never lets background work
-/// cause one. A protected path is readable only inside a folder you allowed from Settings or the
-/// panel's **Allow…** card, or one Lookout's setup already read with your permission (macOS grants
+/// the first read from DOKK shows a Files and Folders prompt. Flix never lets background work
+/// cause one. A protected path is readable only inside a folder you allowed from Settings
+/// (**Allow…** beside a watched folder), or one Lookout's setup already read with your permission (macOS grants
 /// per app, so DOKK has it too). Everything else — thumbnails, file icons, existence checks, the
 /// folder watcher — asks this policy first and falls back to Spotlight's metadata and type icons.
 ///

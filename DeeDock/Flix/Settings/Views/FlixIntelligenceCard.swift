@@ -1,12 +1,12 @@
 import SwiftUI
 
 /// "✦ What powers it" and "Helpers": which on-device engines are available and what each helper
-/// may do. Every helper degrades on its own: without an engine its surface stays hidden and Flix
-/// Files still works.
+/// may do for Flix Pick's ranking. Every helper degrades on its own: without an engine it does
+/// nothing and Flix Pick still ranks by recency and kind.
 struct FlixIntelligenceCard: View {
     @Binding var settings: FlixSettings
     let engines: FlixEngineStatus
-    let forgetDragMemory: () -> Void
+    let forgetPicks: () -> Void
 
     var body: some View {
         SettingsCard(title: .flixSettingsWhatPowersIt) {
@@ -14,29 +14,19 @@ struct FlixIntelligenceCard: View {
                           readyLabel: { detail in detail.map { .flixEngineOnFolders($0) } ?? .flixEngineOn })
             FlixEngineRow(title: .flixReaderAppleIntelligence, subtitle: .flixEngineAppleIntelligenceHelp,
                           state: engines.appleIntelligence, readyLabel: { _ in .flixEngineAvailable })
-            FlixEngineRow(title: .flixEngineRobi,
-                          subtitle: engines.robiOnDevice ? .flixEngineRobiHelpOnDevice : .flixEngineRobiHelp,
-                          state: engines.robi, readyTint: engines.robiOnDevice ? .green : .accentColor,
-                          readyLabel: { _ in engines.robiOnDevice ? .flixEngineRobiOnDevice : .flixEngineRobiClaude })
-        }
-        SettingsCard {
-            SettingsToggleRow(title: .flixSettingsFrontWindow, subtitle: .flixSettingsFrontWindowHelp,
-                              isOn: $settings.suggestsForFrontWindow)
-            SettingsToggleRow(title: .flixSettingsTilePill, subtitle: .flixSettingsTilePillHelp,
-                              isOn: $settings.showsFitsOnTile)
         }
         SettingsCard(title: .flixSettingsHelpers) {
-            SettingsToggleRow(title: .flixSettingsCaptions, isOn: $settings.writesCaptions)
-            SettingsToggleRow(title: .flixSettingsThreads, isOn: $settings.groupsThreads)
-            SettingsToggleRow(title: .flixSettingsFolderSuggestions, isOn: $settings.suggestsFolders)
+            SettingsToggleRow(title: .flixSettingsReadFiles, subtitle: .flixSettingsReadFilesHelp,
+                              isOn: $settings.writesCaptions)
+            SettingsToggleRow(title: .flixSettingsThreads, subtitle: .flixSettingsThreadsHelp, isOn: $settings.groupsThreads)
             SettingsToggleRow(title: .flixSettingsSensitiveGuard, subtitle: .flixSettingsSensitiveGuardHelp,
                               isOn: $settings.guardsSensitiveFiles)
             SettingsToggleRow(title: .flixSettingsHideNoise, subtitle: .flixSettingsHideNoiseHelp, isOn: $settings.hidesNoise)
-            SettingsRow(title: .flixSettingsDragMemory, subtitle: .flixSettingsDragMemoryHelp) {
+            SettingsRow(title: .flixSettingsPickMemory, subtitle: .flixSettingsPickMemoryHelp) {
                 HStack(spacing: 8) {
-                    Button(action: forgetDragMemory) { Text(.flixSettingsForget) }
+                    Button(action: forgetPicks) { Text(.flixSettingsForget) }
                         .controlSize(.small)
-                    Toggle(isOn: $settings.learnsDragDestinations) { Text(.flixSettingsDragMemory) }
+                    Toggle(isOn: $settings.learnsDragDestinations) { Text(.flixSettingsPickMemory) }
                         .labelsHidden()
                         .toggleStyle(.switch)
                         .controlSize(.small)
@@ -51,7 +41,7 @@ private struct FlixEngineRow: View {
     let title: LocalizedStringResource
     let subtitle: LocalizedStringResource
     let state: FlixEngineStatus.State
-    /// Green for what runs on this Mac; the accent colour for Robi with Claude, as in the mockup.
+    /// Green: everything here runs on this Mac.
     var readyTint: Color = .green
     let readyLabel: (Int?) -> LocalizedStringResource
 

@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flix Pick in Finder</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:16px;font:13px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;background:#141519;color:#d8d9de}
+.wrap{max-width:1200px;margin:0 auto}
+h1{font-size:17px;margin:0 0 4px;color:#f2f2f5}
+p.lede{margin:0 0 12px;color:#9a9ca6;line-height:1.5}
+p.lede b{color:#e6e7ea}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 12px}
+.grp{display:flex;align-items:center;gap:6px;color:#9a9ca6;font-size:12px}
+.sg{display:inline-flex;border-radius:8px;background:#ffffff10;padding:2px;gap:2px}
+.sg button{font:inherit;font-size:12px;border:0;border-radius:6px;padding:4px 10px;background:transparent;color:#d8d9de;cursor:pointer}
+.sg button.on{background:#ffffff22;box-shadow:0 0 0 1px #ffffff22}
+.viewport{position:relative;width:100%;border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px #ffffff14}
+.notes{margin-top:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.notes section{background:#ffffff08;border-radius:12px;padding:14px 16px;box-shadow:0 0 0 1px #ffffff10;line-height:1.55;color:#a6a8b2}
+.notes section.rec{box-shadow:0 0 0 1px #0a84ff66}
+.notes h3{margin:0 0 6px;font-size:13px;color:#e6e7ea}
+.notes ul{margin:0;padding-left:18px}
+
+.dark{--fg:#f5f5f7;--fg2:rgba(235,235,245,.62);--fg3:rgba(235,235,245,.34);--panel:rgba(34,35,44,.72);--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.15);
+ --chip:rgba(255,255,255,.07);--hover:rgba(255,255,255,.07);--accent:#0a84ff;--accentSoft:rgba(10,132,255,.24);--shadow:rgba(0,0,0,.55);
+ --purple:#bf5af2;--green:#30d158;--wallA:#1c3156;--wallB:#3c2050;--wallC:#0d1526;--win:#1e1f25;--bar:#2a2b31;--side:#25262c;--list:#1f2026;--stripe:rgba(255,255,255,.025);--key:rgba(255,255,255,.1);--menu:rgba(42,43,52,.94)}
+.light{--fg:#1d1d1f;--fg2:rgba(60,60,67,.72);--fg3:rgba(60,60,67,.42);--panel:rgba(250,250,252,.78);--line:rgba(0,0,0,.07);--line2:rgba(0,0,0,.13);
+ --chip:rgba(0,0,0,.05);--hover:rgba(0,0,0,.05);--accent:#007aff;--accentSoft:rgba(0,122,255,.15);--shadow:rgba(30,30,60,.26);
+ --purple:#a550d8;--green:#28a745;--wallA:#bcd3f5;--wallB:#f1cde0;--wallC:#e8eef8;--win:#fff;--bar:#ececf0;--side:#e8e8ec;--list:#fff;--stripe:rgba(0,0,0,.028);--key:rgba(0,0,0,.07);--menu:rgba(250,250,252,.96)}
+
+.stage{position:absolute;left:0;top:0;width:1200px;height:700px;transform-origin:0 0;overflow:hidden;color:var(--fg);-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none}
+.wall{position:absolute;inset:0;background:radial-gradient(900px 620px at 16% 18%,var(--wallB),transparent 70%),radial-gradient(820px 700px at 86% 78%,var(--wallA),transparent 70%),var(--wallC)}
+.win{position:absolute;left:60px;top:56px;width:820px;height:560px;border-radius:12px;background:var(--win);box-shadow:0 0 0 .5px var(--line2),0 22px 60px var(--shadow);overflow:hidden;display:flex}
+.side{width:190px;flex:none;background:var(--side);padding:42px 8px 10px;border-right:.5px solid var(--line)}
+.side .h{font-size:11px;font-weight:600;color:var(--fg3);margin:12px 8px 4px}
+.side .it{display:flex;align-items:center;gap:8px;height:26px;padding:0 8px;border-radius:6px;font-size:13px;color:var(--fg);cursor:default;position:relative}
+.side .it .g{width:16px;text-align:center;color:var(--accent);font-size:13px}
+.side .it.sel{background:var(--accentSoft)}
+.side .it .n{margin-left:auto;font-size:11px;color:var(--fg3);font-variant-numeric:tabular-nums}
+.side .it.pick .g{color:var(--purple)}
+.side .it.pick{animation:none}
+.side .it.pick.glow::after{content:"";position:absolute;inset:0;border-radius:6px;box-shadow:0 0 0 1.5px var(--purple);opacity:0;animation:glow 2.4s ease-out 1}
+@keyframes glow{0%{opacity:0}20%{opacity:1}100%{opacity:0}}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.bar{height:52px;flex:none;background:var(--bar);display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:.5px solid var(--line);position:relative}
+.tl{position:absolute;left:-178px;top:19px;display:flex;gap:7px}.tl i{width:12px;height:12px;border-radius:6px;display:block}
+.bar .ttl{font-weight:600;font-size:14px}
+.bar .sp{flex:1}
+.tb{height:28px;min-width:32px;padding:0 8px;border-radius:7px;display:flex;align-items:center;justify-content:center;gap:5px;color:var(--fg2);font-size:13px;cursor:default}
+.tb:hover,.tb.on{background:var(--hover);color:var(--fg)}
+.tb.pickbtn{color:var(--purple);font-weight:600}
+.list{flex:1;background:var(--list);overflow:hidden;position:relative}
+.lh{display:flex;height:26px;align-items:center;padding:0 16px;font-size:11px;color:var(--fg3);border-bottom:.5px solid var(--line)}
+.row{display:flex;align-items:center;height:30px;padding:0 16px;font-size:13px;gap:8px}
+.row:nth-child(even){background:var(--stripe)}
+.row .ic{width:18px;height:18px;border-radius:4px;flex:none}
+.row .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .why{width:210px;font-size:12px;color:var(--fg2)}
+.row .why.ctx{color:var(--purple)}.row .why.learn{color:var(--green)}
+.row .dt{width:110px;color:var(--fg3);font-size:12px;font-variant-numeric:tabular-nums}
+.row .al{font-size:10px;color:var(--fg3);margin-left:-4px}
+.c1{background:linear-gradient(#ff9f0a,#ff7a00)}.c2{background:linear-gradient(#30d158,#1fa543)}.c3{background:linear-gradient(#64d2ff,#0a84ff)}.c4{background:linear-gradient(#bf5af2,#8e3ccb)}.c5{background:linear-gradient(#ff453a,#d0302a)}.cf{background:linear-gradient(#5ac8fa,#3a9ede)}
+
+/* rail */
+.rail{position:absolute;top:64px;left:888px;width:58px;border-radius:14px;background:var(--panel);backdrop-filter:blur(26px) saturate(1.6);-webkit-backdrop-filter:blur(26px) saturate(1.6);box-shadow:0 0 0 .5px var(--line2),0 8px 34px var(--shadow);overflow:hidden;transition:width .34s cubic-bezier(.2,.9,.25,1.12),opacity .25s,transform .3s}
+.rail.open{width:272px}
+.rail.hidden{opacity:0;transform:translateX(-12px);pointer-events:none}
+.rail .in{width:272px}
+.rail .hd{height:50px;display:flex;align-items:center;gap:10px;padding:0 14px}
+.rail .logo{width:20px;height:20px;border-radius:6px;background:conic-gradient(from 200deg,#bf5af2,#0a84ff,#30d158,#bf5af2);flex:none}
+.rail .t1{font-weight:600;font-size:13px}.rail .t2{font-size:11px;color:var(--fg2)}
+.rr{height:56px;margin:0 6px 1px;border-radius:9px;display:flex;align-items:center;gap:10px;padding:0 8px;cursor:grab;position:relative}
+.rr:hover{background:var(--hover)}
+.rr.busy{background:var(--accentSoft)}
+.rr .ic{width:28px;height:28px;border-radius:6px;flex:none;margin-left:1px}
+.rr .tx{min-width:0;flex:1}
+.rr .a{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rr .b{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rr .b.ctx{color:var(--purple)}.rr .b.learn{color:var(--green)}
+.rr .k{font-size:10.5px;min-width:26px;height:17px;border-radius:4px;background:var(--key);display:flex;align-items:center;justify-content:center;color:var(--fg2);box-shadow:0 0 0 .5px var(--line2) inset}
+.rail .ft{height:28px;display:flex;align-items:center;padding:0 14px;font-size:11px;color:var(--fg3);border-top:.5px solid var(--line)}
+
+/* toolbar menu */
+.menu{position:absolute;top:96px;left:560px;width:300px;border-radius:10px;background:var(--menu);backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);box-shadow:0 0 0 .5px var(--line2),0 14px 40px var(--shadow);padding:5px;font-size:13px;opacity:0;transform:scale(.97) translateY(-4px);transform-origin:80% 0;transition:opacity .16s,transform .16s;pointer-events:none}
+.menu.on{opacity:1;transform:none;pointer-events:auto}
+.menu .mh{font-size:11px;color:var(--fg3);padding:4px 9px 3px}
+.menu .mi{display:flex;align-items:center;gap:8px;height:26px;padding:0 9px;border-radius:5px}
+.menu .mi:hover{background:var(--accent);color:#fff}
+.menu .mi .ic{width:16px;height:16px;border-radius:4px}
+.menu .mi .ks{margin-left:auto;color:var(--fg3);font-size:12px}
+.menu .mi:hover .ks{color:#ffffffaa}
+.menu hr{border:0;border-top:.5px solid var(--line2);margin:4px 6px}
+.badge{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--purple);margin-left:2px;vertical-align:1px}
+
+.toast{position:absolute;left:50%;bottom:22px;transform:translateX(-50%) translateY(10px);padding:8px 14px;border-radius:999px;background:var(--panel);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 0 0 .5px var(--line2),0 6px 20px var(--shadow);font-size:12px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}
+.toast.on{opacity:1;transform:translateX(-50%)}
+.ghost{position:absolute;width:28px;height:28px;border-radius:6px;pointer-events:none;opacity:.85;box-shadow:0 6px 18px var(--shadow);display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Flix Pick in Finder</h1>
+<p class="lede">Three ways to make Pick visible in Finder, using the same suggestions as the picker rail: files picked in an app before, or files that share a thread with your latest pick. <b>A</b> adds a <b>Picked for you</b> place to the sidebar, which also shows up in every Open and Save picker's sidebar. <b>B</b> puts the Tuck rail beside the front Finder window, so you can drag files out. <b>C</b> adds a Pick button to Finder's toolbar. Hover, click, drag and the keys all work in the mockup.</p>
+<div class="ctl">
+ <div class="grp">Variant <span class="sg" id="vSg"><button data-v="a" class="on">A · Sidebar place</button><button data-v="b">B · Rail beside Finder</button><button data-v="c">C · Toolbar button</button></span></div>
+ <div class="grp">Appearance <span class="sg" id="aSg"><button data-a="dark" class="on">Dark</button><button data-a="light">Light</button></span></div>
+ <div class="grp">Thread <span class="sg" id="tSg"><button data-t="launch" class="on">Launch week</button><button data-t="none">No confident match</button></span></div>
+</div>
+<div class="viewport" id="vp">
+ <div class="stage dark" id="st">
+  <div class="wall"></div>
+  <div class="win" id="win">
+   <div class="side" id="side"></div>
+   <div class="main">
+    <div class="bar"><div class="tl"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></div>
+     <div class="tb">‹</div><div class="tb">›</div><div class="ttl" id="ttl">Documents</div><div class="sp"></div>
+     <div class="tb">☰</div><div class="tb">⌕</div><div class="tb pickbtn" id="pickBtn" style="display:none">✦ Pick <span class="badge"></span></div>
+    </div>
+    <div class="list" id="list"></div>
+   </div>
+  </div>
+  <div class="rail hidden" id="rail"><div class="in" id="railIn"></div></div>
+  <div class="menu" id="menu"></div>
+  <div class="ghost" id="ghost"></div>
+  <div class="toast" id="toast"></div>
+ </div>
+</div>
+<div class="notes">
+ <section class="rec"><h3>A · Sidebar place (recommended)</h3><ul>
+  <li>DOKK keeps a folder of aliases to today's suggestions and refreshes it when the history or threads change. It never moves or touches the files themselves.</li>
+  <li>Once it's in Finder's sidebar it also shows up in <b>every</b> Open and Save picker, including Chrome and Electron pickers, where the Accessibility rail can't read the list.</li>
+  <li>No new permission and no extension. One catch: there's no public API to add a sidebar favorite, so the person drags it in once (Pick's settings would show how), or DOKK uses the deprecated shared-file-list call.</li>
+  <li>Sorted by confidence, with the reason as Finder's comment column. Empty, with a short note, when nothing is confident.</li></ul></section>
+ <section><h3>B · Rail beside Finder</h3><ul>
+  <li>The same Tuck rail as in the picker, along the front Finder window. Dragging a row out works anywhere. ⌃1–⌃5 reveal the file.</li>
+  <li>It's always in view, which is also its risk: Finder is open all day, so the rail has to stay hidden unless a thread match is confident, or people tune it out again.</li>
+  <li>Reuses Pick's panel and placement code; follows the window with the Accessibility observer Pick already has.</li></ul></section>
+ <section><h3>C · Toolbar button</h3><ul>
+  <li>A Finder Sync extension adds ✦ Pick to the toolbar, with a menu of suggestions and a dot when there's something new.</li>
+  <li>The most native look, but it needs a new app extension target, its own sandbox entitlements, and the person to enable it in System Settings → Extensions.</li>
+  <li>The person has to remember the button is there, which is the same thing that made Pick fade before.</li></ul></section>
+</div>
+</div>
+<script>
+const st=document.getElementById('st'),vp=document.getElementById('vp');
+function fit(){const s=Math.min(1,vp.clientWidth/1200);st.style.transform=`scale(${s})`;vp.style.height=(700*s)+'px'}
+addEventListener('resize',fit);fit();
+let V='a',T='launch',open=false,folder='docs';
+const FILES={launch:[
+ {n:'Launch plan.key',c:'c1',why:'Part of Launch week',tone:'ctx',d:'Today, 09:12'},
+ {n:'Press kit.pdf',c:'c5',why:'Picked in Mail 3×',tone:'learn',d:'Yesterday'},
+ {n:'Hero shot final.png',c:'c3',why:'Part of Launch week',tone:'ctx',d:'Yesterday'},
+ {n:'Pricing table.numbers',c:'c2',why:'Picked in Pages 2×',tone:'learn',d:'Tue'},
+ {n:'Interview notes.md',c:'c4',why:'Part of Launch week',tone:'ctx',d:'Mon'}],none:[]};
+const DOCS=[{n:'Budget 2027.numbers',c:'c2',d:'Today, 08:40'},{n:'Contract draft.pdf',c:'c5',d:'Yesterday'},{n:'Launch plan.key',c:'c1',d:'Today, 09:12'},{n:'Receipts',c:'cf',d:'Nov 20'},{n:'Team offsite.pages',c:'c3',d:'Nov 18'},{n:'Hero shot final.png',c:'c3',d:'Yesterday'},{n:'Old drafts',c:'cf',d:'Oct 2'},{n:'Press kit.pdf',c:'c5',d:'Yesterday'},{n:'Interview notes.md',c:'c4',d:'Mon'},{n:'Pricing table.numbers',c:'c2',d:'Tue'},{n:'Sketches',c:'cf',d:'Sep 30'},{n:'Logo.svg',c:'c1',d:'Sep 12'}];
+const $=id=>document.getElementById(id);
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1800)}
+function side(){const files=FILES[T];let h='<div class="h">Favorites</div>';
+ const items=[['docs','􀈕','Documents','▤'],['desk','','Desktop','▭'],['dl','','Downloads','↓']];
+ if(V==='a')h+=`<div class="it pick glow ${folder==='pick'?'sel':''}" data-f="pick"><span class="g">✦</span>Picked for you<span class="n">${files.length||''}</span></div>`;
+ for(const [k,,n,g] of items)h+=`<div class="it ${folder===k?'sel':''}" data-f="${k}"><span class="g">${g}</span>${n}</div>`;
+ h+='<div class="h">Locations</div><div class="it"><span class="g">☁︎</span>iCloud Drive</div><div class="it"><span class="g">⌂</span>Macintosh HD</div>';
+ $('side').innerHTML=h;
+ $('side').querySelectorAll('[data-f]').forEach(e=>e.onclick=()=>{folder=e.dataset.f;render()})}
+function list(){const pick=V==='a'&&folder==='pick',files=FILES[T];$('ttl').textContent=pick?'Picked for you':({docs:'Documents',desk:'Desktop',dl:'Downloads'})[folder];
+ let h=`<div class="lh"><span style="flex:1">Name</span>${pick?'<span style="width:210px">Why</span>':''}<span style="width:110px">Date Modified</span></div>`;
+ if(pick&&!files.length)h+=`<div style="padding:60px 40px;text-align:center;color:var(--fg3);line-height:1.6">Nothing stands out right now.<br>Pick fills this place when a file was picked in an app before,<br>or shares a thread with your latest pick.</div>`;
+ const rows=pick?files:DOCS;
+ for(const f of rows)h+=`<div class="row"><span class="ic ${f.c}"></span><span class="nm">${f.n}${pick?' <span class="al">↗</span>':''}</span>${pick?`<span class="why ${f.tone}">${f.why}</span>`:''}<span class="dt">${f.d}</span></div>`;
+ $('list').innerHTML=h}
+function rail(){const r=$('rail'),files=FILES[T];r.classList.toggle('hidden',V!=='b'||!files.length);r.classList.toggle('open',open);
+ let h=`<div class="hd"><span class="logo"></span><div><div class="t1">Flix Pick</div><div class="t2">For Launch week</div></div></div>`;
+ files.forEach((f,i)=>h+=`<div class="rr" data-i="${i}"><span class="ic ${f.c}"></span><div class="tx"><div class="a">${f.n}</div><div class="b ${f.tone}">${f.why}</div></div><span class="k">⌃${i+1}</span></div>`);
+ h+='<div class="ft">Drag a file out · ⌃1–⌃5 reveals it</div>';$('railIn').innerHTML=h;
+ r.querySelectorAll('.rr').forEach(e=>{e.onclick=()=>act(+e.dataset.i,'Revealed in Finder');e.onmousedown=ev=>drag(ev,+e.dataset.i)})}
+function menu(){const files=FILES[T];$('pickBtn').style.display=V==='c'?'flex':'none';$('pickBtn').querySelector('.badge').style.display=files.length?'inline-block':'none';
+ let h=`<div class="mh">${files.length?'Picked for Launch week':'Nothing stands out right now'}</div>`;
+ files.forEach((f,i)=>h+=`<div class="mi" data-i="${i}"><span class="ic ${f.c}"></span>${f.n}<span class="ks">⌃${i+1}</span></div>`);
+ h+='<hr><div class="mi" data-x="1">Flix Pick Settings…</div>';$('menu').innerHTML=h;
+ $('menu').querySelectorAll('[data-i]').forEach(e=>e.onclick=()=>{$('menu').classList.remove('on');$('pickBtn').classList.remove('on');act(+e.dataset.i,'Revealed in Finder')})}
+function act(i,what){const f=FILES[T][i];if(!f)return;toast(`${what}: ${f.n}`);const rows=$('railIn').querySelectorAll('.rr');rows[i]&&rows[i].classList.add('busy');setTimeout(()=>rows[i]&&rows[i].classList.remove('busy'),500)}
+function drag(ev,i){const f=FILES[T][i],g=$('ghost'),b=st.getBoundingClientRect(),s=b.width/1200;g.className='ghost '+f.c;g.style.display='block';
+ const mv=e=>{g.style.left=((e.clientX-b.left)/s-14)+'px';g.style.top=((e.clientY-b.top)/s-14)+'px'};mv(ev);
+ const up=e=>{removeEventListener('mousemove',mv);removeEventListener('mouseup',up);g.style.display='none';const x=(e.clientX-b.left)/s;if(x<880)toast(`Dropped ${f.n}`)};
+ addEventListener('mousemove',mv);addEventListener('mouseup',up);ev.preventDefault()}
+$('rail').onmouseenter=()=>{open=true;$('rail').classList.add('open')};$('rail').onmouseleave=()=>{open=false;setTimeout(()=>{if(!open)$('rail').classList.remove('open')},280)};
+$('pickBtn').onclick=e=>{e.stopPropagation();const m=$('menu');m.classList.toggle('on');$('pickBtn').classList.toggle('on',m.classList.contains('on'))};
+st.addEventListener('click',e=>{if(!e.target.closest('#menu')&&!e.target.closest('#pickBtn')){$('menu').classList.remove('on');$('pickBtn').classList.remove('on')}});
+addEventListener('keydown',e=>{if(e.ctrlKey&&/^[1-5]$/.test(e.key)&&V!=='a'){e.preventDefault();act(+e.key-1,'Revealed in Finder')}});
+function render(){side();list();rail();menu()}
+function seg(id,attr,fn){$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{$(id).querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));fn(b.dataset[attr]);render()})}
+seg('vSg','v',v=>{V=v;folder=v==='a'?'pick':'docs'});seg('aSg','a',a=>{st.className='stage '+a});seg('tSg','t',t=>T=t);
+folder='pick';render();
+</script>
+</body>
+</html>

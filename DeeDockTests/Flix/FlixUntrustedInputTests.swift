@@ -2,9 +2,8 @@ import Foundation
 import Testing
 @testable import DeeDock
 
-/// Numbers from window text, OCR, and model output never trap; AI observability never carries an
-/// error's own text for a call that withholds content; and switching Flix Files off stops its
-/// background passes.
+/// Numbers from OCR and model output never trap; AI observability never carries an error's own
+/// text for a call that withholds content; and switching Flix off stops its background passes.
 struct FlixUntrustedInputTests {
     // MARK: Numbers
 
@@ -20,12 +19,6 @@ struct FlixUntrustedInputTests {
         #expect(FlixNumbers.int64(11, in: 0...10) == nil)
         #expect(FlixNumbers.amount(1_240.5) == 1_240.5)
         #expect(FlixNumbers.amount(0) == nil)
-    }
-
-    @Test(arguments: ["up to 99999999999999999999999999999999999 GB", "maximum \(String(repeating: "9", count: 400)) MB",
-                      "up to 5000 GB"])
-    func absurdSizeLimitsInWindowTextAreIgnored(line: String) {
-        #expect(FlixDemandFallbackParser.sizeLimit(in: line.lowercased()) == nil)
     }
 
     @Test func absurdAmountsInTextAreNoNumber() {
@@ -64,19 +57,15 @@ struct FlixUntrustedInputTests {
 
     // MARK: Master switch
 
-    @MainActor private final class CountingAnnotations: FlixAnnotationProviding {
+    @MainActor private final class CountingAnalysis: FlixAnalysisProviding {
         var calls = 0
-        func annotations(for items: [FlixItem], known: [FlixItem.ID: FlixItemAnnotation]) async
-            -> [FlixItem.ID: FlixItemAnnotation] {
-            calls += 1
-            return [:]
-        }
+        func refresh(_ items: [FlixItem]) async { calls += 1 }
     }
 
     @MainActor @Test func switchingFlixOffStopsAndBlocksBackgroundPasses() {
         let intelligence = FlixIntelligence()
         var providers = FlixIntelligenceProviders()
-        providers.annotations = CountingAnnotations()
+        providers.analysis = CountingAnalysis()
         intelligence.providers = providers
         let item = FlixItem(path: "/tmp/a.pdf", name: "a.pdf", kind: .document, activity: .opened, date: .now)
 

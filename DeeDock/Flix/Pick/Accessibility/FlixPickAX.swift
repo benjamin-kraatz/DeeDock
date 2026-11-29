@@ -4,12 +4,12 @@ import Foundation
 /// The Accessibility reads and writes Flix Pick makes, all inside a system picker.
 ///
 /// **Privacy rule.** Nothing is read from a window or sheet unless its `AXIdentifier` is exactly
-/// `open-panel` or `save-panel` (``pickerKind(of:)``). To find a picker, only the focused window's
-/// identifier and the roles and identifiers of its direct children (a sheet is a child of its
-/// window) are looked at; no title, value, or text of any other window is ever read. Inside the
-/// picker, Flix Pick reads control identifiers, frames, the default button's title, the current
-/// folder's name (`where popup`), and the `AXURL` of file rows; it writes only the list's selection
-/// and the Go to Folder field (`PathTextField`), and presses only `OKButton`.
+/// `open-panel` (``pickerKind(of:)``); Save pickers (`save-panel`) are not read at all. To find a
+/// picker, only the focused window's identifier and the roles and identifiers of its direct
+/// children (a sheet is a child of its window) are looked at; no title, value, or text of any
+/// other window is ever read. Inside the picker, Flix Pick reads control identifiers, frames, the
+/// default button's title, and the `AXURL` of file rows; it writes only the list's selection and
+/// the Go to Folder field (`PathTextField`), and presses only `OKButton`.
 ///
 /// The identifiers are macOS's own, proven on macOS 27 by two probes, and not public API: every
 /// one is looked up, never assumed, and a missing one leaves its route out (see `FlixPickRouter`).
@@ -21,7 +21,6 @@ nonisolated enum FlixPickAX {
     static let cancelButton = "CancelButton"
     static let listView = "ListView"
     static let columnView = "ColumnView"
-    static let wherePopup = "where popup"
     static let pathField = "PathTextField"
 
     static func identifier(_ element: AXUIElement) -> String? {
@@ -116,7 +115,7 @@ nonisolated enum FlixPickAX {
     /// breadth first, never into lists, outlines, tables, browsers, or rows, so a folder with
     /// thousands of files costs nothing. At most 400 elements, 14 levels deep, half a second.
     static func controls(in picker: AXUIElement) -> [String: AXUIElement] {
-        let wanted: Set<String> = [okButton, cancelButton, listView, columnView, wherePopup]
+        let wanted: Set<String> = [okButton, cancelButton, listView, columnView]
         let leaves: Set<String> = [kAXOutlineRole, kAXTableRole, kAXBrowserRole, kAXListRole, kAXRowRole,
                                    kAXTextAreaRole, "AXWebArea"]
         let deadline = Deadline(seconds: 0.5)
@@ -154,16 +153,8 @@ nonisolated enum FlixPickAX {
         return (1, rows[0], url(ofRow: rows[0], deadline: deadline))
     }
 
-    /// The folder the list shows, from its first row's parent. Nil for an empty folder or a list
-    /// that cannot be read: a folder's name (the popup) is never proof of its place.
-    static func listedFolder(in list: AXUIElement, deadline: Deadline) -> URL? {
-        guard let first = elements(list, kAXRowsAttribute)?.first,
-              let url = url(ofRow: first, deadline: deadline) else { return nil }
-        return url.deletingLastPathComponent()
-    }
-
     /// The Go to Folder sheet a field sits in: its nearest sheet or window ancestor, when that is
-    /// not the picker itself (whose default button is the picker's Open or Save).
+    /// not the picker itself (whose default button is the picker's Open).
     static func goToSheet(of field: AXUIElement, picker: AXUIElement) -> AXUIElement? {
         let deadline = Deadline(seconds: 0.3)
         var ancestor = element(field, kAXParentAttribute)

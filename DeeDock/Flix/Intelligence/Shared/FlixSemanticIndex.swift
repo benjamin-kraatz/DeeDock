@@ -1,7 +1,6 @@
 import Foundation
 
-/// Flix Files' window onto Lookout: whole-file vectors, text embeddings, and Lookout's own content
-/// search, each answering only while Lookout runs.
+/// Flix's window onto Lookout: whole-file vectors for Threads, answering only while Lookout runs.
 ///
 /// Lookout is opt-in and may be off, not set up, or still reading; every method then returns
 /// nothing, and callers fall back to names, folders, and time. Nothing here starts Lookout or reads
@@ -50,22 +49,5 @@ final class FlixSemanticIndex {
         var result: [String: LookoutFileVector] = [:]
         for path in paths { if let vector = vectors[path] ?? nil { result[path] = vector } }
         return result
-    }
-
-    /// `text` as a query vector, comparable with file vectors. Nil without Lookout or on failure.
-    func embed(_ text: String) async -> [Float]? {
-        guard let lookout, isAvailable else { return nil }
-        return try? await lookout.embed(text: text)
-    }
-
-    /// Lookout's ranked content search for `text`: each matching path and whether it matched by
-    /// meaning, by words, or both. Nil without Lookout or an index.
-    func contentMatches(_ text: String, limit: Int = 80) async -> [String: LookoutHit.Match]? {
-        guard let lookout, isAvailable, let results = await lookout.contentMatches(for: text, limit: limit) else {
-            return nil
-        }
-        var matches: [String: LookoutHit.Match] = [:]
-        for hit in results.all where !hit.isFolder { matches[FlixPaths.standardized(hit.path)] = hit.match }
-        return matches
     }
 }

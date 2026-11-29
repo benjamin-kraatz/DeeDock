@@ -14,12 +14,11 @@ struct FlixPickActionResult: Equatable {
     var confirmedAt: Date?
 }
 
-/// Puts a file or folder into another app's picker, the cheapest way that works, and presses the
+/// Puts a file into another app's Open picker, the cheapest way that works, and presses the
 /// default button when asked.
 ///
-/// 1. **Already there**: exactly that file is selected (Open), or the picker's listed rows are
-///    inside that folder (Save). A folder's name is never proof of its place.
-/// 2. **Listed row** (Open pickers with a list view): the file is among the rows of the folder the
+/// 1. **Already there**: exactly that file is selected.
+/// 2. **Listed row** (pickers with a list view): the file is among the rows of the folder the
 ///    picker shows; the selection is replaced by its row through Accessibility (about 70 ms,
 ///    nothing on screen).
 /// 3. **Go to Folder**: ⇧⌘G, the full path into `PathTextField`, then the sheet is sent on: the
@@ -30,11 +29,11 @@ struct FlixPickActionResult: Equatable {
 ///    fails, the sheet stays open with the path typed; when it stays open after being sent on
 ///    (the path is gone), it is dismissed with the field's `AXCancel` or the sheet's cancel
 ///    button, never with Escape.
-/// 4. **Confirm** (⌥-click, double-click): once the picker shows exactly that file or that
-///    folder's rows, one Accessibility block checks everything again (the attachment the action
-///    started under, the picker in front and focused, the exact selection or folder, the button
-///    enabled) and presses `OKButton`. A Save picker keeps the typed name. An empty folder, or a
-///    picker without a readable list view (column or icon view), is moved to but never confirmed.
+/// 4. **Confirm** (⌥-click, double-click, ⌃1–⌃5): once the picker shows exactly that file, one
+///    Accessibility block checks everything again (the attachment the action started under, the
+///    picker in front and focused, the exact selection, the button enabled) and presses
+///    `OKButton`. A picker without a readable list view (column or icon view) is moved to but
+///    never confirmed.
 ///
 /// Every step names the picker by its serial and gives up when it is gone; the caller cancels the
 /// task when the picker closes. Main actor; the Accessibility calls run on `FlixAXThread`.
@@ -43,16 +42,15 @@ enum FlixPickRouter {
     static func perform(path: String, picker: FlixPickPicker, confirm: Bool,
                         observer: FlixPickObserver) async -> FlixPickActionResult {
         let serial = picker.serial
-        let isSave = picker.kind == .save
         // Any app switch after this point bumps the generation, and the final checks refuse.
         let generation = observer.generation
         var route: AnalyticsFlixPickRoute?
-        if await shows(path, isSave: isSave, serial: serial, observer: observer) {
+        if await shows(path, serial: serial, observer: observer) {
             route = .alreadyThere
-        } else if !isSave, picker.hasListView {
+        } else if picker.hasListView {
             switch await observer.run({ $0.selectListed(path, serial: serial) }) {
             case .selected:
-                if await shows(path, isSave: false, serial: serial, observer: observer) { route = .listedRow }
+                if await shows(path, serial: serial, observer: observer) { route = .listedRow }
             case .gone:
                 return FlixPickActionResult(route: .listedRow, selected: false, failure: .pickerClosed)
             case .notListed, .unavailable:
@@ -70,12 +68,12 @@ enum FlixPickRouter {
         }
         guard confirm else { return FlixPickActionResult(route: route, selected: true) }
         let ready = await poll(for: .milliseconds(800)) {
-            await shows(path, isSave: isSave, serial: serial, observer: observer)
+            await shows(path, serial: serial, observer: observer)
         }
         guard ready, picker.canConfirm, !Task.isCancelled else {
             return FlixPickActionResult(route: route, selected: true, failure: .notVerified)
         }
-        let pressed = await observer.run { $0.confirm(path, isSave: isSave, serial: serial, generation: generation) }
+        let pressed = await observer.run { $0.confirm(path, serial: serial, generation: generation) }
         switch pressed.result {
         case .done:
             return FlixPickActionResult(route: route, selected: true, confirmed: true, confirmedAt: pressed.at)
@@ -88,10 +86,8 @@ enum FlixPickRouter {
         }
     }
 
-    /// Whether the picker has exactly `path` selected (Open) or lists the rows of that folder
-    /// (Save).
-    private static func shows(_ path: String, isSave: Bool, serial: Int, observer: FlixPickObserver) async -> Bool {
-        if isSave { return await observer.run { $0.folder(path, serial: serial) } == .verified }
+    /// Whether the picker has exactly `path` selected.
+    private static func shows(_ path: String, serial: Int, observer: FlixPickObserver) async -> Bool {
         return await observer.run { $0.selection(serial: serial) }.isExactly(path)
     }
 
