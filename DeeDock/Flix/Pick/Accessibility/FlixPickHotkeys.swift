@@ -80,10 +80,11 @@ final class FlixPickHotkeys {
             return false
         case .keyDown:
             let keyCode = CGKeyCode(event.getIntegerValueField(.keyboardEventKeycode))
-            guard let row = Self.row(keyCode: keyCode, flags: event.flags) else { return false }
             // A held key repeats; only the first press acts. Repeats go where the first press went:
-            // swallowed when it acted, passed on when it did not.
+            // swallowed when it acted, passed on when it did not. Any new press forgets the last.
             if event.getIntegerValueField(.keyboardEventAutorepeat) != 0 { return swallowedKey == keyCode }
+            swallowedKey = nil
+            guard let row = Self.row(keyCode: keyCode, flags: event.flags) else { return false }
             let acted = pressed?(row) ?? false
             swallowedKey = acted ? keyCode : nil
             return acted
