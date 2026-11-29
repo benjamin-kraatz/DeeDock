@@ -5,7 +5,7 @@ import Darwin
 /// Known limits: processes owned by another user are invisible to libproc, and system-owned helpers that launchd
 /// starts from `/System/…` on an app's behalf (such as Safari's WebKit `WebContent` processes) match no app path,
 /// so neither is attributed.
-nonisolated enum AppHealthAttribution {
+nonisolated enum ProcessAttribution {
     enum Role: Sendable, Equatable {
         case main
         case helper

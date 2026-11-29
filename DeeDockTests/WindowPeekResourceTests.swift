@@ -28,10 +28,10 @@ struct WindowPeekResourceTests {
 
     @Test("CPU waits for an interval, and the total includes helpers")
     func reading() {
-        var usage = AppHealthAppUsage()
-        usage.add(AppHealthProcessCounters(cpuSeconds: 0.2, idleWakeups: 0, energy: 0),
+        var usage = AppProcessUsage()
+        usage.add(ProcessCounters(cpuSeconds: 0.2, idleWakeups: 0, energy: 0),
                   footprint: 1_000, reportsEnergy: false, isMain: true)
-        usage.add(AppHealthProcessCounters(cpuSeconds: 0.3, idleWakeups: 0, energy: 0),
+        usage.add(ProcessCounters(cpuSeconds: 0.3, idleWakeups: 0, energy: 0),
                   footprint: 2_000, reportsEnergy: false, isMain: false)
         let waiting = WindowPeekResourceReading(usage: usage, interval: nil)
         #expect(waiting?.cpuPercent == nil)
@@ -40,7 +40,7 @@ struct WindowPeekResourceTests {
         let live = WindowPeekResourceReading(usage: usage, interval: 1)
         #expect(live?.cpuPercent == 50)
         #expect(live?.memoryBytes == 3_000)
-        #expect(WindowPeekResourceReading(usage: AppHealthAppUsage(), interval: 1) == nil)
+        #expect(WindowPeekResourceReading(usage: AppProcessUsage(), interval: 1) == nil)
     }
 
     @Test("VoiceOver names CPU only once a rate exists, and network only with a throughput")
