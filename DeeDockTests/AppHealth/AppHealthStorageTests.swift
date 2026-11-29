@@ -56,6 +56,44 @@ struct AppHealthStorageTests {
         #expect(!FileManager.default.fileExists(atPath: directory.path))
     }
 
+    @Test("An expiring day keeps its labelled window in the archive and drops the rest")
+    func labelledWindowsOutliveRetention() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appending(path: "AppHealthStorageTests-\(UUID().uuidString)", directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let clock = Clock(Date(timeIntervalSince1970: 1_793_000_000))
+        let store = AppHealthRecordStore(directory: directory, calendar: Self.calendar, now: { clock.now })
+        let shown = clock.now
+        func sample(_ app: String, secondsBefore: Double) -> AppHealthRecord {
+            let at = shown.addingTimeInterval(-secondsBefore)
+            let sample = AppHealthSample(app: app, kind: .regular, timestamp: at, interval: 20, cpuMain: 30,
+                                         cpuHelpers: 0, mem: 1, memMain: 1, procs: 1, wakeups: 0, energy: nil,
+                                         frontmost: false)
+            return AppHealthRecord(.sample(AppHealthSampleRecord(sample, why: .active)), at: at)
+        }
+        let id = UUID()
+        await store.append([
+            sample("com.example.Busy", secondsBefore: 900),
+            sample("com.example.Busy", secondsBefore: 120),
+            sample("com.example.Other", secondsBefore: 120),
+            AppHealthRecord(.prompt(AppHealthPromptRecord(id: id, app: "com.example.Busy", kind: .regular,
+                                                          trigger: .rule, reasons: [.cpu], anchor: .screen)), at: shown),
+            AppHealthRecord(.label(AppHealthLabelRecord(id: id, app: "com.example.Busy", answer: .misbehaving,
+                                                        from: shown.addingTimeInterval(-300), to: shown,
+                                                        source: .prompt, responseSeconds: 4)), at: shown),
+        ])
+        clock.advance(days: 31)
+        await store.append([record(clock)])
+
+        let archive = try String(contentsOf: directory.appending(path: AppHealthLabelledArchive.fileName), encoding: .utf8)
+        let kept = try archive.split(separator: "\n").map {
+            try JSONDecoder().decode(AppHealthRecord.self, from: Data($0.utf8))
+        }
+        #expect(kept.map(\.type) == ["sample", "prompt", "label"])
+        if case .sample(let row) = kept.first?.body { #expect(row.app == "com.example.Busy") }
+        #expect(await store.summary().days == 1)
+    }
+
     @MainActor
     @Test("Pausing lasts until the next local midnight; preferences persist and keep fields they do not own")
     func labellingPreferences() throws {

@@ -2600,13 +2600,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alle 20 Sekunden zeichnet der App-Monitor für jede App CPU-Zeit, Speicherbedarf, Idle-Wake-ups und Energieverbrauch auf; ob eine App reagiert (nur wenn DOKK bereits Zugriff auf die Bedienungshilfen hat); welche App vorne ist; wie lange du Tastatur oder Maus nicht benutzt hast; Ruhezustand und Aufwachen, Stromquelle und Temperaturzustand; und deine Bewertungen. Er speichert nur App-Kennungen und Zahlen, nie Fenstertitel, Dateinamen oder Inhalte, in einem Ordner auf diesem Mac. Nichts wird hochgeladen. Die Daten bleiben 30 Tage erhalten, höchstens 50 MB."
+            "value" : "Alle 20 Sekunden zeichnet der App-Monitor für jede App CPU-Zeit, Speicherbedarf, Idle-Wake-ups und Energieverbrauch auf; ob eine App reagiert (nur wenn DOKK bereits Zugriff auf die Bedienungshilfen hat); welche App vorne ist; wie lange du Tastatur oder Maus nicht benutzt hast; Ruhezustand und Aufwachen, Stromquelle und Temperaturzustand; und deine Bewertungen. Er speichert nur App-Kennungen und Zahlen, nie Fenstertitel, Dateinamen oder Inhalte, in einem Ordner auf diesem Mac. Nichts wird hochgeladen. Die Daten bleiben 30 Tage erhalten, höchstens 50 MB; bewertete Momente bleiben, bis du die Daten löschst."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Every 20 seconds, App Health records each app's CPU time, memory footprint, idle wake-ups, and energy use; whether an app responds (only if Accessibility is already allowed for DOKK); which app is in front; how long since you last used the keyboard or mouse; sleep and wake, power source, and thermal state; and your labels. It keeps app identifiers and numbers only, never window titles, file names, or content, in a folder on this Mac. Nothing is uploaded. Data is kept for 30 days, up to 50 MB."
+            "value" : "Every 20 seconds, App Health records each app's CPU time, memory footprint, idle wake-ups, and energy use; whether an app responds (only if Accessibility is already allowed for DOKK); which app is in front; how long since you last used the keyboard or mouse; sleep and wake, power source, and thermal state; and your labels. It keeps app identifiers and numbers only, never window titles, file names, or content, in a folder on this Mac. Nothing is uploaded. Data is kept for 30 days, up to 50 MB; moments you labelled stay until you delete the data."
           }
         }
       }

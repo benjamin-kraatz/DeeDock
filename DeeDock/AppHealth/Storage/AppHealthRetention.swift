@@ -6,6 +6,9 @@ import Foundation
 /// first every file more than `maximumAgeDays` old goes, then the oldest files go one by one while the total is
 /// still above `maximumBytes`. Today's file is never deleted; if it alone passes the cap, the store stops appending
 /// until tomorrow instead (see `isOverCap`).
+///
+/// These rules cover day files only. The labelled-window archive (`AppHealthLabelledArchive`) is never deleted by
+/// age or size; its bytes are passed as `reservedBytes` so the total of both stays within `maximumBytes`.
 nonisolated struct AppHealthRetention: Sendable, Equatable {
     /// Days of history kept. A file dated more than this many days before today is deleted.
     var maximumAgeDays = 30
@@ -20,7 +23,10 @@ nonisolated struct AppHealthRetention: Sendable, Equatable {
     }
 
     /// The days whose files to delete, oldest first.
-    func filesToDelete(_ files: [File], today: AppHealthDay, calendar: Calendar) -> [AppHealthDay] {
+    ///
+    /// - Parameter reservedBytes: Bytes held outside the day files that count toward `maximumBytes`.
+    func filesToDelete(_ files: [File], today: AppHealthDay, calendar: Calendar,
+                       reservedBytes: Int64 = 0) -> [AppHealthDay] {
         var kept: [File] = []
         var deleted: [AppHealthDay] = []
         for file in files.sorted(by: { $0.day < $1.day }) {
@@ -30,7 +36,7 @@ nonisolated struct AppHealthRetention: Sendable, Equatable {
                 kept.append(file)
             }
         }
-        var total = kept.reduce(Int64(0)) { $0 + $1.bytes }
+        var total = kept.reduce(reservedBytes) { $0 + $1.bytes }
         for file in kept where total > maximumBytes && file.day != today {
             deleted.append(file.day)
             total -= file.bytes
@@ -38,8 +44,9 @@ nonisolated struct AppHealthRetention: Sendable, Equatable {
         return deleted
     }
 
-    /// Whether today's file alone has reached the cap, so appending must wait for tomorrow's file.
-    func isOverCap(todayBytes: Int64) -> Bool {
-        todayBytes >= maximumBytes
+    /// Whether today's file, with `reservedBytes` held outside the day files, has reached the cap, so appending
+    /// must wait for tomorrow's file.
+    func isOverCap(todayBytes: Int64, reservedBytes: Int64 = 0) -> Bool {
+        todayBytes + reservedBytes >= maximumBytes
     }
 }

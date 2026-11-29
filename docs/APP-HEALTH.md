@@ -52,7 +52,8 @@ attribution and the crash-report lookup, and never written or logged.
 Records live in `~/Library/Application Support/DOKK/AppHealth/`. The folder is created with
 permissions 0700 and excluded from backups. Each local calendar day gets one file,
 `app-health-YYYY-MM-DD.jsonl`, created with permissions 0600. A time-zone change can make two days
-share a file; `ts` in every record is absolute, so nothing is lost. **Show in Finder**, at the end of the
+share a file; `ts` in every record is absolute, so nothing is lost. Labelled windows from expired days move
+to `app-health-labelled.jsonl` in the same folder (see [Retention](#retention)). **Show in Finder**, at the end of the
 privacy note in Settings, opens the folder once it holds data.
 
 Each line is one JSON object (JSON Lines), schema version 1. Every record has:
@@ -347,14 +348,14 @@ At quit, DOKK waits up to one second for these final records to reach the disk.
 ## Export
 
 **Export data…** writes a `.zip` (default name `DOKK App Health YYYY-MM-DD.zip`) containing a
-`DOKK App Health` folder with every `.jsonl` file and `manifest.json`:
+`DOKK App Health` folder with every `.jsonl` file, the labelled archive included, and `manifest.json`:
 
 | Field | Meaning |
 | --- | --- |
 | `schema` | Record schema version |
 | `exportedAt` | Unix seconds |
 | `dokkVersion` | Version and build, such as `0.24.3 (74)` |
-| `files` | The `.jsonl` file names, oldest first |
+| `files` | The `.jsonl` file names, oldest first; `app-health-labelled.jsonl` leads when present |
 | `sampleInterval` | Seconds between ticks (20) |
 
 The archive is built with `NSFileCoordinator`'s `.forUploading` reading option, which zips a folder
@@ -367,8 +368,27 @@ When the store opens, after each daily rotation, and whenever the tracked total 
 1. Files dated more than 30 days before today are deleted.
 2. While the total exceeds 50 MB (decimal megabytes), the oldest remaining file is deleted.
 
-Today's file is never deleted. If today's file alone reaches 50 MB, appending stops until the next
-day and a log message records it.
+Today's file is never deleted. If today's file and the labelled archive together reach 50 MB,
+appending stops until the next day and a log message records it.
+
+### Labelled archive
+
+Labels are the scarce part of the data, so they outlive the day files. Before a day file is
+deleted, these of its lines are appended, unchanged, to `app-health-labelled.jsonl`:
+
+- every `prompt` and `label`;
+- every `tick` and `event` whose `ts` lies inside a label window (`from` to `to`, with one second
+  of slack);
+- every `sample` of the labelled app inside its window.
+
+Windows come from the expiring files and from the first remaining file after them, because a label
+just after midnight covers rows written before it. A later prune adds that label's own rows.
+
+The archive is never deleted by age. It counts toward the 50 MB, so day files get what it leaves,
+and it is capped at 20 MB (roughly 2,000 labelled windows). When it is full, expiring windows are
+dropped and a log message records it. **Delete all data** removes it with everything else. If a
+day file cannot be removed after its rows moved, the next prune moves them again, so readers should
+drop identical lines.
 
 ## Analytics
 

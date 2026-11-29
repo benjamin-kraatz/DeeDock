@@ -33,6 +33,9 @@ nonisolated protocol AppHealthRecording: Actor {
 /// store keeps today's file open and appends one batch per call with a single write, so a tick's records land
 /// together. It tracks every file's size in memory after one directory scan, so summaries and the cap check
 /// never touch the disk. JSON encoding happens here, off the main actor.
+///
+/// Before retention deletes a day file, its labelled windows move to `AppHealthLabelledArchive.fileName`, which
+/// stays until Delete All Data. Moving reads the expiring files once, at most about once a day.
 actor AppHealthRecordStore: AppHealthRecording {
     private static let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "DOKK", category: "AppHealth")
 
@@ -45,7 +48,9 @@ actor AppHealthRecordStore: AppHealthRecording {
     private var handleDay: AppHealthDay?
     /// Bytes per day, from one scan of the directory. Nil until the first use.
     private var files: [AppHealthDay: Int64]?
-    /// Set when today's file alone reached the cap; appends wait for the next day.
+    /// Bytes in the labelled-window archive, from the same scan.
+    private var archiveBytes: Int64 = 0
+    /// Set when today's file and the archive together reached the cap; appends wait for the next day.
     private var fullDay: AppHealthDay?
 
     static var defaultDirectory: URL {
@@ -92,8 +97,8 @@ actor AppHealthRecordStore: AppHealthRecording {
         let todayBytes = (sizes[today] ?? 0) + Int64(data.count)
         sizes[today] = todayBytes
         files = sizes
-        if sizes.values.reduce(0, +) > retention.maximumBytes { prune(today: today) }
-        if retention.isOverCap(todayBytes: todayBytes) {
+        if sizes.values.reduce(archiveBytes, +) > retention.maximumBytes { prune(today: today) }
+        if retention.isOverCap(todayBytes: todayBytes, reservedBytes: archiveBytes) {
             fullDay = today
             closeHandle()
             Self.logger.notice("App Health paused writing until tomorrow: today's file reached the size cap")
@@ -103,13 +108,14 @@ actor AppHealthRecordStore: AppHealthRecording {
     func summary() -> AppHealthStorageSummary {
         let sizes = scannedFiles()
         guard let oldest = sizes.keys.min() else { return .empty }
-        return AppHealthStorageSummary(bytes: sizes.values.reduce(0, +), oldest: oldest.start(in: calendar),
+        return AppHealthStorageSummary(bytes: sizes.values.reduce(archiveBytes, +), oldest: oldest.start(in: calendar),
                                        days: sizes.count)
     }
 
     func deleteAll() throws {
         closeHandle()
         files = [:]
+        archiveBytes = 0
         fullDay = nil
         guard FileManager.default.fileExists(atPath: directory.path) else { return }
         try FileManager.default.removeItem(at: directory)
@@ -118,9 +124,11 @@ actor AppHealthRecordStore: AppHealthRecording {
     func export(to destination: URL, manifest: AppHealthExportManifest) throws {
         try? handle?.synchronize()
         let days = scannedFiles().keys.sorted()
+        // The archive holds the oldest rows, so it leads the "oldest first" list.
+        let names = (archiveBytes > 0 ? [AppHealthLabelledArchive.fileName] : []) + days.map(\.fileName)
         var manifest = manifest
-        manifest.files = days.map(\.fileName)
-        try AppHealthExportArchive.write(files: days.map { directory.appending(path: $0.fileName) },
+        manifest.files = names
+        try AppHealthExportArchive.write(files: names.map { directory.appending(path: $0) },
                                          manifest: manifest, to: destination)
     }
 
@@ -133,11 +141,16 @@ actor AppHealthRecordStore: AppHealthRecording {
     private func scannedFiles() -> [AppHealthDay: Int64] {
         if let files { return files }
         var sizes: [AppHealthDay: Int64] = [:]
+        archiveBytes = 0
         let entries = (try? FileManager.default.contentsOfDirectory(
             at: directory, includingPropertiesForKeys: [.fileSizeKey], options: [.skipsHiddenFiles])) ?? []
         for url in entries {
-            guard let day = AppHealthDay(fileName: url.lastPathComponent) else { continue }
-            sizes[day] = Int64((try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0)
+            let bytes = Int64((try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0)
+            if url.lastPathComponent == AppHealthLabelledArchive.fileName {
+                archiveBytes = bytes
+            } else if let day = AppHealthDay(fileName: url.lastPathComponent) {
+                sizes[day] = bytes
+            }
         }
         files = sizes
         return sizes
@@ -146,7 +159,8 @@ actor AppHealthRecordStore: AppHealthRecording {
     private func prune(today: AppHealthDay) {
         var sizes = scannedFiles()
         let doomed = retention.filesToDelete(sizes.map { AppHealthRetention.File(day: $0.key, bytes: $0.value) },
-                                             today: today, calendar: calendar)
+                                             today: today, calendar: calendar, reservedBytes: archiveBytes)
+        archiveLabelledWindows(of: doomed, keeping: sizes.keys.filter { !doomed.contains($0) })
         for day in doomed {
             do {
                 try FileManager.default.removeItem(at: directory.appending(path: day.fileName))
@@ -157,6 +171,43 @@ actor AppHealthRecordStore: AppHealthRecording {
         }
         files = sizes
         if fullDay != nil, fullDay != today { fullDay = nil }
+    }
+
+    /// Appends the labelled windows of the files about to be deleted to the archive.
+    ///
+    /// Windows come from the doomed files and from the first kept file after them, whose labels can cover rows
+    /// written just before midnight. When the archive cannot grow or the write fails, the files are still deleted
+    /// so the size cap holds; the loss is logged. A deletion that fails after a successful move leaves the file for
+    /// the next prune, which moves its rows again; readers should drop identical lines.
+    private func archiveLabelledWindows(of doomed: [AppHealthDay], keeping kept: [AppHealthDay]) {
+        guard let newest = doomed.max() else { return }
+        let doomedFiles = doomed.sorted().compactMap { try? Data(contentsOf: directory.appending(path: $0.fileName)) }
+        var windows = doomedFiles.flatMap(AppHealthLabelledArchive.windows(in:))
+        if let next = kept.filter({ $0 > newest }).min(),
+           let file = try? Data(contentsOf: directory.appending(path: next.fileName)) {
+            windows += AppHealthLabelledArchive.windows(in: file)
+        }
+        var rescued = Data()
+        for file in doomedFiles { rescued.append(AppHealthLabelledArchive.linesToKeep(in: file, windows: windows)) }
+        guard !rescued.isEmpty else { return }
+        guard archiveBytes + Int64(rescued.count) <= AppHealthLabelledArchive.maximumBytes else {
+            Self.logger.notice("App Health dropped expiring labelled windows: the labelled archive is full")
+            return
+        }
+        do {
+            try prepareDirectory()
+            let url = directory.appending(path: AppHealthLabelledArchive.fileName)
+            if !FileManager.default.fileExists(atPath: url.path) {
+                FileManager.default.createFile(atPath: url.path, contents: nil, attributes: [.posixPermissions: 0o600])
+            }
+            let archive = try FileHandle(forWritingTo: url)
+            defer { try? archive.close() }
+            try archive.seekToEnd()
+            try archive.write(contentsOf: rescued)
+            archiveBytes += Int64(rescued.count)
+        } catch {
+            Self.logger.error("App Health could not keep expiring labelled windows: \(error.localizedDescription, privacy: .public)")
+        }
     }
 
     private func openHandle(for day: AppHealthDay) throws -> FileHandle {
