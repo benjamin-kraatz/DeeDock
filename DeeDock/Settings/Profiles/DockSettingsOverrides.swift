@@ -136,6 +136,7 @@ struct DockSettingsOverrides: Codable, Equatable {
         result.harborShortcutEnabled = defaults.harborShortcutEnabled
         result.harborShowsAppNames = defaults.harborShowsAppNames
         result.hubGlassTint = defaults.hubGlassTint
+        result.groupTileMenus = defaults.groupTileMenus
         result.secondaryDisplayAppsOnly = defaults.secondaryDisplayAppsOnly
         result.showSessionCapsules = defaults.showSessionCapsules
         result.showTrash = defaults.showTrash

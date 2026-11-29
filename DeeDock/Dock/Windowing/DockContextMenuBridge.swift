@@ -105,93 +105,157 @@ struct DockContextMenuBridge: NSViewRepresentable {
             }
         }
 
+        /// Fills `menu` from ``ApplicationTileMenuPlan``, classic or grouped by
+        /// `DockArrangementMenu.grouped`. Called once per `present`, on the menu it creates.
         private func rebuild(_ menu: NSMenu) {
             guard let item, let snapshot else { return }
             let applicationActions = ApplicationContextMenuProjection.applicationActions(
                 isAvailable: item.isAvailable,
                 snapshot: snapshot
             )
-            for entry in menu.items where entry.submenu === meltChooser?.menu { entry.submenu = nil }
+            // A menu has one supermenu, so the Melt chooser must leave its old parent item first.
+            // That item can sit in the Options submenu, so the search covers nested menus.
+            if let chooserMenu = meltChooser?.menu { Self.detach(chooserMenu, from: menu) }
             menu.removeAllItems()
-            if item.isAvailable, interaction?.appMelt != nil {
-                let fusionItem = addItem(.meltStartWithApp, symbol: "rectangle.split.2x1", action: #selector(startMelt), to: menu)
-                if let meltChooser { fusionItem.submenu = meltChooser.menu }
-                menu.addItem(.separator())
-            }
-            if interaction?.openBadgeMemory != nil {
-                addItem(.badgeMemoryDetails, symbol: "app.badge", action: #selector(showBadgeMemory), to: menu)
-                menu.addItem(.separator())
-            }
-            if !dockMenuEntries.isEmpty {
-                addDockMenuEntries(dockMenuEntries, to: menu)
-                menu.addItem(.separator())
-            }
+            let plan = ApplicationTileMenuPlan(.init(
+                grouped: interaction?.arrangementMenu.grouped ?? false,
+                isAvailable: item.isAvailable,
+                isRunning: snapshot.isRunning,
+                isRunningInBackground: snapshot.isRunningInBackground,
+                isPinned: item.isFavorite,
+                hasIslands: interaction?.islands != nil,
+                hasPinDestinations: interaction?.pinDestinations.isEmpty == false,
+                hasMelt: interaction?.appMelt != nil,
+                hasBadgeMemory: interaction?.openBadgeMemory != nil,
+                hasDockMenuEntries: !dockMenuEntries.isEmpty,
+                applicationActions: applicationActions
+            ))
+            add(plan.entries, for: item, snapshot: snapshot, to: menu)
+        }
 
-            if item.isAvailable {
-                addItem(.actionOpen, symbol: "arrow.up.forward.app", action: #selector(openApplication), to: menu)
-                let files = addItem(.actionOpenFiles, action: #selector(openFiles), to: menu)
-                files.keyEquivalent = "o"
-                files.keyEquivalentModifierMask = .command
-                files.isEnabled = interaction?.openFiles != nil
-                if applicationActions.contains(.showInFinder) {
-                    addItem(.applicationMenuShowInFinder, symbol: "finder", action: #selector(showInFinder), to: menu)
+        /// Removes `submenu` from whichever item in `menu`, or in its submenus, holds it.
+        private static func detach(_ submenu: NSMenu, from menu: NSMenu) {
+            for entry in menu.items {
+                if entry.submenu === submenu {
+                    entry.submenu = nil
+                } else if let nested = entry.submenu {
+                    detach(submenu, from: nested)
                 }
             }
+        }
 
-            // A background app's Stop item takes Quit's slot, after the same separator.
-            if snapshot.isRunning || snapshot.isRunningInBackground {
-                menu.addItem(.separator())
-                for action in applicationActions where action != .showInFinder {
-                    switch action {
-                    case .setHidden:
-                        addItem(snapshot.allProcessesHidden ? .applicationMenuShow : .applicationMenuHide,
-                                action: #selector(changeHiddenState), to: menu)
-                    case .bringAllToFront:
-                        addItem(.applicationMenuBringAllToFront, action: #selector(bringAllToFront), to: menu)
-                    case .quit:
-                        addItem(.applicationMenuQuit, action: #selector(quitApplication), to: menu)
-                    case .stopRunningInBackground:
-                        addItem(.applicationMenuStopRunningInBackground,
-                                action: #selector(stopRunningInBackground), to: menu)
-                    case .showInFinder, .selectWindow:
-                        break
+        /// Turns plan entries into menu items. Every target is `self`, apart from the arrangement
+        /// group, whose items target the interaction's ``DockArrangementMenu``.
+        private func add(_ entries: [ApplicationTileMenuPlan.Entry], for item: DockItem,
+                         snapshot: ApplicationMenuSnapshot, to menu: NSMenu) {
+            for entry in entries {
+                switch entry {
+                case .separator:
+                    menu.addItem(.separator())
+                case .dockMenuEntries:
+                    addDockMenuEntries(dockMenuEntries, to: menu)
+                case .melt:
+                    let fusionItem = addItem(.meltStartWithApp, symbol: "rectangle.split.2x1", action: #selector(startMelt), to: menu)
+                    if let meltChooser { fusionItem.submenu = meltChooser.menu }
+                case .badgeMemory:
+                    addItem(.badgeMemoryDetails, symbol: "app.badge", action: #selector(showBadgeMemory), to: menu)
+                case .open:
+                    addItem(.actionOpen, symbol: "arrow.up.forward.app", action: #selector(openApplication), to: menu)
+                case .openFiles:
+                    let files = addItem(.actionOpenFiles, action: #selector(openFiles), to: menu)
+                    files.keyEquivalent = "o"
+                    files.keyEquivalentModifierMask = .command
+                    files.isEnabled = interaction?.openFiles != nil
+                case .showInFinder:
+                    addItem(.applicationMenuShowInFinder, symbol: "finder", action: #selector(showInFinder), to: menu)
+                case .applicationAction(let action):
+                    addApplicationAction(action, snapshot: snapshot, to: menu)
+                case .pin:
+                    addItem(item.isFavorite ? .actionUnpin : .actionPin,
+                            symbol: item.isFavorite ? "pin.slash" : "pin",
+                            action: #selector(changePin), to: menu)
+                case .movePrevious:
+                    addMoveItem(vertical: .actionMoveUp, horizontal: .actionMoveLeft,
+                                action: #selector(movePinLeft), distance: -1, for: item, to: menu)
+                case .moveNext:
+                    addMoveItem(vertical: .actionMoveDown, horizontal: .actionMoveRight,
+                                action: #selector(movePinRight), distance: 1, for: item, to: menu)
+                case .islands:
+                    menu.addItem(islandsMenuItem(for: item))
+                case .pinOnDisplay:
+                    if let parent = pinOnDisplayMenuItem() { menu.addItem(parent) }
+                case .arrangement:
+                    interaction?.arrangementMenu.addItems(to: menu)
+                case .settings:
+                    menu.addItem(settingsMenuItem())
+                case .options(let children):
+                    let parent = NSMenuItem(title: String(localized: .tileMenuOptions), action: nil, keyEquivalent: "")
+                    parent.image = NSImage(systemSymbolName: "ellipsis.circle", accessibilityDescription: nil)
+                    let submenu = NSMenu()
+                    // The root menu opts out of automatic enabling; a fresh submenu must too, or
+                    // AppKit re-enables the disabled Move items because their selectors exist on the target.
+                    submenu.autoenablesItems = false
+                    add(children, for: item, snapshot: snapshot, to: submenu)
+                    parent.submenu = submenu
+                    menu.addItem(parent)
+                case .dock:
+                    if let arrangement = interaction?.arrangementMenu {
+                        menu.addItem(arrangement.dockMenuItem(settings: settingsMenuItem()))
+                    } else {
+                        menu.addItem(settingsMenuItem())
                     }
                 }
             }
+        }
 
-            menu.addItem(.separator())
-            addItem(item.isFavorite ? .actionUnpin : .actionPin,
-                    symbol: item.isFavorite ? "pin.slash" : "pin",
-                    action: #selector(changePin), to: menu)
+        private func addApplicationAction(_ action: ApplicationMenuAction, snapshot: ApplicationMenuSnapshot,
+                                          to menu: NSMenu) {
+            switch action {
+            case .setHidden:
+                addItem(snapshot.allProcessesHidden ? .applicationMenuShow : .applicationMenuHide,
+                        action: #selector(changeHiddenState), to: menu)
+            case .bringAllToFront:
+                addItem(.applicationMenuBringAllToFront, action: #selector(bringAllToFront), to: menu)
+            case .quit:
+                addItem(.applicationMenuQuit, action: #selector(quitApplication), to: menu)
+            case .stopRunningInBackground:
+                addItem(.applicationMenuStopRunningInBackground,
+                        action: #selector(stopRunningInBackground), to: menu)
+            case .showInFinder, .selectWindow:
+                break
+            }
+        }
 
-            if item.isFavorite {
-                for (title, action, distance) in [(String(localized: interaction?.layout.edge.isVertical == true ? .actionMoveUp : .actionMoveLeft), #selector(movePinLeft), -1),
-                                                  (String(localized: interaction?.layout.edge.isVertical == true ? .actionMoveDown : .actionMoveRight), #selector(movePinRight), 1)] {
-                    let entry = NSMenuItem(title: title, action: action, keyEquivalent: "")
-                    entry.target = self
-                    entry.isEnabled = interaction?.canMovePin?(item.id, distance) == true
-                    menu.addItem(entry)
-                }
-            }
-            if item.isFavorite, interaction?.islands != nil {
-                menu.addItem(islandsMenuItem(for: item))
-            }
-            if let destinations = interaction?.pinDestinations, !destinations.isEmpty {
-                let parent = NSMenuItem(title: String(localized: .actionPinOnDisplay), action: nil, keyEquivalent: "")
-                let submenu = NSMenu()
-                for destination in destinations {
-                    let entry = NSMenuItem(title: destination.name, action: #selector(copyPinToDisplay(_:)), keyEquivalent: "")
-                    entry.target = self
-                    entry.representedObject = destination.id
-                    submenu.addItem(entry)
-                }
-                parent.submenu = submenu
-                menu.addItem(parent)
-            }
+        /// A Move row named for the dock's axis, enabled only when the pin can move that way.
+        private func addMoveItem(vertical: LocalizedStringResource, horizontal: LocalizedStringResource,
+                                 action: Selector, distance: Int, for item: DockItem, to menu: NSMenu) {
+            let title = String(localized: interaction?.layout.edge.isVertical == true ? vertical : horizontal)
+            let entry = NSMenuItem(title: title, action: action, keyEquivalent: "")
+            entry.target = self
+            entry.isEnabled = interaction?.canMovePin?(item.id, distance) == true
+            menu.addItem(entry)
+        }
 
-            interaction?.arrangementMenu.addItems(to: menu)
-            menu.addItem(.separator())
-            addItem(.actionSettings, symbol: "gear", action: #selector(showSettings), to: menu)
+        /// **Pin on Display**, listing the other displays. Nil when there are none.
+        private func pinOnDisplayMenuItem() -> NSMenuItem? {
+            guard let destinations = interaction?.pinDestinations, !destinations.isEmpty else { return nil }
+            let parent = NSMenuItem(title: String(localized: .actionPinOnDisplay), action: nil, keyEquivalent: "")
+            let submenu = NSMenu()
+            for destination in destinations {
+                let entry = NSMenuItem(title: destination.name, action: #selector(copyPinToDisplay(_:)), keyEquivalent: "")
+                entry.target = self
+                entry.representedObject = destination.id
+                submenu.addItem(entry)
+            }
+            parent.submenu = submenu
+            return parent
+        }
+
+        private func settingsMenuItem() -> NSMenuItem {
+            let entry = NSMenuItem(title: String(localized: .actionSettings), action: #selector(showSettings), keyEquivalent: "")
+            entry.target = self
+            entry.image = NSImage(systemSymbolName: "gear", accessibilityDescription: nil)
+            return entry
         }
 
         /// The **Islands** submenu for a pinned app: split, merge, tint, and reset for its island.

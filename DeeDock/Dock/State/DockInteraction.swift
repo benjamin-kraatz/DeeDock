@@ -33,7 +33,8 @@ final class DockInteraction {
     var updateAwareness: UpdateAwarenessStore?
     /// Optional soap-bubble bursts for pin click and drop. Owned per panel.
     let soapBubbles = DockSoapBubbleController()
-    /// The **Auto-Hide** and **Position** group that tile menus add above **Settings…**.
+    /// The **Auto-Hide** and **Position** group that tile menus add above **Settings…**, or inside
+    /// their **Dock** submenu. Its `grouped` flag also picks the app tile menu's layout.
     let arrangementMenu = DockArrangementMenu()
     @ObservationIgnored var openBadgeMemory: ((DockItem) -> Void)?
     let tooltips = DockTooltipController()

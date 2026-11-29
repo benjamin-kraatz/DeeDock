@@ -184,12 +184,10 @@ private struct FlixTileMenuBridge: NSViewRepresentable {
             open.target = self
             open.image = NSImage(systemSymbolName: "tray.full", accessibilityDescription: nil)
             menu.addItem(open)
-            interaction?.arrangementMenu.addItems(to: menu)
-            menu.addItem(.separator())
             let settings = NSMenuItem(title: String(localized: .actionSettings), action: #selector(showSettings), keyEquivalent: "")
             settings.target = self
             settings.image = NSImage(systemSymbolName: "gear", accessibilityDescription: nil)
-            menu.addItem(settings)
+            menu.addTileMenuEnding(interaction?.arrangementMenu, settings: settings)
             trackedMenu = menu
             NSMenu.popUpContextMenu(menu, with: event, for: self)
             tracking?(false)

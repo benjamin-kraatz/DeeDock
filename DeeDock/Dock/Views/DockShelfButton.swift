@@ -265,13 +265,9 @@ private struct ShelfContextMenuBridge: NSViewRepresentable {
                 to: menu,
                 enabled: item?.isEmpty == false
             )
-            interaction?.arrangementMenu.addItems(to: menu)
-            menu.addItem(.separator())
-            add(
-                .actionSettings,
-                action: #selector(settings),
-                symbol: "gear",
-                to: menu
+            menu.addTileMenuEnding(
+                interaction?.arrangementMenu,
+                settings: make(.actionSettings, action: #selector(settings), symbol: "gear")
             )
             trackedMenu = menu
             NSMenu.popUpContextMenu(menu, with: event, for: self)
@@ -285,6 +281,15 @@ private struct ShelfContextMenuBridge: NSViewRepresentable {
             to menu: NSMenu,
             enabled: Bool = true
         ) {
+            menu.addItem(make(title, action: action, symbol: symbol, enabled: enabled))
+        }
+
+        private func make(
+            _ title: LocalizedStringResource,
+            action: Selector,
+            symbol: String,
+            enabled: Bool = true
+        ) -> NSMenuItem {
             let entry = NSMenuItem(
                 title: String(localized: title),
                 action: action,
@@ -296,7 +301,7 @@ private struct ShelfContextMenuBridge: NSViewRepresentable {
                 systemSymbolName: symbol,
                 accessibilityDescription: nil
             )
-            menu.addItem(entry)
+            return entry
         }
 
         func menuWillOpen(_ menu: NSMenu) { tracking?(true) }

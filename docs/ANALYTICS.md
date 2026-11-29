@@ -182,6 +182,7 @@ Registered with the SDK's `register`, so every event carries them.
 | `show_shelf`, `show_trash`, `show_session_capsules`, `show_notification_feed`, `show_volumes`, `soap_bubble_effects` | |
 | `show_harbor_tile`, `harbor_shortcut_enabled`, `harbor_show_app_names` | |
 | `hub_glass_tint` | whether the Hub tints its glass (Settings → Dock Extras → DOKK Hub → Tint the glass) |
+| `group_tile_menus` | whether tile context menus use Options and Dock submenus (Settings → General → Tile Menus) |
 
 The marketing version, build number, and macOS version come from the SDK's default properties.
 
@@ -435,7 +436,7 @@ their meaning, with `keyboard`, `menu`, and `voice_over` now reported where they
 | Event | Properties |
 | --- | --- |
 | `app_melt` | `action`, `pair_count`, `outcome` |
-| `discovery_callout` | `callout` (`notificationFeed`, `islands`, `robi`, `harbor` for Radar), `action` (`shown`, `opened`, `snoozed`, `dismissed`) |
+| `discovery_callout` | `callout` (`notificationFeed`, `islands`, `robi`, `harbor` for Radar, `flix`, `groupedTileMenus`), `action` (`shown`, `opened`, `snoozed`, `dismissed`) |
 | `plugin_panel_opened` | `trigger`, `pinned_count` (plugin tiles in the dock) |
 | `plugin_panel_closed` | `duration`, `stopped` (the plugin had stopped by then) |
 | `plugin_stopped` | `panel_open`. A plugin process ended without DOKK asking, or never answered. |

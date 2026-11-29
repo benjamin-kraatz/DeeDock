@@ -1,14 +1,14 @@
 import AppKit
 
 /// The **Auto-Hide** and **Position** group that each dock tile's context menu shows above
-/// **Settings…**.
+/// **Settings…**, or, with ``grouped`` on, inside a **Dock** submenu that ends in **Settings…**.
 ///
 /// One instance belongs to each panel's ``DockInteraction`` and is the target of the items it
 /// builds. `NSMenuItem.target` is weak, so the owner has to outlive any menu that holds these
 /// items; the interaction does.
 ///
-/// The panel controller keeps ``autoHide``, ``alignment``, and ``edge`` in step with the
-/// display's effective settings. The setters write where the display's value comes from, so a
+/// The panel controller keeps ``autoHide``, ``alignment``, ``edge``, and ``grouped`` in step with
+/// the display's effective settings. The setters write where the display's value comes from, so a
 /// change here matches the same change in Settings.
 @MainActor
 final class DockArrangementMenu: NSObject {
@@ -18,16 +18,59 @@ final class DockArrangementMenu: NSObject {
     var alignment = DockSettings.defaults.alignment
     /// This display's edge. Side docks name the choices Top, Center, and Bottom.
     var edge = DockSettings.defaults.edge
+    /// Whether tile menus fold this group and their **Settings…** item into one **Dock** submenu
+    /// (`DockSettings.groupTileMenus`). App tiles also read it to choose their whole layout.
+    var grouped = DockSettings.defaults.groupTileMenus
     /// Saves the new auto-hide preference. Called on the main queue after the menu closes.
     var setAutoHide: ((Bool) -> Void)?
     /// Saves the chosen alignment. Called on the main queue after the menu closes, and only for a new value.
     var setAlignment: ((DockSettings.Alignment) -> Void)?
 
-    /// Appends a separator and the group. Adds nothing when no setter is wired, as in previews.
-    func addItems(to menu: NSMenu) {
-        guard setAutoHide != nil, setAlignment != nil else { return }
-        menu.addItem(.separator())
+    /// Whether the panel wired both setters. Previews leave them nil and get no group.
+    private var isWired: Bool { setAutoHide != nil && setAlignment != nil }
 
+    /// Appends a separator and the group, the classic layout's rows above **Settings…**. Adds
+    /// nothing when no setter is wired, as in previews. Ignores ``grouped``.
+    func addItems(to menu: NSMenu) {
+        guard isWired else { return }
+        menu.addItem(.separator())
+        appendGroup(to: menu)
+    }
+
+    /// Ends a tile menu with the group and the tile's own **Settings…** item.
+    ///
+    /// Classic: a separator, the group, another separator, and `settings`. Grouped: a separator
+    /// and the ``dockMenuItem(settings:)`` submenu. `settings` keeps its own target and action.
+    func addItems(to menu: NSMenu, settings: NSMenuItem) {
+        if grouped {
+            menu.addItem(.separator())
+            menu.addItem(dockMenuItem(settings: settings))
+        } else {
+            addItems(to: menu)
+            menu.addItem(.separator())
+            menu.addItem(settings)
+        }
+    }
+
+    /// The **Dock** submenu: Auto-Hide, Position, a separator, and `settings`. Without wired
+    /// setters it holds only `settings`, so the tile still reaches Settings.
+    func dockMenuItem(settings: NSMenuItem) -> NSMenuItem {
+        let parent = NSMenuItem(title: String(localized: .tileMenuDock), action: nil, keyEquivalent: "")
+        parent.image = NSImage(systemSymbolName: "dock.rectangle", accessibilityDescription: nil)
+        let submenu = NSMenu()
+        // The parent menus opt out of automatic enabling; a fresh submenu must too.
+        submenu.autoenablesItems = false
+        if isWired {
+            appendGroup(to: submenu)
+            submenu.addItem(.separator())
+        }
+        submenu.addItem(settings)
+        parent.submenu = submenu
+        return parent
+    }
+
+    /// The Auto-Hide row and the Position submenu, with no separator around them.
+    private func appendGroup(to menu: NSMenu) {
         let hide = NSMenuItem(title: String(localized: .dockMenuAutoHide), action: #selector(toggleAutoHide), keyEquivalent: "")
         hide.target = self
         hide.state = autoHide ? .on : .off
@@ -64,5 +107,20 @@ final class DockArrangementMenu: NSObject {
               value != alignment else { return }
         let set = setAlignment
         DispatchQueue.main.async { Analytics.performing(.menu) { set?(value) } }
+    }
+}
+
+extension NSMenu {
+    /// Ends a dock tile's context menu with the arrangement group and the tile's `settings` item,
+    /// classic or grouped as `arrangement` says. Without an arrangement menu, as when a tile has
+    /// lost its interaction, it adds a separator and `settings`.
+    @MainActor
+    func addTileMenuEnding(_ arrangement: DockArrangementMenu?, settings: NSMenuItem) {
+        if let arrangement {
+            arrangement.addItems(to: self, settings: settings)
+        } else {
+            addItem(.separator())
+            addItem(settings)
+        }
     }
 }

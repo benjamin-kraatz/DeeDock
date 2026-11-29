@@ -139,6 +139,7 @@ final class DockPanelController {
         interaction.arrangementMenu.autoHide = settings.behavior.autoHide
         interaction.arrangementMenu.alignment = settings.alignment
         interaction.arrangementMenu.edge = settings.edge
+        interaction.arrangementMenu.grouped = settings.groupTileMenus
         interaction.tooltipPreset = settings.tooltipPreset
         let exposedIDs = Set(store.entries.compactMap(\.target).map(\.hitID))
         interaction.retainHitRegions(exposedIDs)
