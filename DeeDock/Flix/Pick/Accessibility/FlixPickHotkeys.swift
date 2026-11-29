@@ -27,6 +27,8 @@ final class FlixPickHotkeys {
 
     private var tap: CFMachPort?
     private var source: CFRunLoopSource?
+    /// The key of the last ⌃-digit this tap swallowed, so only that key's repeats are swallowed too.
+    private var swallowedKey: CGKeyCode?
 
     /// The key codes of 1–5 on the number row, in row order.
     nonisolated static let digitKeys: [CGKeyCode] = [
@@ -59,6 +61,7 @@ final class FlixPickHotkeys {
         CFMachPortInvalidate(tap)
         self.tap = nil
         source = nil
+        swallowedKey = nil
     }
 
     /// The row a key-down asks for: ⌃ with no other modifier, on 1–5. Nil for every other key.
@@ -78,9 +81,12 @@ final class FlixPickHotkeys {
         case .keyDown:
             let keyCode = CGKeyCode(event.getIntegerValueField(.keyboardEventKeycode))
             guard let row = Self.row(keyCode: keyCode, flags: event.flags) else { return false }
-            // A held key repeats; only the first press acts, but repeats are swallowed with it.
-            if event.getIntegerValueField(.keyboardEventAutorepeat) != 0 { return true }
-            return pressed?(row) ?? false
+            // A held key repeats; only the first press acts. Repeats go where the first press went:
+            // swallowed when it acted, passed on when it did not.
+            if event.getIntegerValueField(.keyboardEventAutorepeat) != 0 { return swallowedKey == keyCode }
+            let acted = pressed?(row) ?? false
+            swallowedKey = acted ? keyCode : nil
+            return acted
         default:
             return false
         }

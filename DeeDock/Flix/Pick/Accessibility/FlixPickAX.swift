@@ -57,12 +57,15 @@ nonisolated enum FlixPickAX {
 
     /// The picker in `window`: the window itself, or a sheet on it. Reads only the window's
     /// identifier and its direct children's roles; a child is looked at further only when it is a
-    /// sheet, and then only for its identifier. Every child carries the messaging timeout before
-    /// its role is read, and the whole check stops after 0.3 seconds.
+    /// sheet, and then only for its identifier. A Save picker window (`save-panel`) ends the check
+    /// at its identifier. Every child carries the messaging timeout before its role is read, and
+    /// the whole check stops after 0.3 seconds.
     static func picker(in window: AXUIElement) -> (element: AXUIElement, kind: FlixPickPickerKind, parent: AXUIElement?)? {
         let deadline = Deadline(seconds: 0.3)
         AXUIElementSetMessagingTimeout(window, messagingTimeout)
-        if let kind = pickerKind(of: window) { return (window, kind, nil) }
+        let windowIdentifier = identifier(window)
+        if let kind = FlixPickPickerKind(identifier: windowIdentifier) { return (window, kind, nil) }
+        guard windowIdentifier != "save-panel" else { return nil }
         for child in children(window).prefix(64) {
             guard !deadline.passed else { return nil }
             guard role(child) == kAXSheetRole as String else { continue }

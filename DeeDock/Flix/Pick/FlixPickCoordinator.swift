@@ -367,9 +367,14 @@ final class FlixPickCoordinator {
     // MARK: Keys
 
     /// ⌃1–⌃5 from ``FlixPickHotkeys``: the row at `index` is put into the picker and opened, like an
-    /// ⌥-click. False when the rail is not on screen or has no such row, so the key passes on.
+    /// ⌥-click. False when the rail is not on screen, has no such row, or the picker's app is no
+    /// longer in front, so the key passes on. The last check matters right after an app switch:
+    /// the session ends only once the Accessibility thread detaches, and until then a ⌃-digit is
+    /// meant for the new app.
     private func pressedHotkey(_ index: Int) -> Bool {
-        guard session?.shown == true, panel?.isVisible == true, state.rows.indices.contains(index) else { return false }
+        guard let current = session, current.shown, panel?.isVisible == true, state.rows.indices.contains(index),
+              NSWorkspace.shared.frontmostApplication?.processIdentifier == current.picker.processIdentifier
+        else { return false }
         activate(state.rows[index], trigger: .keyboard, confirm: true)
         return true
     }

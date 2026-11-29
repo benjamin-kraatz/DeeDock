@@ -86,7 +86,8 @@ enum FlixPickCandidates {
             guard let path = item.path, item.link == nil, item.kind != .app, !context.sensitive.contains(item.id),
                   allowed(path, sensitive: sensitive, context: context), context.types.fits(item),
                   seen.insert(path).inserted else { continue }
-            let pick = context.picks[path]
+            // A folder picked in a Save picker before DEE-169 is no reason to suggest it here.
+            let pick = context.picks[path].flatMap { $0.isFolder ? nil : $0 }
             let kind = FlixDragMemory.kindClass(of: item)
             var signals = FlixPickSignals(pickedCount: pick?.count ?? 0, lastPicked: pick?.last,
                                           dragCount: context.dropCounts[kind] ?? 0, dragKind: kind,
