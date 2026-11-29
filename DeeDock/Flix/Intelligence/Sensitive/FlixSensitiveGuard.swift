@@ -31,8 +31,8 @@ nonisolated struct FlixSensitiveDocument: Codable, Sendable {
     }
 }
 
-/// The sensitive file guard: checks files once in the background, blurs what looks like an ID,
-/// bank details, or a key, and asks before such a file is dragged out of Flix Files.
+/// The sensitive file guard: checks files once in the background, so Flix Pick never suggests
+/// what looks like an ID, bank details, or a key.
 ///
 /// - **When**: every history change hands over the items (``update(items:policy:)``); new and
 ///   changed files join a queue, newest first, at most ``passLimit`` per pass. Verdicts are cached by
@@ -45,12 +45,12 @@ nonisolated struct FlixSensitiveDocument: Codable, Sendable {
 ///   worker when the file is opened (``FlixSafeFile``). A path the worker could not open is not
 ///   queued again until the item changes or the policy does.
 /// - **Results**: pushed through ``verdictChanged`` as they arrive; the coordinator writes them into
-///   the item's annotation (`isSensitive`, `sensitiveReason`), which blurs the row, the tile, and the
-///   drag picture.
-/// - **Apple Intelligence**: the rules give the first, fast verdict; once the annotation provider
+///   the item's annotation (`isSensitive`, `sensitiveReason`), and Flix Pick also asks
+///   ``verdict(forPath:)`` directly.
+/// - **Apple Intelligence**: the rules give the first, fast verdict; once the analysis provider
 ///   has read a document, its kind settles it (`FlixSensitiveRules.verdict(rules:documentKind:)`,
 ///   through ``documentKind`` and ``documentRead(_:)``). The guard never waits for the model.
-/// - **Not Sensitive**: ``markNotSensitive(_:)`` stores the path; it is never flagged again.
+/// - **Not Sensitive**: paths marked so in Flix Files' panel (`cleared`) are never flagged again.
 ///
 /// The worker task belongs to the guard and is cancelled by ``stop()`` or by switching the guard
 /// off. Main actor.
@@ -157,15 +157,6 @@ final class FlixSensitiveGuard {
     private func effectiveVerdict(_ path: String, _ entry: FlixSensitiveDocument.Entry) -> FlixSensitiveKind? {
         guard !document.cleared.contains(path) else { return nil }
         return FlixSensitiveRules.verdict(rules: entry.kind, documentKind: documentKind?(path, entry.modified))
-    }
-
-    /// **Not Sensitive**: the file is never flagged again.
-    func markNotSensitive(_ item: FlixItem) {
-        guard let path = item.path else { return }
-        loadIfNeeded()
-        document.cleared.insert(path)
-        save()
-        report(item, kind: nil)
     }
 
     func stop() {

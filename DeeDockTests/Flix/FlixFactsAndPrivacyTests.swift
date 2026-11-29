@@ -3,7 +3,7 @@ import Testing
 @testable import DeeDock
 
 /// Key facts read without a model (English and German), and AI observability's per-call content
-/// opt-out that every Flix Files model call uses.
+/// opt-out that every Flix model call uses.
 extension FlixGeneratedDocument {
     /// A reading with only the given facts; everything else empty.
     static func reading(kind: FlixGeneratedDocumentKind = .invoice, due: (String, String)? = nil,
@@ -91,10 +91,11 @@ struct FlixFactsAndPrivacyTests {
         #expect(FlixFactExtractor.readsFacts(contentType: "com.adobe.pdf", name: "Invoice.pdf"))
     }
 
-    /// Cloud calls cost money: only expensive tasks the person asks for may ever leave the Mac.
+    /// Cloud calls cost money: only expensive tasks the person asks for may ever leave the Mac, and
+    /// every task left is a cheap background one.
     @Test func onlyOnDemandExpensiveTasksMayUseTheCloud() {
         let cloud = FlixAITask.allCases.filter { FlixAIRouting.engine(for: $0, cloudChosen: true) == .claude }
-        #expect(cloud == [.askRobi])
+        #expect(cloud.isEmpty)
         #expect(FlixAITask.allCases.allSatisfy { FlixAIRouting.engine(for: $0) == .appleIntelligence })
     }
 

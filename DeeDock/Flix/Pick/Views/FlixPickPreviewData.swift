@@ -11,17 +11,15 @@ enum FlixPickPreviewData {
     static let now = Date(timeIntervalSince1970: 1_800_000_000)
     static let home = "/Users/mia"
 
-    /// A panel state beside a Pages picker, shown, with no actions wired.
+    /// A panel state beside a Pages Open picker, shown, with no actions wired.
     /// - Parameters:
-    ///   - kind: An Open picker lists ``files``, a Save picker ``folders``.
     ///   - open: The open rail or the closed one.
     ///   - rows: How many rows, at most five; zero shows the empty line.
-    static func state(kind: FlixPickPickerKind = .open, open: Bool, rows: Int = 5) -> FlixPickState {
+    static func state(open: Bool, rows: Int = 5) -> FlixPickState {
         let state = FlixPickState()
-        state.kind = kind
         state.appName = "Pages"
-        state.buttonTitle = kind == .open ? "Open" : "Save"
-        state.rows = Array((kind == .open ? files : folders).prefix(rows))
+        state.buttonTitle = "Open"
+        state.rows = Array(files.prefix(rows))
         state.isOpen = open
         state.isShown = true
         state.now = now
@@ -37,27 +35,19 @@ enum FlixPickPreviewData {
         return FlixPickRow(item: item, reason: FlixPickReason(text: reason, tone: tone), location: location, date: date)
     }
 
-    /// One row for each reason colour: context, learned, new, and two used.
+    /// Confident rows only, as the rail shows them since DEE-169: files picked here before
+    /// (learned) and files that share a Thread with the latest pick (context).
     static let files: [FlixPickRow] = [
         row(home + "/Documents/Oak & Ash/Brief v3.pages", kind: .document, reason: "Part of Oak & Ash",
             tone: .context, location: "Documents › Oak & Ash", minutes: 20),
         row(home + "/Documents/Newsletter November.pages", kind: .document, reason: "Picked here 3×",
             tone: .learned, location: "Documents", minutes: 1_440),
-        row(home + "/Desktop/Certificate – Mia.pages", kind: .document, reason: "New in Desktop",
-            tone: .new, location: "Desktop", minutes: 42),
-        row(home + "/Desktop/Client Letters/Quarterly Letter.pages", kind: .document, reason: "Edited recently",
-            tone: .used, location: "Desktop › Client Letters", minutes: 180),
-        row(home + "/Documents/Offer – Oak & Ash.pages", kind: .document, reason: "You send documents here",
-            tone: .used, location: "Documents", minutes: 5_760),
-    ]
-
-    static let folders: [FlixPickRow] = [
-        row(home + "/Desktop/Client Letters", kind: .folder, reason: "Saved here 3×", tone: .learned,
-            location: "Desktop", minutes: 180),
-        row(home + "/Documents/Oak & Ash", kind: .folder, reason: "Where your recent Pages files are",
-            tone: .used, location: "Documents", minutes: 20),
-        row(home + "/Documents/Invoices", kind: .folder, reason: "You saved files here recently", tone: .used,
-            location: "Documents", minutes: 2_880),
+        row(home + "/Documents/Oak & Ash/Moodboard.pages", kind: .document, reason: "Part of Oak & Ash",
+            tone: .context, location: "Documents › Oak & Ash", minutes: 42),
+        row(home + "/Desktop/Client Letters/Quarterly Letter.pages", kind: .document, reason: "Picked here 2×",
+            tone: .learned, location: "Desktop › Client Letters", minutes: 2_880),
+        row(home + "/Documents/Offer – Oak & Ash.pages", kind: .document, reason: "Part of Oak & Ash",
+            tone: .context, location: "Documents", minutes: 5_760),
     ]
 }
 #endif

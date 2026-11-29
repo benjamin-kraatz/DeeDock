@@ -204,7 +204,7 @@ final class Analytics {
     }
 
     /// The same, for a model whose reflected properties were adjusted before they are compared, such
-    /// as Flix Files' settings (`FlixSettings.analyticsProperties`).
+    /// as Flix Pick's settings (`FlixSettings.analyticsProperties`).
     func settingsChanged(from old: AnalyticsProperties, to new: AnalyticsProperties, area: AnalyticsSettingArea) {
         enqueue(AnalyticsSettingChange.changes(from: old, to: new), area: area, display: nil)
     }

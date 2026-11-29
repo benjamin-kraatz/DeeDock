@@ -13,8 +13,12 @@ nonisolated struct FlixPickSignals: Equatable, Sendable {
     /// Its latest activity and when.
     var activity: FlixActivity?
     var date: Date
-    /// Save pickers: recent files in the folder that fit the app.
-    var fittingFiles = 0
+
+    /// Whether this candidate is reason enough to show the rail: it was picked in this app before,
+    /// or it shares a Thread with this app's latest pick. Recency, a fresh download, drag memory,
+    /// or a type that fits are not: the picker's own Recents already lists those, and a rail that
+    /// shows up for them is one people learn to ignore (DEE-169).
+    var isConfident: Bool { pickedCount > 0 || threadName != nil }
 }
 
 /// The signal that contributed most to a candidate's score: what its reason line says.
@@ -24,7 +28,6 @@ nonisolated enum FlixPickSignal: Equatable, Sendable {
     /// Downloaded or created in the last two days.
     case new
     case dragged(kind: String)
-    case fittingFiles(Int)
     case used(FlixActivity)
     /// Nothing stood out: it fits the app and is recent enough to be listed.
     case fits
@@ -61,9 +64,6 @@ nonisolated enum FlixPickRanker {
         }
         if signals.dragCount > 0, let kind = signals.dragKind {
             parts.append((.dragged(kind: kind), 8 + 2 * Double(min(signals.dragCount, 5))))
-        }
-        if signals.fittingFiles > 0 {
-            parts.append((.fittingFiles(signals.fittingFiles), 10 + 4 * Double(min(signals.fittingFiles, 5))))
         }
         let recency = 20 * exp(-ageHours / 72)
         if let activity = signals.activity { parts.append((.used(activity), recency)) }

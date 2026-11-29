@@ -1,6 +1,7 @@
 import Foundation
 
-/// The sidebar's ✦ Threads: recent work grouped by meaning, names, folders, and time.
+/// Threads: recent work grouped by meaning, names, folders, and time. Flix Pick suggests a
+/// thread's other files, by the thread's name, once one of its members was picked in an app.
 ///
 /// Each pass clusters the last ``window`` of activity (`FlixThreadClusterer`, off the main actor),
 /// with Lookout's vectors when Lookout runs and by time, folder, and name words otherwise. A new
@@ -10,16 +11,16 @@ import Foundation
 /// in `threads.json`, so they survive a relaunch.
 ///
 /// Names start as the fallback (shared folder or word) and are replaced by Apple Intelligence's name,
-/// emoji, and summary in this provider's own worker, one thread at a time, never during a drag. A
+/// emoji, and summary in this provider's own worker, one thread at a time. A
 /// thread is named again when fewer than ``renameBelow`` of its members are the ones it was named
 /// for. The model sees member names, captions, and folders, never file contents, plus the names the
 /// other threads already carry, so it tells them apart. Threads that still end up with the same name
 /// are shown as one (``displayThreads(_:dates:)``).
 ///
-/// A thread the person hides (``setHidden(_:thread:)``) stays hidden through later passes: a
-/// cluster that keeps its identity keeps the flag, and a hidden thread no cluster matched is kept
-/// while any of its members is still recent, so it cannot come back under a new identity on the
-/// next pass. Main actor.
+/// A thread hidden in Flix Files' sidebar (removed) stays hidden through later passes: a cluster
+/// that keeps its identity keeps the flag, and a hidden thread no cluster matched is kept while any
+/// of its members is still recent, so it cannot come back under a new identity on the next pass.
+/// Main actor.
 @MainActor
 final class FlixThreadProvider: FlixThreadProviding {
     nonisolated struct Record: Codable, Equatable, Sendable {
@@ -31,7 +32,7 @@ final class FlixThreadProvider: FlixThreadProviding {
         var namedByModel = false
         /// The members Apple Intelligence saw when it named the thread.
         var namedMembers: [FlixItem.ID] = []
-        /// The person hid the thread from the sidebar. Nil (not false) when shown, so older
+        /// The person hid the thread from Flix Files' sidebar. Nil (not false) when shown, so older
         /// `threads.json` files decode.
         var hidden: Bool?
         /// The ``FlixThreadNamer/version`` of the instructions that named it; a thread named by an
@@ -136,7 +137,6 @@ final class FlixThreadProvider: FlixThreadProviding {
         var named = false
         while !Task.isCancelled, !queue.isEmpty {
             let id = queue.removeFirst()
-            await services.waitWhileDragging()
             guard !Task.isCancelled, services.settings.isEnabled else { break }
             guard services.settings.groupsThreads,
                   let record = records.first(where: { $0.id == id }), needsName(record) else { continue }
@@ -167,21 +167,6 @@ final class FlixThreadProvider: FlixThreadProviding {
         }
     }
 
-    // MARK: Hiding
-
-    /// Hides a thread from the sidebar, or shows it again, and returns the threads as shown now.
-    /// Records shown as one with it (the same name) change with it.
-    func setHidden(_ hidden: Bool, thread id: String) -> [FlixThread] {
-        if let key = records.first(where: { $0.id == id }).map({ Self.nameKey($0.name) }) {
-            for index in records.indices where records[index].id == id || (!key.isEmpty && Self.nameKey(records[index].name) == key) {
-                records[index].hidden = hidden ? true : nil
-            }
-            file?.schedule(records)
-        }
-        let dates = Dictionary(services.items.map { ($0.id, $0.date) }, uniquingKeysWith: { first, _ in first })
-        return Self.displayThreads(records, dates: dates)
-    }
-
     // MARK: Helpers
 
     private static func folder(of item: FlixItem) -> String? {
@@ -195,7 +180,7 @@ final class FlixThreadProvider: FlixThreadProviding {
         return union == 0 ? 0 : Double(a.intersection(b).count) / Double(union)
     }
 
-    /// The threads as the sidebar and the morning card see them: hidden records left out, and records
+    /// The threads as Flix Pick sees them: hidden records left out, and records
     /// with the same name (ignoring case, accents, and surrounding spaces) shown as one thread.
     ///
     /// The clusterer can split one piece of work in two (files more than ``FlixThreadClusterer/linkWindow``

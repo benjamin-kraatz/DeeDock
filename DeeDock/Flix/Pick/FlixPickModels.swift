@@ -1,25 +1,18 @@
 import CoreGraphics
 import Foundation
 
-/// Which system picker another app shows: `NSOpenPanel` (`open-panel`) or `NSSavePanel`
-/// (`save-panel`).
+/// Which system picker another app shows. Flix Pick follows only `NSOpenPanel` (`open-panel`):
+/// beside Save pickers it was shown 44 times in a month and never used (DEE-169), so a window
+/// identified `save-panel` is not a picker to it and is never read.
 nonisolated enum FlixPickPickerKind: String, Sendable {
-    case open, save
+    case open
 
     /// The `AXIdentifier` macOS gives the picker's window or sheet.
-    var identifier: String {
-        switch self {
-        case .open: "open-panel"
-        case .save: "save-panel"
-        }
-    }
+    var identifier: String { "open-panel" }
 
     init?(identifier: String?) {
-        switch identifier {
-        case "open-panel": self = .open
-        case "save-panel": self = .save
-        default: return nil
-        }
+        guard identifier == "open-panel" else { return nil }
+        self = .open
     }
 }
 
@@ -67,8 +60,6 @@ nonisolated enum FlixPickEvent: Sendable {
     case changed(FlixPickPicker)
     /// The list's selection changed; the selected row's file, when one is selected.
     case selection(serial: Int, url: URL?)
-    /// The picker's current folder changed: the `where popup` shows a new name.
-    case folderChanged(serial: Int, name: String?)
     /// The picker went away. `destroyed` is false when it only lost focus or its app moved to the
     /// back (or whether it is gone could not be told), so it may come back as
     /// `appeared(_, returning: true)`. `pressedAt` is the time of Flix Pick's own press of its
@@ -86,6 +77,8 @@ nonisolated enum FlixPickPressTarget: Sendable {
 /// What a click on a Flix Pick row asked for.
 nonisolated enum FlixPickTrigger: Sendable {
     case click, optionClick, doubleClick, drag, accessibility
+    /// ⌃1–⌃5 (``FlixPickHotkeys``).
+    case keyboard
 }
 
 /// Why a row is suggested, as one coloured line under its name.

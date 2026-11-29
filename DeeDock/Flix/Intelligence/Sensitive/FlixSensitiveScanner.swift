@@ -56,7 +56,7 @@ nonisolated enum FlixSensitiveScanner {
             || type.conforms(to: .xml) || type.conforms(to: .propertyList) {
             return FlixSensitiveRules.kind(forText: String(decoding: file.read(upTo: maximumTextBytes), as: UTF8.self))
         }
-        if FlixConversionPlanner.isText(type), file.isDirectory || size <= maximumDocumentBytes {
+        if FlixDocumentImport.isText(type), file.isDirectory || size <= maximumDocumentBytes {
             // Typed import only: never HTML or a web archive, which would load WebKit off the main thread.
             let text = FlixDocumentImport.attributedString(file, type: type)?.string ?? ""
             return FlixSensitiveRules.kind(forText: String(text.prefix(maximumTextBytes)))
@@ -72,7 +72,7 @@ nonisolated enum FlixSensitiveScanner {
         for index in 0..<min(3, document.pageCount) {
             text += (document.page(at: index)?.string ?? "") + "\n"
         }
-        if FlixWindowTextPolicy.wordCount(text) >= 3 { return FlixSensitiveRules.kind(forText: text) }
+        if Self.wordCount(text) >= 3 { return FlixSensitiveRules.kind(forText: text) }
         // A scan: recognize its first page.
         guard let page = document.page(at: 0) else { return nil }
         let thumbnail = page.thumbnail(of: CGSize(width: 1_400, height: 1_400), for: .mediaBox)
@@ -83,8 +83,25 @@ nonisolated enum FlixSensitiveScanner {
     private static func scanPicture(_ image: CGImage) async -> FlixSensitiveKind? {
         let lines = await recognize(image)
         if let verdict = FlixSensitiveRules.kind(forText: lines.joined(separator: "\n")) { return verdict }
-        guard lines.count >= 2, FlixWindowReader.canSeeImages else { return nil }
+        guard lines.count >= 2, canSeeImages else { return nil }
         return await classify(image)
+    }
+
+    /// Whether Apple Intelligence can look at pictures on this Mac.
+    nonisolated static var canSeeImages: Bool {
+        guard case .available = SystemLanguageModel.default.availability else { return false }
+        return SystemLanguageModel.default.capabilities.contains(.vision)
+    }
+
+    /// Words of three or more letters in `text`, counted up to eight: enough to tell a PDF with a
+    /// text layer from a scan.
+    static func wordCount(_ text: String) -> Int {
+        var count = 0
+        for word in text.split(whereSeparator: { !$0.isLetter }) where word.count >= 3 {
+            count += 1
+            if count >= 8 { return count }
+        }
+        return count
     }
 
     private static func recognize(_ image: CGImage) async -> [String] {
@@ -126,4 +143,9 @@ nonisolated enum FlixSensitiveScanner {
             return first ?? nil
         }
     }
+}
+
+/// `CGImage` is immutable and safe to hand across tasks; the type just is not marked `Sendable`.
+nonisolated struct FlixSendableImage: @unchecked Sendable {
+    let image: CGImage
 }

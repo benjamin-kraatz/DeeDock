@@ -1,6 +1,8 @@
 import Foundation
 
-/// What Flix Files learned from reading one file: its caption, a better name, and key facts.
+/// What Flix learned from reading one file: its caption (thread names use it) and the document's
+/// kind (the sensitive guard uses it). The analysis also yields a better name and key facts, which
+/// Flix Files showed; they are still cached so the stamp logic and the model call stay unchanged.
 ///
 /// Cached by path and invalidated by ``stamp`` (modification date and size), so a file is read and
 /// sent to Apple Intelligence once per version, not on every history pass.
@@ -16,7 +18,7 @@ nonisolated struct FlixAnalysisRecord: Codable, Equatable, Sendable {
     var stamp: FlixFileStamp
     /// A one-line description, only for files whose names say nothing.
     var caption: String?
-    /// A safe file name (extension kept) offered as "✦ Rename"; nil when the current name is fine.
+    /// A safe file name (extension kept); nil when the current name is fine. Nothing shows it.
     var suggestedName: String?
     var facts: [FlixFactValue] = []
     /// What the document is, as Apple Intelligence read it; nil without a reading. The sensitive
@@ -31,14 +33,9 @@ nonisolated struct FlixAnalysisRecord: Codable, Equatable, Sendable {
     /// a day.
     var modelFailed = false
     var analyzedAt: Date
-
-    /// The document's total, for "over €1,000" searches.
-    var total: Double? {
-        facts.lazy.compactMap { if case .amount(let value, _) = $0 { value } else { nil } }.first
-    }
 }
 
-/// The analysis cache on disk: `analysis.json` in Flix Files' Application Support folder, written
+/// The analysis cache on disk: `analysis.json` in Flix's Application Support folder, written
 /// behind the same debounce as the history (`FlixJSONFile`). Holds at most ``limit`` records; the
 /// least recently analyzed go first. An unreadable file is moved aside and the cache starts empty.
 /// Main actor.
@@ -77,18 +74,6 @@ final class FlixAnalysisStore {
                 records[key] = nil
             }
         }
-        save()
-    }
-
-    /// A file was renamed or moved by Flix Files: its analysis follows it, minus the rename
-    /// suggestion when the new name already says enough.
-    func move(from old: String, to new: String, newName: String) {
-        guard var record = records.removeValue(forKey: old) else { return }
-        if !FlixFileNaming.isCryptic(newName) {
-            record.suggestedName = nil
-            record.caption = nil
-        }
-        records[new] = record
         save()
     }
 

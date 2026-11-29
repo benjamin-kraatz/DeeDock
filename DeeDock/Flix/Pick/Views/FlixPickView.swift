@@ -41,8 +41,8 @@ private struct FlixPickContent: View {
                 if state.rows.isEmpty {
                     FlixPickEmptyRow(state: state)
                 } else {
-                    ForEach(state.rows) { row in
-                        FlixPickRowView(row: row, state: state)
+                    ForEach(Array(state.rows.enumerated()), id: \.element.id) { index, row in
+                        FlixPickRowView(row: row, number: index + 1, state: state)
                     }
                 }
             }
@@ -71,9 +71,9 @@ private struct FlixPickContent: View {
         .preferredColorScheme(.light)
 }
 
-#Preview("Flix Pick, Save picker, German") {
-    FlixPickView(state: FlixPickPreviewData.state(kind: .save, open: true))
-        .frame(width: FlixPickPlacement.openWidth + 60, height: 320)
+#Preview("Flix Pick, open, German") {
+    FlixPickView(state: FlixPickPreviewData.state(open: true))
+        .frame(width: FlixPickPlacement.openWidth + 60, height: 440)
         .environment(\.locale, Locale(identifier: "de"))
 }
 

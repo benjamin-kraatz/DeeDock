@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Forgets the activity history. The library (Favorites, Smart Filters) and the files stay.
+/// Forgets the recent-files history Flix Pick ranks from. The files themselves stay.
 struct FlixHistoryCard: View {
     let count: Int
     let clear: () -> Void

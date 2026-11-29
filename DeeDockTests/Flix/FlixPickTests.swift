@@ -28,10 +28,24 @@ struct FlixPickTests {
         #expect(ranked.first?.score.strongest == .picked(2))
     }
 
+    @Test func recencyAloneKeepsTheRailHiddenButStillRanksTheFile() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let path = "/Users/x/Documents/Report.pdf"
+        let item = FlixItem(path: path, name: "Report.pdf", kind: .document, activity: .opened,
+                            date: now.addingTimeInterval(-60), contentTypeIdentifier: "com.adobe.pdf")
+        var context = FlixPickContext(appName: "Preview", types: .anything, items: [item], picks: [:], dropCounts: [:],
+                                      threads: [], sensitive: [], hidesNoise: false, now: now)
+        let fresh = FlixPickCandidates.suggestions(for: context)
+        #expect(fresh.rows.isEmpty)
+        #expect(fresh.ranked == [path])
+        context.picks = [path: FlixPickMemory.Entry(count: 1, last: now.addingTimeInterval(-86_400), isFolder: false)]
+        #expect(FlixPickCandidates.suggestions(for: context).rows.map(\.path) == [path])
+    }
+
     @Test func cancelAfterFlixPicksOwnConfirmWins() {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
-        var evidence = FlixPickClosingEvidence(kind: .save, placedByFlix: "/Users/x/Documents/Exports")
-        evidence.confirmedByFlix = ("/Users/x/Documents/Exports", now.addingTimeInterval(-1))
+        var evidence = FlixPickClosingEvidence(placedByFlix: "/Users/x/Documents/Report.pdf")
+        evidence.confirmedByFlix = ("/Users/x/Documents/Report.pdf", now.addingTimeInterval(-1))
         evidence.lastPress = (.cancel, 1, now.addingTimeInterval(-0.5))
         let result = FlixPickClosing.outcome(evidence, closedAt: now)
         #expect(result.outcome == .cancelled && result.chosen == nil)

@@ -18,7 +18,7 @@ struct FlixPickFooter: View {
                         .minimumScaleFactor(0.85)
                         .transition(.opacity)
                 } else {
-                    FlixPickHints(kind: state.kind)
+                    FlixPickHints()
                         .transition(.opacity)
                 }
             }
@@ -36,11 +36,9 @@ struct FlixPickFooter: View {
 /// "Click selects", "⌥-click opens", "or drag it in", spaced as in the mockup. A translation too
 /// long for the rail first moves the hints closer, then drops the last one, then shrinks a little.
 private struct FlixPickHints: View {
-    let kind: FlixPickPickerKind
-
     var body: some View {
-        let click: LocalizedStringResource = kind == .save ? .flixPickHintClickGoesThere : .flixPickHintClickSelects
-        let option: LocalizedStringResource = kind == .save ? .flixPickHintOptionSaves : .flixPickHintOptionOpens
+        let click: LocalizedStringResource = .flixPickHintClickSelects
+        let option: LocalizedStringResource = .flixPickHintOptionOpens
         ViewThatFits(in: .horizontal) {
             line([click, option, .flixPickHintDrag], spacing: 10)
             line([click, option, .flixPickHintDrag], spacing: 7)

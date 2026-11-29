@@ -1,51 +1,37 @@
 import Foundation
 
-/// Everything Settings → Features → Flix Files controls. Persisted as JSON under
-/// `flix.settings.v1` (`FlixSettingsRepository`).
+/// Everything Settings → Features → Flix Pick controls. Persisted as JSON under
+/// `flix.settings.v1` (`FlixSettingsRepository`), the key Flix Files used, so existing choices carry
+/// over.
 ///
-/// Keys missing from saved data decode to their defaults, so adding a field never loses the rest.
-/// Defaults: Flix Files on with its dock tile, the menu bar item off, Control-Option-Command-F,
-/// web links and "pages you read" off, Flix Pick on. Intelligence switches default on but do
-/// nothing until phase B's providers exist and their engines are available; they never send
-/// anything off the Mac except Ask Robi, which only runs when asked.
+/// Keys missing from saved data decode to their defaults, so adding a field never loses the rest,
+/// and keys this version no longer knows (Flix Files' tile, menu bar item, shortcut, web links, and
+/// window suggestions) are ignored when decoding and dropped at the next save. Defaults: on, Flix
+/// Pick on, opened files and watched folders tracked. The intelligence switches default on but
+/// only do something where their engine is available; none of them sends anything off the Mac.
 nonisolated struct FlixSettings: Codable, Equatable, Sendable {
-    // MARK: Where it lives
+    // MARK: Master switch
+    /// Flix Files' old on/off switch, now half of Flix Pick's: Settings shows one **Flix Pick**
+    /// switch for ``isEnabled`` and ``showsFlixPick`` together (`FlixSettingsStore.pickIsOn`).
+    /// While it is off no source, observer, or background pass runs.
     var isEnabled = true
-    var showsDockTile = true
-    var showsMenuBarItem = false
-    var shortcutEnabled = true
-    var shortcut = FlixShortcutCombo.default
-    var onOpen = FlixOnOpenAction.nothing
-    var afterDrag = FlixAfterDragAction.close
 
-    // MARK: What it tracks
+    // MARK: What it learns from
     var tracksOpenedFiles = true
     /// New, saved, and downloaded files inside ``watchedFolders``.
     var tracksWatchedFolders = true
+    /// Folders you open, for the folders Flix Pick suggests beside Save pickers.
     var tracksFolders = true
-    var tracksApps = true
     var watchedFolders: [FlixWatchedFolder] = FlixPaths.defaultWatchedFolders().map { FlixWatchedFolder(path: $0) }
 
-    // MARK: Web links (phase B1)
-    /// Off by default. Phase B1 implements the tracking itself.
-    var tracksLinks = false
-    /// "Pages you read": pages that stay in front at least two minutes. A separate opt-in.
-    var tracksPagesYouRead = false
-    /// Banking and health sites are never tracked while this is on.
-    var excludesSensitiveSites = true
-    /// Hosts never tracked, as typed ("bank.example.com").
-    var excludedSites: [String] = []
-    /// Fetch site icons for link rows. Off draws a monogram and makes no request.
-    var fetchesSiteIcons = false
-
-    // MARK: Intelligence (phase B)
-    var suggestsForFrontWindow = true
-    var showsFitsOnTile = true
+    // MARK: Intelligence
+    /// Apple Intelligence reads cryptic and document files (a caption, the document's kind), for
+    /// thread names and the sensitive guard.
     var writesCaptions = true
     var groupsThreads = true
-    var suggestsFolders = true
     var guardsSensitiveFiles = true
     var hidesNoise = true
+    /// Remembers what you pick in each app's pickers (Flix Pick's "Picked here").
     var learnsDragDestinations = true
 
     // MARK: Flix Pick
@@ -60,11 +46,9 @@ nonisolated struct FlixSettings: Codable, Equatable, Sendable {
     var enabledWatchedFolders: [FlixWatchedFolder] { watchedFolders.filter(\.isEnabled) }
 
     private enum CodingKeys: String, CodingKey {
-        case isEnabled, showsDockTile, showsMenuBarItem, shortcutEnabled, shortcut, onOpen, afterDrag
-        case tracksOpenedFiles, tracksWatchedFolders, tracksFolders, tracksApps, watchedFolders
-        case tracksLinks, tracksPagesYouRead, excludesSensitiveSites, excludedSites, fetchesSiteIcons
-        case suggestsForFrontWindow, showsFitsOnTile, writesCaptions, groupsThreads, suggestsFolders
-        case guardsSensitiveFiles, hidesNoise, learnsDragDestinations
+        case isEnabled
+        case tracksOpenedFiles, tracksWatchedFolders, tracksFolders, watchedFolders
+        case writesCaptions, groupsThreads, guardsSensitiveFiles, hidesNoise, learnsDragDestinations
         case showsFlixPick, flixPickExcludedApps
     }
 
@@ -72,29 +56,12 @@ nonisolated struct FlixSettings: Codable, Equatable, Sendable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let d = FlixSettings()
         isEnabled = try c.decodeIfPresent(Bool.self, forKey: .isEnabled) ?? d.isEnabled
-        showsDockTile = try c.decodeIfPresent(Bool.self, forKey: .showsDockTile) ?? d.showsDockTile
-        showsMenuBarItem = try c.decodeIfPresent(Bool.self, forKey: .showsMenuBarItem) ?? d.showsMenuBarItem
-        shortcutEnabled = try c.decodeIfPresent(Bool.self, forKey: .shortcutEnabled) ?? d.shortcutEnabled
-        shortcut = (try? c.decodeIfPresent(FlixShortcutCombo.self, forKey: .shortcut)) ?? d.shortcut
-        onOpen = (try? c.decodeIfPresent(FlixOnOpenAction.self, forKey: .onOpen)) ?? d.onOpen
-        afterDrag = (try? c.decodeIfPresent(FlixAfterDragAction.self, forKey: .afterDrag)) ?? d.afterDrag
         tracksOpenedFiles = try c.decodeIfPresent(Bool.self, forKey: .tracksOpenedFiles) ?? d.tracksOpenedFiles
         tracksWatchedFolders = try c.decodeIfPresent(Bool.self, forKey: .tracksWatchedFolders) ?? d.tracksWatchedFolders
         tracksFolders = try c.decodeIfPresent(Bool.self, forKey: .tracksFolders) ?? d.tracksFolders
-        tracksApps = try c.decodeIfPresent(Bool.self, forKey: .tracksApps) ?? d.tracksApps
         watchedFolders = try c.decodeIfPresent([FlixWatchedFolder].self, forKey: .watchedFolders) ?? d.watchedFolders
-        tracksLinks = try c.decodeIfPresent(Bool.self, forKey: .tracksLinks) ?? d.tracksLinks
-        tracksPagesYouRead = try c.decodeIfPresent(Bool.self, forKey: .tracksPagesYouRead) ?? d.tracksPagesYouRead
-        excludesSensitiveSites = try c.decodeIfPresent(Bool.self, forKey: .excludesSensitiveSites)
-            ?? d.excludesSensitiveSites
-        excludedSites = try c.decodeIfPresent([String].self, forKey: .excludedSites) ?? d.excludedSites
-        fetchesSiteIcons = try c.decodeIfPresent(Bool.self, forKey: .fetchesSiteIcons) ?? d.fetchesSiteIcons
-        suggestsForFrontWindow = try c.decodeIfPresent(Bool.self, forKey: .suggestsForFrontWindow)
-            ?? d.suggestsForFrontWindow
-        showsFitsOnTile = try c.decodeIfPresent(Bool.self, forKey: .showsFitsOnTile) ?? d.showsFitsOnTile
         writesCaptions = try c.decodeIfPresent(Bool.self, forKey: .writesCaptions) ?? d.writesCaptions
         groupsThreads = try c.decodeIfPresent(Bool.self, forKey: .groupsThreads) ?? d.groupsThreads
-        suggestsFolders = try c.decodeIfPresent(Bool.self, forKey: .suggestsFolders) ?? d.suggestsFolders
         guardsSensitiveFiles = try c.decodeIfPresent(Bool.self, forKey: .guardsSensitiveFiles) ?? d.guardsSensitiveFiles
         hidesNoise = try c.decodeIfPresent(Bool.self, forKey: .hidesNoise) ?? d.hidesNoise
         learnsDragDestinations = try c.decodeIfPresent(Bool.self, forKey: .learnsDragDestinations)
@@ -105,37 +72,7 @@ nonisolated struct FlixSettings: Codable, Equatable, Sendable {
     }
 }
 
-/// What opening Flix Files does besides showing the panel.
-nonisolated enum FlixOnOpenAction: String, Codable, CaseIterable, Sendable {
-    case nothing
-    /// Copies the newest item, as Finder's Copy does.
-    case copyNewest
-    /// Copies the newest item's path as text.
-    case copyNewestPath
-
-    var title: LocalizedStringResource {
-        switch self {
-        case .nothing: .flixOnOpenNothing
-        case .copyNewest: .flixOnOpenCopyNewest
-        case .copyNewestPath: .flixOnOpenCopyPath
-        }
-    }
-}
-
-/// Whether the panel closes after something was dragged out of it and dropped elsewhere.
-nonisolated enum FlixAfterDragAction: String, Codable, CaseIterable, Sendable {
-    case close
-    case stayOpen
-
-    var title: LocalizedStringResource {
-        switch self {
-        case .close: .flixAfterDragClose
-        case .stayOpen: .flixAfterDragStay
-        }
-    }
-}
-
-/// A folder Flix Files watches for new, saved, and downloaded files.
+/// A folder Flix watches for new, saved, and downloaded files.
 nonisolated struct FlixWatchedFolder: Codable, Identifiable, Hashable, Sendable {
     var path: String
     var isEnabled: Bool

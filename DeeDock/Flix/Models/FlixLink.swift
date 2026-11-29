@@ -1,10 +1,10 @@
 import Foundation
 
-/// A web page Flix Files keeps as an item.
+/// A web page Flix Files kept as an item.
 ///
-/// Links come from a URL dropped on the panel, **Save this page**, and `FlixLinkTracker`'s web
-/// link tracking (off by default). Rows draw them with a site monogram (`FlixSiteIconView`).
-/// Only the URL, the title, and the browser that showed it are kept: never page contents.
+/// Flix Files (removed) recorded links from drops, **Save this page**, and its web link tracking.
+/// Nothing records new ones; this type stays so histories it saved still decode, and Flix Pick
+/// skips link rows. Only the URL, the title, and the browser that showed it were ever kept.
 nonisolated struct FlixLink: Codable, Hashable, Sendable {
     /// The page address, with tracking and session parameters already removed by whoever recorded it.
     var url: URL

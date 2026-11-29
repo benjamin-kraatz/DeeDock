@@ -440,8 +440,7 @@ extension HubFilesModel: HubSearchExtras {
 
     /// The file URLs on a drag pasteboard, in order.
     private static func draggedFiles(on pasteboard: NSPasteboard) -> [URL] {
-        // A Flix drag may carry converted upload copies; search with the picture the person dragged.
-        FlixDragSession.fileURLs(on: pasteboard)
+        pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
     }
 
     private func classifyDrag(_ pasteboard: NSPasteboard) -> LookoutPictureDrop? {

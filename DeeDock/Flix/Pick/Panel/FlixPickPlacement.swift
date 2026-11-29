@@ -20,8 +20,8 @@ nonisolated enum FlixPickPlacement {
     static let rowPitch: CGFloat = 57
     static let listPadding: CGFloat = 12
     static let footerHeight: CGFloat = 28
-    /// Transparent margin around the body for its shadow (as the Flix panel's).
-    static let shadowMargin: CGFloat = FlixPanelGeometry.shadowMargin
+    /// Transparent margin around the body for its shadow (``FlixPanelGlass/shadowMargin``).
+    static let shadowMargin: CGFloat = FlixPanelGlass.shadowMargin
 
     /// Which side of the picker the rail is on.
     enum Side: Sendable { case right, left }

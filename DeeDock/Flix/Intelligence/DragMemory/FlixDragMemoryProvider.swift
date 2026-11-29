@@ -1,23 +1,16 @@
 import Foundation
 
-/// Drag memory and the Smart Filter tip, learned on this Mac only.
+/// What Flix Pick learned on this Mac, in `memory.json` in Flix's Application Support folder.
 ///
-/// **Drops**: each drop out of the panel counts the dropped kinds ("pdf", "image") against the app
-/// that was in front when the panel opened (macOS never says where a drop landed). Later, rows of
-/// that kind say "↺ you've sent PDFs here before" while the same app is in front, and
-/// ``likelyItem(for:among:)`` names the newest item of the kind usually sent there. After three
-/// drops of one kind to one app, Flix Files says once that it noticed.
+/// **Picks**: what was picked in other apps' Open and Save pickers, by app and path
+/// (``FlixPickMemory``). Flix Pick ranks a file picked in that app before.
 ///
-/// **Tip**: opens are counted by working folder and part of the day (morning, afternoon, evening).
-/// A folder opened in the same part of the day on three different days of the last two weeks earns
-/// one tip, "You open **Oak & Ash** files most mornings", offered once and never repeated.
+/// **Drops**: Flix Files' panel counted the kinds of files dropped on each app ("pdf", "image").
+/// Nothing adds to those counts any more; Flix Pick still reads them (``dropCounts(for:)``) until
+/// **Forget**. The opens and tips Flix Files kept for its sidebar stay in the file, unread.
 ///
-/// **Picks** (Flix Pick): what was picked in other apps' Open and Save pickers, by app and path
-/// (``FlixPickMemory``), stored in the same file.
-///
-/// Everything is counts in `memory.json` in Flix Files' Application Support folder; **Forget**
-/// empties it. Only runs while `learnsDragDestinations` is on: `FlixIntelligence` asks nothing
-/// otherwise, and ``observe(_:)`` checks it too. Main actor.
+/// Everything is counts; **Forget** empties it. Only runs while `learnsDragDestinations` is on:
+/// `FlixIntelligence` asks nothing otherwise, and each method checks it too. Main actor.
 @MainActor
 final class FlixDragMemoryProvider: FlixDragMemoryProviding {
     private let services: FlixSmartServices
@@ -31,60 +24,6 @@ final class FlixDragMemoryProvider: FlixDragMemoryProviding {
     }
 
     func stop() { file?.flush() }
-
-    /// Counts opens; called with the history on every annotation pass.
-    func observe(_ items: [FlixItem]) {
-        guard services.settings.learnsDragDestinations, memory.observeOpens(items) else { return }
-        memory.prune(now: .now, keeping: Set(items.map(\.id.uuidString)))
-        save()
-    }
-
-    func reason(for item: FlixItem, context: FlixFrontmostContext?) -> FlixDragReason? {
-        guard let destination = Self.destination(context) else { return nil }
-        let kind = FlixDragMemory.kindClass(of: item)
-        guard memory.count(kind: kind, destination: destination) > 0 else { return nil }
-        return FlixDragReason(text: "↺ " + String(localized: .flixDragReason(Self.kindName(kind))))
-    }
-
-    func recordDrop(of items: [FlixItem], context: FlixFrontmostContext?) -> String? {
-        guard let destination = Self.destination(context), !items.isEmpty else { return nil }
-        let noticed = memory.recordDrop(of: items, destination: destination, name: context?.applicationName)
-        save()
-        guard let kind = noticed.first else { return nil }
-        let name = memory.destinationNames[destination] ?? context?.applicationName ?? destination
-        return "✦ " + String(localized: .flixDragNoticed(Self.kindName(kind), name))
-    }
-
-    /// The newest item of the kind most often dropped on the app in front, for ranking the Fits
-    /// card (phase B1's hook). Nil when nothing was learned for that app.
-    func likelyItem(for context: FlixFrontmostContext?, among items: [FlixItem]) -> FlixItem.ID? {
-        guard let destination = Self.destination(context), let kind = memory.usualKind(for: destination) else { return nil }
-        return items.first { FlixDragMemory.kindClass(of: $0) == kind }?.id
-    }
-
-    func filterTip(items: [FlixItem], now: Date) -> FlixFilterTip? {
-        observe(items)
-        var excluded = FlixThreadClusterer.catchAllFolders()
-        // A folder that already has a Smart Filter needs no tip.
-        for filter in services.smartFilters {
-            for rule in filter.rules {
-                guard case .locationContains(let text) = rule else { continue }
-                excluded.formUnion(memory.opens.keys.filter { ($0 as NSString).lastPathComponent.localizedCaseInsensitiveContains(text) })
-            }
-        }
-        guard let candidate = memory.tipCandidate(now: now, excluding: excluded) else { return nil }
-        let id = FlixDragMemory.tipID(folder: candidate.folder, part: candidate.part)
-        memory.offeredTips.insert(id)
-        save()
-        let name = FlixFolderNames.displayName(of: candidate.folder)
-        let part = switch candidate.part {
-        case .morning: String(localized: .flixTipPartMornings)
-        case .afternoon: String(localized: .flixTipPartAfternoons)
-        case .evening: String(localized: .flixTipPartEvenings)
-        }
-        return FlixFilterTip(id: id, message: String(localized: .flixTipMessage(name, part)),
-                             proposal: FlixSmartFilter(name: name, emoji: "📁", rules: [.locationContains(name)]))
-    }
 
     func forget() {
         memory = FlixDragMemory()
@@ -118,11 +57,6 @@ final class FlixDragMemoryProvider: FlixDragMemoryProviding {
     }
 
     private func save() { file?.schedule(memory) }
-
-    /// Where a drop is counted: the app in front, by bundle identifier.
-    private static func destination(_ context: FlixFrontmostContext?) -> String? {
-        context?.bundleIdentifier ?? context?.applicationName
-    }
 
     /// The plural name of a drag memory kind (``FlixDragMemory/kindClass(of:)``): "PDFs", "pictures".
     static func kindName(_ kind: String) -> String {

@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 import FoundationModels
 
-/// Every Apple Intelligence call Flix Files makes goes through here: one fresh session per call,
+/// Every Apple Intelligence call Flix makes goes through here: one fresh session per call,
 /// greedy sampling, a hard timeout, silent failure, and observability without content.
 ///
 /// The prompts carry file names and file contents, so each call reports metadata only to AI

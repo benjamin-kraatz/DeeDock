@@ -6,24 +6,27 @@ import UniformTypeIdentifiers
 /// Flix Pick: the switch, a note while DOKK lacks Accessibility permission (Flix Pick stays hidden
 /// then; nothing here asks for it), and the apps hidden with **Not in <App>**, each with a button to
 /// show Flix Pick there again. The footnote says what is read and kept.
+///
+/// The switch is ``FlixSettingsStore/pickIsOn``: Flix Files' old master switch and Flix Pick's own
+/// together, so someone who had turned Flix Files off finds Pick off until they turn it on here.
 struct FlixPickCard: View {
-    @Binding var settings: FlixSettings
+    @Bindable var store: FlixSettingsStore
     /// Read when the page draws; Settings never requests the permission.
     var accessibilityGranted = AXIsProcessTrusted()
 
     var body: some View {
-        SettingsCard(title: .flixSettingsPick, footnote: .flixSettingsPickPrivacy) {
-            SettingsToggleRow(title: .flixSettingsPickShow, subtitle: .flixSettingsPickHelp, isOn: $settings.showsFlixPick)
-            if settings.showsFlixPick, !accessibilityGranted {
+        SettingsCard(footnote: .flixSettingsPickPrivacy) {
+            SettingsToggleRow(title: .flixSettingsPickShow, subtitle: .flixSettingsPickHelp, isOn: $store.pickIsOn)
+            if store.pickIsOn, !accessibilityGranted {
                 // Quiet, as the web links card's note about the same permission: it explains,
                 // it does not warn.
                 SettingsStatusRow(symbol: "accessibility", tint: .secondary, message: Text(.flixSettingsPickNeedsAccess))
             }
-            ForEach(settings.flixPickExcludedApps, id: \.self) { bundleIdentifier in
+            ForEach(store.settings.flixPickExcludedApps, id: \.self) { bundleIdentifier in
                 FlixPickExcludedAppRow(bundleIdentifier: bundleIdentifier) {
-                    settings.flixPickExcludedApps.removeAll { $0 == bundleIdentifier }
+                    store.settings.flixPickExcludedApps.removeAll { $0 == bundleIdentifier }
                 }
-                .disabled(!settings.showsFlixPick)
+                .disabled(!store.pickIsOn)
             }
         }
     }
@@ -67,19 +70,15 @@ private struct FlixPickExcludedAppRow: View {
 
 #if DEBUG
 #Preview("Flix Pick settings, no Accessibility, two hidden apps") {
-    @Previewable @State var settings: FlixSettings = {
-        var settings = FlixSettings()
-        settings.flixPickExcludedApps = ["com.example.writer", "com.example.importer"]
-        return settings
-    }()
-    FlixPickCard(settings: $settings, accessibilityGranted: false)
+    let store = FlixSettingsStore(repository: nil)
+    store.settings.flixPickExcludedApps = ["com.example.writer", "com.example.importer"]
+    return FlixPickCard(store: store, accessibilityGranted: false)
         .frame(width: 600)
         .padding()
 }
 
 #Preview("Flix Pick settings, German") {
-    @Previewable @State var settings = FlixSettings()
-    FlixPickCard(settings: $settings, accessibilityGranted: true)
+    FlixPickCard(store: FlixSettingsStore(repository: nil), accessibilityGranted: true)
         .frame(width: 600)
         .padding()
         .environment(\.locale, Locale(identifier: "de"))

@@ -421,8 +421,7 @@ final class HubFilesInteractionView: NSView, NSDraggingSource, NSSpringLoadingDe
     private func sources(_ info: NSDraggingInfo) -> [URL] {
         let pasteboard = info.draggingPasteboard
         if let cachedSources, cachedSources.changeCount == pasteboard.changeCount { return cachedSources.urls }
-        // A Flix drag may carry converted upload copies; a transfer always takes the originals.
-        let urls = FlixDragSession.fileURLs(on: pasteboard)
+        let urls = pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
         cachedSources = (pasteboard.changeCount, urls)
         return urls
     }

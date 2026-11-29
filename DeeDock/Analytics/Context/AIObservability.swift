@@ -94,7 +94,7 @@ nonisolated enum AIObservability {
     ///     this is the only error value sent; a free-form `error` is replaced by it, or by `other`.
     ///   - includesContent: False leaves the instructions, the prompt, the answer, and any
     ///     free-form error text out of this one generation, whatever `capturesContent` says: only
-    ///     metadata (model, latency, token counts, the error code) is sent. Flix Files passes false
+    ///     metadata (model, latency, token counts, the error code) is sent. Flix passes false
     ///     for every call, because its prompts carry file names and file contents.
     static func capture(trace: Trace, name: String, input: String, output: String? = nil,
                         startedAt: Date, maximumResponseTokens: Int? = nil, stream: Bool = false,

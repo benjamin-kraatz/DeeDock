@@ -18,15 +18,6 @@ nonisolated enum FlixPickReadback: Equatable, Sendable {
     }
 }
 
-/// Whether the picker shows a folder, by the place its listed rows are in.
-nonisolated enum FlixPickFolderCheck: Equatable, Sendable {
-    case verified
-    case elsewhere
-    /// Nothing listed to tell from (an empty folder, or no list view).
-    case unknown
-    case gone
-}
-
 /// What selecting a file among the rows the picker lists found.
 nonisolated enum FlixPickListedResult: Equatable, Sendable {
     case selected
@@ -64,8 +55,8 @@ nonisolated enum FlixPickGuardResult: Equatable, Sendable {
 /// Each burst is coalesced for a few milliseconds, then the focused window is checked for a picker
 /// (``FlixPickAX/picker(in:)``). While a picker has focus, it adds `kAXUIElementDestroyedNotification`,
 /// `kAXMovedNotification`, and `kAXResizedNotification` on the picker (and on its window when it
-/// is a sheet), `kAXSelectedRowsChangedNotification` on the picker and its list, `kAXValueChangedNotification`
-/// on the folder popup, and `kAXFocusedUIElementChangedNotification` on the app, which notices a
+/// is a sheet), `kAXSelectedRowsChangedNotification` on the picker and its list, and
+/// `kAXFocusedUIElementChangedNotification` on the app, which notices a
 /// sheet that closed without being destroyed. No polling.
 ///
 /// **Ownership.** The observer's run-loop source lives on the thread's run loop. ``detach(generation:)``
@@ -253,11 +244,11 @@ nonisolated final class FlixPickSession: @unchecked Sendable {
 
     private func discoverControls(_ picker: Picker) {
         for (element, name) in picker.registered where name == kAXSelectedRowsChangedNotification
-            || name == kAXValueChangedNotification || (name == kAXUIElementDestroyedNotification && !CFEqual(element, picker.element)) {
+            || (name == kAXUIElementDestroyedNotification && !CFEqual(element, picker.element)) {
             if let observer { AXObserverRemoveNotification(observer, element, name as CFString) }
         }
         picker.registered.removeAll { entry in
-            entry.name == kAXSelectedRowsChangedNotification || entry.name == kAXValueChangedNotification
+            entry.name == kAXSelectedRowsChangedNotification
                 || (entry.name == kAXUIElementDestroyedNotification && !CFEqual(entry.element, picker.element))
         }
         picker.controls = FlixPickAX.controls(in: picker.element)
@@ -268,7 +259,6 @@ nonisolated final class FlixPickSession: @unchecked Sendable {
             add(kAXSelectedRowsChangedNotification, on: list, for: picker)
             add(kAXUIElementDestroyedNotification, on: list, for: picker)
         }
-        if let popup = picker.controls[FlixPickAX.wherePopup] { add(kAXValueChangedNotification, on: popup, for: picker) }
     }
 
     private func register(_ picker: Picker) {
@@ -338,9 +328,6 @@ nonisolated final class FlixPickSession: @unchecked Sendable {
             // A file only when exactly one is selected: several selected files are no one choice.
             post(.selection(serial: current.serial,
                             url: FlixPickAX.selection(in: element, deadline: FlixPickAX.Deadline(seconds: 0.3)).url))
-        case kAXValueChangedNotification:
-            guard let current, let popup = current.controls[FlixPickAX.wherePopup], CFEqual(element, popup) else { return }
-            post(.folderChanged(serial: current.serial, name: FlixPickAX.string(popup, kAXValueAttribute)))
         case kAXWindowCreatedNotification, "AXSheetCreated":
             if name == "AXSheetCreated", let current, current.pressedAt != nil { current.sheetAfterPress = true }
             scheduleEvaluate(after: 0.06)
@@ -428,17 +415,6 @@ nonisolated final class FlixPickSession: @unchecked Sendable {
         guard let list = picker.controls[FlixPickAX.listView] else { return .unavailable }
         let selected = FlixPickAX.selection(in: list, deadline: FlixPickAX.Deadline(seconds: 0.5))
         return .selected(count: selected.count, url: selected.url)
-    }
-
-    /// Whether the picker shows `folder`, by the folder its first listed row is in. An empty folder
-    /// is `unknown`: its name in the folder popup is never taken as proof of its place.
-    func folder(_ folder: String, serial: Int) -> FlixPickFolderCheck {
-        guard let picker = live(serial) else { return .gone }
-        ensureControls(picker)
-        guard let list = picker.controls[FlixPickAX.listView],
-              let shown = FlixPickAX.listedFolder(in: list, deadline: FlixPickAX.Deadline(seconds: 0.5))
-        else { return .unknown }
-        return FlixPickAX.same(shown, folder) ? .verified : .elsewhere
     }
 
     /// Whether the picker still has focus in its app.
@@ -542,12 +518,12 @@ nonisolated final class FlixPickSession: @unchecked Sendable {
     }
 
     /// Presses `OKButton`. Discovery, the button's enabled state, and the selected row's file are
-    /// read first; then the final checks: the picker focused, exactly `path` selected (Open) or
-    /// the picker's listed rows inside `path` (Save), the attachment unchanged, the picker's app
-    /// holding keyboard focus, and, as the very last read for Open, the selected rows again, which
+    /// read first; then the final checks: the picker focused, exactly `path` selected, the
+    /// attachment unchanged, the picker's app holding keyboard focus, and, as the very last read,
+    /// the selected rows again, which
     /// must still be that one row (a ⌘-click in between would add a second file). The press time
     /// is taken here, right after the press went through.
-    func confirm(_ path: String, isSave: Bool, serial: Int, generation: Int) -> (result: FlixPickGuardResult, at: Date?) {
+    func confirm(_ path: String, serial: Int, generation: Int) -> (result: FlixPickGuardResult, at: Date?) {
         guard isCurrent(generation) else { return (.notFrontmost, nil) }
         guard let picker = live(serial) else { return (.gone, nil) }
         ensureControls(picker)
@@ -556,34 +532,16 @@ nonisolated final class FlixPickSession: @unchecked Sendable {
               (RobiAX.value(ok, kAXEnabledAttribute) as? Bool) ?? false else { return (.unavailable, nil) }
         guard focused(picker) else { return (.notFrontmost, nil) }
         let deadline = FlixPickAX.Deadline(seconds: 0.5)
-        var selectedRow: AXUIElement?
-        if isSave {
-            guard let shown = FlixPickAX.listedFolder(in: list, deadline: deadline), FlixPickAX.same(shown, path)
-            else { return (.notVerified, nil) }
-        } else {
-            let selected = FlixPickAX.selection(in: list, deadline: deadline)
-            guard selected.count == 1, let row = selected.row, let url = selected.url, FlixPickAX.same(url, path)
-            else { return (.notVerified, nil) }
-            selectedRow = row
-        }
+        let selected = FlixPickAX.selection(in: list, deadline: deadline)
+        guard selected.count == 1, let selectedRow = selected.row, let url = selected.url, FlixPickAX.same(url, path)
+        else { return (.notVerified, nil) }
         guard stillInFront(generation) else { return (.notFrontmost, nil) }
-        if let selectedRow {
-            guard let rows = FlixPickAX.elements(list, kAXSelectedRowsAttribute), rows.count == 1,
-                  CFEqual(rows[0], selectedRow) else { return (.notVerified, nil) }
-        }
+        guard let rows = FlixPickAX.elements(list, kAXSelectedRowsAttribute), rows.count == 1,
+              CFEqual(rows[0], selectedRow) else { return (.notVerified, nil) }
         guard AXUIElementPerformAction(ok, kAXPressAction as CFString) == .success else { return (.unavailable, nil) }
         let at = Date.now
         picker.pressedAt = at
         picker.sheetAfterPress = false
         return (.done, at)
-    }
-
-    /// The folder the picker lists now, from its first row, standardized; nil when it cannot be
-    /// told (an empty folder, no list view). For learning a Save picker's folder at a press on
-    /// `OKButton`.
-    func listedFolder(serial: Int) -> String? {
-        guard let picker = live(serial), let list = picker.controls[FlixPickAX.listView],
-              let folder = FlixPickAX.listedFolder(in: list, deadline: FlixPickAX.Deadline(seconds: 0.3)) else { return nil }
-        return FlixPaths.standardized(folder.standardizedFileURL.path)
     }
 }

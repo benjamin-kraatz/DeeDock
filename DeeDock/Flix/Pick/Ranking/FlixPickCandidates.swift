@@ -3,7 +3,6 @@ import UniformTypeIdentifiers
 
 /// Everything the ranking needs about one picker, as values read on the main actor.
 struct FlixPickContext {
-    var kind: FlixPickPickerKind
     /// The app's name as macOS supplies it; never translated.
     var appName: String
     var types: FlixPickDocumentTypes
@@ -24,28 +23,39 @@ struct FlixPickContext {
     var now: Date
 }
 
-/// Builds Flix Pick's rows from what Flix Files already knows: its history, drag memory, its
+/// Flix Pick's suggestions for one picker: the rows the rail shows, and the wider ranking they
+/// were cut from, for measuring what the confidence gate held back.
+struct FlixPickSuggestions {
+    /// The best confident candidates (``FlixPickSignals/isConfident``), highest score first. Empty
+    /// when nothing is confident: the rail stays hidden.
+    var rows: [FlixPickRow]
+    /// The best candidates by score whether confident or not, as standardized paths, highest
+    /// first. Never shown; only a chosen file's place in it is reported.
+    var ranked: [String]
+}
+
+/// Builds Flix Pick's rows from what Flix already knows: its file history, drag memory, its
 /// Threads, and what was picked in this app before.
 ///
-/// **Open pickers** list files: history rows that fit the app's declared types (``FlixPickDocumentTypes``;
-/// no filter when it declares none), plus files picked here before that the history no longer
-/// lists. Links, apps, noise, and files the sensitive guard flagged are never suggested; folders
-/// only when the app declares it opens folders. **Save pickers** list folders: where the person
-/// saved through this app's picker before, the folders holding recent files that fit the app,
-/// folders where files were saved or created lately, and folders opened lately.
+/// Rows are files: history rows that fit the app's declared types (``FlixPickDocumentTypes``; no
+/// filter when it declares none), plus files picked here before that the history no longer lists.
+/// Links, apps, noise, and files the sensitive guard flagged are never suggested; folders only
+/// when the app declares it opens folders. Only confident candidates become rows.
 ///
 /// Nothing here touches the disk or another app: existence is checked afterwards, off the main
 /// actor and only where the read policy allows (`FlixPickCoordinator`).
 enum FlixPickCandidates {
     /// History rows looked at per picker; the newest are the likely ones.
     static let scanned = 800
+    /// How far back this app's latest pick may be for its Thread to count: older, and the Thread
+    /// is no longer the task at hand.
+    static let threadFreshness: TimeInterval = 14 * 86_400
+    /// How many candidates ``FlixPickSuggestions/ranked`` keeps.
+    static let rankedLimit = 10
 
-    /// The best `limit` rows, highest score first.
-    static func rows(for context: FlixPickContext, limit: Int = FlixPickRanker.limit) -> [FlixPickRow] {
-        switch context.kind {
-        case .open: files(for: context, limit: limit)
-        case .save: folders(for: context, limit: limit)
-        }
+    /// The best `limit` confident rows and the best ``rankedLimit`` candidates overall.
+    static func suggestions(for context: FlixPickContext, limit: Int = FlixPickRanker.limit) -> FlixPickSuggestions {
+        files(for: context, limit: limit)
     }
 
     /// Standardized paths never suggested, whichever source names them: every history row the
@@ -67,7 +77,7 @@ enum FlixPickCandidates {
 
     // MARK: Open
 
-    private static func files(for context: FlixPickContext, limit: Int) -> [FlixPickRow] {
+    private static func files(for context: FlixPickContext, limit: Int) -> FlixPickSuggestions {
         var candidates: [(id: FlixItem, signals: FlixPickSignals)] = []
         var seen = Set<String>()
         let thread = latestPickThread(context)
@@ -76,7 +86,8 @@ enum FlixPickCandidates {
             guard let path = item.path, item.link == nil, item.kind != .app, !context.sensitive.contains(item.id),
                   allowed(path, sensitive: sensitive, context: context), context.types.fits(item),
                   seen.insert(path).inserted else { continue }
-            let pick = context.picks[path]
+            // A folder picked in a Save picker before DEE-169 is no reason to suggest it here.
+            let pick = context.picks[path].flatMap { $0.isFolder ? nil : $0 }
             let kind = FlixDragMemory.kindClass(of: item)
             var signals = FlixPickSignals(pickedCount: pick?.count ?? 0, lastPicked: pick?.last,
                                           dragCount: context.dropCounts[kind] ?? 0, dragKind: kind,
@@ -85,7 +96,7 @@ enum FlixPickCandidates {
             candidates.append((item, signals))
         }
         // Files picked here that the history no longer lists (it keeps 5,000 rows, Spotlight may
-        // not report every open).
+        // not report every open). Folders picked in Save pickers before DEE-169 are skipped.
         for (path, entry) in context.picks where !entry.isFolder && !seen.contains(path) {
             let ext = (path as NSString).pathExtension
             let type = UTType(filenameExtension: ext)
@@ -97,108 +108,34 @@ enum FlixPickCandidates {
                                 activity: .opened, date: entry.last, contentTypeIdentifier: type?.identifier)
             candidates.append((item, FlixPickSignals(pickedCount: entry.count, lastPicked: entry.last, date: entry.last)))
         }
-        return FlixPickRanker.rank(candidates, now: context.now, limit: limit).map { ranked in
+        let ranked = FlixPickRanker.rank(candidates, now: context.now, limit: rankedLimit)
+            .compactMap { $0.id.path.map(FlixPaths.standardized) }
+        let rows = FlixPickRanker.rank(candidates.filter(\.signals.isConfident), now: context.now, limit: limit).map { ranked in
             let item = ranked.id
             let parent = ((item.path ?? "") as NSString).deletingLastPathComponent
             return FlixPickRow(item: item, reason: reason(ranked.score.strongest, item: item, context: context),
                                location: breadcrumb(parent, home: context.home),
                                date: candidates.first { $0.id.id == item.id }?.signals.date ?? item.date)
         }
+        return FlixPickSuggestions(rows: rows, ranked: ranked)
     }
 
-    /// The Thread holding this app's most recent pick, so its other files read "Part of …".
+    /// The Thread holding this app's most recent pick, so its other files read "Part of …". Only
+    /// while that pick is at most ``threadFreshness`` old.
     private static func latestPickThread(_ context: FlixPickContext) -> (name: String, memberIDs: Set<FlixItem.ID>, pickedPath: String)? {
         guard let latest = context.picks.filter({ !$0.value.isFolder }).max(by: { $0.value.last < $1.value.last }),
+              context.now.timeIntervalSince(latest.value.last) <= threadFreshness,
               let item = context.items.first(where: { $0.path == latest.key }),
               let thread = context.threads.first(where: { $0.memberIDs.contains(item.id) }) else { return nil }
         return (thread.name, Set(thread.memberIDs), latest.key)
     }
 
-    // MARK: Save
-
-    private static func folders(for context: FlixPickContext, limit: Int) -> [FlixPickRow] {
-        var signals: [String: FlixPickSignals] = [:]
-        var order: [String] = []
-        let sensitive = sensitivePaths(context)
-        func update(_ folder: String, _ change: (inout FlixPickSignals) -> Void) {
-            let folder = FlixPaths.standardized(folder)
-            guard isListableFolder(folder, home: context.home), allowed(folder, sensitive: sensitive, context: context)
-            else { return }
-            if signals[folder] == nil {
-                signals[folder] = FlixPickSignals(date: .distantPast)
-                order.append(folder)
-            }
-            change(&signals[folder]!)
-        }
-        for (path, entry) in context.picks where entry.isFolder {
-            update(path) { signals in
-                signals.pickedCount = entry.count
-                signals.lastPicked = entry.last
-                signals.date = max(signals.date, entry.last)
-            }
-        }
-        let fitWindow = context.now.addingTimeInterval(-14 * 86_400)
-        let savedWindow = context.now.addingTimeInterval(-3 * 86_400)
-        for item in context.items.prefix(scanned) {
-            guard let path = item.path, item.link == nil, item.kind != .app, !context.sensitive.contains(item.id),
-                  !(context.hidesNoise && FlixNoiseRules.isNoise(path: path)) else { continue }
-            if item.kind == .folder {
-                update(path) { signals in
-                    if signals.activity == nil { signals.activity = .opened }
-                    signals.date = max(signals.date, item.date)
-                }
-                continue
-            }
-            let parent = (path as NSString).deletingLastPathComponent
-            let fits = item.date >= fitWindow && !context.types.acceptsAnything && context.types.fits(item)
-            let saved = item.date >= savedWindow && (item.activity == .saved || item.activity == .created)
-            guard fits || saved else { continue }
-            update(parent) { signals in
-                if fits { signals.fittingFiles += 1 }
-                if saved, signals.activity == nil || signals.activity == .opened { signals.activity = .saved }
-                signals.date = max(signals.date, item.date)
-            }
-        }
-        let candidates = order.compactMap { folder in signals[folder].map { (id: folder, signals: $0) } }
-        return FlixPickRanker.rank(candidates, now: context.now, limit: limit).map { ranked in
-            let folder = ranked.id
-            let item = FlixItem(path: folder, name: folderName(folder, home: context.home), kind: .folder,
-                                activity: .opened, date: signals[folder]?.date ?? context.now)
-            return FlixPickRow(item: item, reason: reason(ranked.score.strongest, item: item, context: context),
-                               location: breadcrumb((folder as NSString).deletingLastPathComponent, home: context.home),
-                               date: item.date)
-        }
-    }
-
-    /// Folders a Save picker can take that are worth suggesting: in the home folder (not inside
-    /// Library, except iCloud Drive and cloud storage) or on another volume, never hidden, never a
-    /// package such as an app or a photo library.
-    static func isListableFolder(_ folder: String, home: String) -> Bool {
-        let inHome = folder == home || folder.hasPrefix(home + "/")
-        guard inHome || folder.hasPrefix("/Volumes/") else { return false }
-        let library = home + "/Library"
-        if folder == library || folder.hasPrefix(library + "/") {
-            let iCloud = library + "/Mobile Documents"
-            let cloud = library + "/CloudStorage"
-            guard folder.hasPrefix(iCloud + "/") || folder.hasPrefix(cloud + "/") else { return false }
-        }
-        let components = folder.split(separator: "/")
-        guard !components.contains(where: { $0.hasPrefix(".") }) else { return false }
-        let ext = (folder as NSString).pathExtension
-        if !ext.isEmpty, let type = UTType(filenameExtension: ext, conformingTo: .directory), type.conforms(to: .package) {
-            return false
-        }
-        return true
-    }
-
     // MARK: Text
 
     private static func reason(_ signal: FlixPickSignal, item: FlixItem, context: FlixPickContext) -> FlixPickReason {
-        let save = context.kind == .save
         switch signal {
         case .picked(let count):
-            return FlixPickReason(text: String(localized: save ? .flixPickReasonSavedHere(count) : .flixPickReasonPicked(count)),
-                                  tone: .learned)
+            return FlixPickReason(text: String(localized: .flixPickReasonPicked(count)), tone: .learned)
         case .thread(let name):
             return FlixPickReason(text: String(localized: .flixPickReasonThread(name)), tone: .context)
         case .new:
@@ -208,13 +145,7 @@ enum FlixPickCandidates {
         case .dragged(let kind):
             return FlixPickReason(text: String(localized: .flixPickReasonSendsKind(FlixDragMemoryProvider.kindName(kind))),
                                   tone: .used)
-        case .fittingFiles:
-            return FlixPickReason(text: String(localized: .flixPickReasonFolderFits(context.appName)), tone: .used)
         case .used(let activity):
-            if save {
-                let text: LocalizedStringResource = activity == .opened ? .flixPickReasonOpened : .flixPickReasonFolderSaved
-                return FlixPickReason(text: String(localized: text), tone: .used)
-            }
             let text: LocalizedStringResource = switch activity {
             case .opened, .link: .flixPickReasonOpened
             case .saved: .flixPickReasonEdited

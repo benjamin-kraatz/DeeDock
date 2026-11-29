@@ -78,7 +78,7 @@ nonisolated final class FlixJSONFile<Value: Codable & Sendable>: @unchecked Send
     }
 }
 
-/// Where Flix Files keeps its files: `~/Library/Application Support/DDock/Flix/` for the release
+/// Where Flix keeps its files (the history Flix Pick ranks from, and the caches beside it): `~/Library/Application Support/DDock/Flix/` for the release
 /// app and `DDock/Flix-dev/` for a development build, the same split Lookout makes, so a debug
 /// build never rewrites the release app's history.
 nonisolated enum FlixStorageLocation {

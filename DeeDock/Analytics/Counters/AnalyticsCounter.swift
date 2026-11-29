@@ -43,7 +43,7 @@ enum AnalyticsCounter: Hashable {
     case lookoutPictureWordsAdded
     /// The picture–words slider was moved and let go.
     case lookoutPictureWeightChanged
-    /// One of Flix Files' counters (``AnalyticsFlixCounter``).
+    /// One of Flix's background counters (``AnalyticsFlixCounter``).
     case flix(AnalyticsFlixCounter)
 
     /// The property name in `usage_summary`.

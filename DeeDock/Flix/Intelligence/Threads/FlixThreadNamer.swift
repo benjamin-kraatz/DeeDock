@@ -99,7 +99,7 @@ enum FlixThreadNamer {
         let words = members.flatMap { FlixWords.distinctive($0.name) }
         if let word = mostCommon(words), let member = members.first(where: { FlixWords.distinctive($0.name).contains(word) }) {
             // The word as the name spells it ("Berlin", not "berlin").
-            return FlixQueryParser.cased(word, in: (member.name as NSString).deletingPathExtension).capitalizedFirst
+            return FlixWords.cased(word, in: (member.name as NSString).deletingPathExtension).capitalizedFirst
         }
         return String(localized: .flixThreadFallbackName)
     }
