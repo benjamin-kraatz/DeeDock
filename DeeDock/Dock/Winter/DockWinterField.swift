@@ -51,6 +51,8 @@ nonisolated struct DockWinterField {
     private(set) var creep: CGFloat = 0
     /// Seconds since the field started, for glints.
     private(set) var time: Double = 0
+    /// Clicks that knocked snow off, for the owner to report. Never reset.
+    private(set) var knockCount = 0
     private var random = DockWinterRandom(seed: 0xD0CC_51EE7)
     private var seededSnowfall = false
 
@@ -122,6 +124,7 @@ nonisolated struct DockWinterField {
         var drift = drifts[index]
         let columnWidth = surface.width / CGFloat(drift.fill.count)
         let middle = (x0 + x1) / 2
+        if drift.height(middle, width: surface.width, radius: inputs.cornerRadius) > 0.5 { knockCount += 1 }
         let first = drift.bin(x0, width: surface.width), last = drift.bin(x1, width: surface.width)
         // The snow just outside the cleared span slumps into it, so the break has sloped sides
         // instead of a straight wall.

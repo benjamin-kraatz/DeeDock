@@ -64,9 +64,11 @@ final class DockWinterSimulation {
             handledTap = -1
         }
         let radius = surfaces.first.map { min(cornerRadius, min($0.width, $0.height) / 2) } ?? cornerRadius
+        let knocks = field.knockCount
         field.step(dt, inputs: DockWinterInputs(surfaces: surfaces, cornerRadius: radius, icons: icons, pointer: pointer,
                                                 holdsSnow: layout.edge == .bottom, snowfall: snowfall, animates: animates,
                                                 canvasSize: layout.canvasSize, tap: newTap))
+        if field.knockCount > knocks { Analytics.count(.winterKnockOff) }
         let settled = field.isSettled && sizes == targetSizes
         if settled != isSettled, pendingSettled != settled {
             pendingSettled = settled

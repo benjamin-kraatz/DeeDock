@@ -121,8 +121,11 @@ final class DockArrangementMenu: NSObject {
         let now = Date.now
         let mode: DockWinterMode = DockWinterSeason.isActive(winterMode, on: now) ? .off
             : DockWinterSeason.isActive(.seasonal, on: now) ? .seasonal : .always
-        let set = setWinterMode
-        DispatchQueue.main.async { Analytics.performing(.menu) { set?(mode) } }
+        let set = setWinterMode, previous = winterMode
+        DispatchQueue.main.async {
+            Analytics.performing(.menu) { set?(mode) }
+            if mode != previous { Analytics.track(.winterModeChanged(from: previous, to: mode, source: .menu)) }
+        }
     }
 
     @objc private func chooseAlignment(_ sender: NSMenuItem) {

@@ -22,6 +22,8 @@ enum AnalyticsCounter: Hashable {
     case appActivated(AnalyticsTrigger)
     /// A soap-bubble burst played.
     case soapBubbleBurst
+    /// A click on the dock knocked DOKK Winter's snow off an icon.
+    case winterKnockOff
     /// A collapsed app group was expanded or collapsed by click, keyboard, or VoiceOver.
     case dockGroupToggled(expanded: Bool)
     /// An app badge became news: it appeared, or its count rose past the acknowledged one.
@@ -57,6 +59,7 @@ enum AnalyticsCounter: Hashable {
         case .pinUnpinUndone: "pin_unpin_undone"
         case let .appActivated(trigger): "app_activated_\(trigger.rawValue)"
         case .soapBubbleBurst: "soap_bubble_burst"
+        case .winterKnockOff: "winter_knock_off"
         case let .dockGroupToggled(expanded): expanded ? "dock_group_expanded" : "dock_group_collapsed"
         case .badgeNew: "badge_new"
         case let .badgeAcknowledged(route): "badge_acknowledged_\(route.rawValue)"
