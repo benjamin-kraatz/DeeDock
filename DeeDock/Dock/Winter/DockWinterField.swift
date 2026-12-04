@@ -79,11 +79,13 @@ nonisolated struct DockWinterField {
     /// Whether another frame would change nothing visible with the pointer away and no snowfall.
     /// The overlay keeps frames running anyway while the Mac is warm enough to wet the snow.
     var isSettled: Bool {
-        flakes.isEmpty && puffs.isEmpty && creep >= 1
-            && melts.allSatisfy { $0.amount <= 0 } && drifts.allSatisfy { $0.fill.allSatisfy { $0 >= 1 } }
-            && meltRate == 0 && thaw == 0 && wetness == DockWinterHeat.wetness(warmth: warmth) && water.isSettled
-            // Below 50 the snow looks the same at any warmth, so it need not finish cooling.
-            && (warmth == heatTarget || max(warmth, heatTarget) < 50)
+        guard flakes.isEmpty, puffs.isEmpty, creep >= 1, melts.allSatisfy({ $0.amount <= 0 }), water.isSettled,
+              wetness == DockWinterHeat.wetness(warmth: warmth),
+              // Below 50 the snow looks the same at any warmth, so it need not finish cooling.
+              warmth == heatTarget || max(warmth, heatTarget) < 50 else { return false }
+        if meltRate == 0 { return thaw == 0 && drifts.allSatisfy { $0.fill.allSatisfy { $0 >= 1 } } }
+        // Still hot, but nothing left to melt: bare glass and no frost.
+        return thaw >= 1 && drifts.allSatisfy { $0.fill.allSatisfy { $0 <= 0 } }
     }
 
     /// Whether the snow is melting this frame.

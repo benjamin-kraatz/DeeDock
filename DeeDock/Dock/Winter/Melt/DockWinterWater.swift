@@ -134,7 +134,16 @@ nonisolated struct DockWinterWater {
 
     /// Advances by `dt` seconds, taking snow from `drifts` for new water and slush.
     mutating func step(_ dt: CGFloat, inputs: Inputs, drifts: inout [DockWinterDrift]) {
+        let previous = gaps
         gaps = inputs.surfaces.map { Self.gaps(in: $0, icons: inputs.icons) }
+        // A tile added or removed renumbers the gaps; water there would jump to another gap, so
+        // the surface's water on the glass goes instead.
+        if previous.count != gaps.count {
+            drops.removeAll { $0.phase != .falling }
+        } else {
+            let changed = Set(gaps.indices.filter { gaps[$0].count != previous[$0].count })
+            if !changed.isEmpty { drops.removeAll { $0.phase != .falling && changed.contains($0.surface) } }
+        }
         frozen = inputs.freezing
         let melt = inputs.melt, melting = melt > 0.05
         // Demo speed shortens the melt more than it multiplies drops, so the glass does not flood.
@@ -212,7 +221,8 @@ nonisolated struct DockWinterWater {
         let span = max(1, surface.width - 2 * inputs.cornerRadius)
         let local = inputs.cornerRadius + random.unit() * span
         let height = drifts[surfaceIndex].height(local, width: surface.width, radius: inputs.cornerRadius)
-        guard height > 1.5 || random.unit() < 0.3 else { return }
+        // Steam rises from the snow; bare glass gives none, so a melted-out dock can settle.
+        guard height > 1.5 else { return }
         let top = DockWinterDrift.edgeY(local, width: surface.width, radius: inputs.cornerRadius) - height
         wisps.append(Wisp(x: surface.minX + local, y: surface.minY + top, radius: 3 + random.unit() * 2,
                           age: 0, life: 1.8 + random.unit(), phase: random.unit() * 6.28))

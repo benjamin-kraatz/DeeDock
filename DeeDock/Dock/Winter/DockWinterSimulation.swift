@@ -37,9 +37,11 @@ final class DockWinterSimulation {
     /// The last fresh-snow request handled, from debug settings. Starts at the one present when
     /// the overlay appears, like ``handledTap``.
     @ObservationIgnored private var handledFreshSnow: Int?
-    /// The heat the last frame stepped with, so the overlay can wake a paused scene when the Mac's
-    /// heat moves somewhere the snow would look different.
-    @ObservationIgnored private(set) var steppedHeat: CGFloat = 0
+    /// The heat frames last stepped with, so the overlay can wake a paused scene when the Mac's
+    /// heat moves somewhere the snow would look different. Published a turn after the frame, like
+    /// ``isSettled``, so a frame that takes in a new heat lets the overlay pause again.
+    private(set) var steppedHeat: CGFloat = 0
+    @ObservationIgnored private var pendingHeat: CGFloat?
 
     /// Starts frost growth over, for when winter begins showing on this dock.
     func restart(animates: Bool) {
@@ -77,7 +79,14 @@ final class DockWinterSimulation {
             if handledFreshSnow != nil { field.freshSnow() }
             handledFreshSnow = freshSnow
         }
-        steppedHeat = heat
+        if heat != steppedHeat, pendingHeat != heat {
+            pendingHeat = heat
+            Task { @MainActor [weak self] in
+                guard let self, let value = self.pendingHeat else { return }
+                self.pendingHeat = nil
+                self.steppedHeat = value
+            }
+        }
         let radius = surfaces.first.map { min(cornerRadius, min($0.width, $0.height) / 2) } ?? cornerRadius
         let knocks = field.knockCount
         field.step(dt, inputs: DockWinterInputs(surfaces: surfaces, cornerRadius: radius, icons: icons, pointer: pointer,
