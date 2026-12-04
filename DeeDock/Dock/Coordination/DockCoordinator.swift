@@ -133,6 +133,8 @@ final class DockCoordinator {
     @ObservationIgnored private let displayService = DisplayService()
     @ObservationIgnored private let occupancy = DisplayApplicationOccupancy()
     @ObservationIgnored private var panels: [String: DockPanelController] = [:]
+    /// DOKK Holidays' New Year fireworks and midnight countdown, over each dock's display.
+    @ObservationIgnored private let fireworks = DockFireworksController()
     @ObservationIgnored private var monitors: [Any] = []
     @ObservationIgnored private var focusedID: String?
     @ObservationIgnored private var previousApplication: NSRunningApplication?
@@ -442,6 +444,9 @@ final class DockCoordinator {
             self?.occupancySuspended = false
             self?.reconcile($0)
         }
+        fireworks.docks = { [weak self] in self.map { Array($0.panels.values) } ?? [] }
+        catalog.launchBegan = { [weak self] in self?.fireworks.launchBegan(appID: $0.id) }
+        fireworks.start()
         catalog.start()
         trash.start()
         shelf.start()
@@ -807,6 +812,8 @@ final class DockCoordinator {
         }
         catalog.pruneIcons(items: panels.values.flatMap { $0.store.items },
                            folders: panels.values.flatMap { $0.store.folders })
+        // Reconciles and settings changes both land here, after the docks know whether Holidays show.
+        fireworks.rearm()
     }
     private func updatePointers(eventType: NSEvent.EventType) {
         let wasOverDock = panels.values.contains { $0.interaction.pointer != nil }
@@ -1173,6 +1180,8 @@ final class DockCoordinator {
         displayService.stop()
         profiles.didChange = nil
         settings.settingsDidChange = nil
+        catalog.launchBegan = nil
+        fireworks.stop()
         panels.values.forEach { $0.stop() }
         panels.removeAll()
         enabledDisplays = []

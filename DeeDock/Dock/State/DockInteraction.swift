@@ -62,6 +62,18 @@ final class DockInteraction {
     var winter = DockWinterSettings()
     /// The latest left click on this dock while winter is on, which knocks snow off the clicked icon.
     var winterTap: DockWinterTap?
+    /// DOKK Holidays parts that take clicks (the hat, the cable's controller, plug, and outlet), in
+    /// panel content coordinates. The holiday overlay replaces them every frame it draws; the panel
+    /// adds them to its click regions, and everywhere else stays click-through.
+    @ObservationIgnored var holidayHitRects: [CGRect] = []
+    /// The press that started on a holiday part, followed while the button is down and kept for
+    /// the frame that sees it released. Nil when no holiday part has been pressed.
+    var holidayGrab: DockHolidayGrab?
+    /// The latest app launch from this dock, so the Lichterkette can send a pulse from its tile.
+    var holidayLaunch: DockHolidayLaunch?
+    /// Holiday tints sampled from tile icons, keyed by slot identity. Shared by the overlay's bulbs
+    /// and the panel's fireworks, and sampled once per tile.
+    @ObservationIgnored private var holidayTints: [String: DockHolidayTint] = [:]
     /// Island edits from the context menu, keyed by the pin the menu was opened on.
     @ObservationIgnored var canSplitIsland: ((String) -> Bool)?
     @ObservationIgnored var splitIsland: ((String) -> Void)?
@@ -216,6 +228,17 @@ final class DockInteraction {
         surfaceRect = .zero
         errorRect = .zero
         scheduleGeometryRefresh()
+    }
+
+    /// The holiday tint for a tile: the DOKK tile fires a rainbow, and every other tile the colour
+    /// sampled from its icon, or gold when it has none. Sampled once per slot identity.
+    func holidayTint(forSlot id: String, icon: NSImage?) -> DockHolidayTint {
+        if let tint = holidayTints[id] { return tint }
+        let tint: DockHolidayTint = id == DockEntryID.launcher.hitID
+            ? .rainbow : DockHolidayTint(icon.flatMap(DockIconTintSampler.color))
+        if holidayTints.count > 256 { holidayTints.removeAll() }
+        holidayTints[id] = tint
+        return tint
     }
 
     /// Avoids invalidating the dock again when geometry resamples the same native pointer event.

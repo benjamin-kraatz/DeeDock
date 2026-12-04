@@ -24,6 +24,14 @@ enum AnalyticsCounter: Hashable {
     case soapBubbleBurst
     /// A click on the dock knocked DOKK Winter's snow off, above an icon or around the click.
     case winterKnockOff
+    /// A click on the Nikolaus hat made it hop (DOKK Holidays).
+    case holidayHatHop
+    /// The Lichterkette's plug was pulled out of its outlet, or put back in.
+    case holidayLightsPlug(pluggedIn: Bool)
+    /// A click on the Lichterkette's controller switched its pattern.
+    case holidayLightsPattern
+    /// A launch fired a rocket over the screen, or a glow with Reduce Motion on.
+    case holidayFirework
     /// A collapsed app group was expanded or collapsed by click, keyboard, or VoiceOver.
     case dockGroupToggled(expanded: Bool)
     /// An app badge became news: it appeared, or its count rose past the acknowledged one.
@@ -60,6 +68,10 @@ enum AnalyticsCounter: Hashable {
         case let .appActivated(trigger): "app_activated_\(trigger.rawValue)"
         case .soapBubbleBurst: "soap_bubble_burst"
         case .winterKnockOff: "winter_knock_off"
+        case .holidayHatHop: "holiday_hat_hop"
+        case let .holidayLightsPlug(pluggedIn): pluggedIn ? "holiday_lights_plugged_in" : "holiday_lights_unplugged"
+        case .holidayLightsPattern: "holiday_lights_pattern"
+        case .holidayFirework: "holiday_firework"
         case let .dockGroupToggled(expanded): expanded ? "dock_group_expanded" : "dock_group_collapsed"
         case .badgeNew: "badge_new"
         case let .badgeAcknowledged(route): "badge_acknowledged_\(route.rawValue)"

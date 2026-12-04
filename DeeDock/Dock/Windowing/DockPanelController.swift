@@ -266,16 +266,36 @@ final class DockPanelController {
         // This runs for every mouse event anywhere on screen, mostly far from the dock, so the
         // painted-region list is built only once the cheap visibility and frame tests pass.
         var inside = visibility.exposesContent && panel.frame.contains(NSEvent.mouseLocation)
+        // DOKK Holidays' clickable parts sit in the headroom and beside the glass. Their regions
+        // are published by the overlay only while it draws them, and stay empty otherwise.
+        let holidayRects = interaction.winter.showsHolidays ? interaction.holidayHitRects : []
+        var onHolidayPart = false
         if inside {
             let rects = [interaction.surfaceRect, interaction.errorRect] + Array(interaction.iconRects.values)
-            inside = rects.contains { sample.paintedRect($0).contains(point) }
+            // Icons win where a part's generous region overlaps them, so a click on a tile only opens it.
+            onHolidayPart = !holidayRects.isEmpty && holidayRects.contains { sample.paintedRect($0).contains(point) }
+                && !interaction.iconRects.values.contains { sample.paintedRect($0).contains(point) }
+            inside = onHolidayPart || rects.contains { sample.paintedRect($0).contains(point) }
         }
+        // A plug or cable being dragged keeps the panel taking the mouse wherever the pointer
+        // goes, so the drag never falls through to the window below mid-gesture.
+        var holidayDragging = interaction.holidayGrab.map { !$0.released } ?? false
+        // The button came up somewhere this panel did not hear it, or this is the mouse-up itself:
+        // end the grab where the pointer is, so the plug drops and the panel lets clicks through.
+        if holidayDragging, eventType == .leftMouseUp || NSEvent.pressedMouseButtons & 1 == 0,
+           var grab = interaction.holidayGrab {
+            grab.point = sample.inverse(point)
+            grab.released = true
+            interaction.holidayGrab = grab
+            holidayDragging = false
+        }
+        if holidayDragging, visibility.exposesContent { inside = true }
         let timelineHeld = interaction.timeline?.isActive(on: store.displayID) == true
         if panel.ignoresMouseEvents == inside { panel.ignoresMouseEvents = !inside }
         // An open stack makes every dock dismissal-only. Clearing the pointer settles
         // magnification and hover without changing the dock's visible hold region.
         // Timeline scrub keeps the resting axis stable, so magnification is suppressed.
-        interaction.setPointer(inside && !popoverHeld && !timelineHeld ? sample.inverse(point) : nil)
+        interaction.setPointer(inside && !popoverHeld && !timelineHeld && !holidayDragging ? sample.inverse(point) : nil)
         // Scrub only on the glass, and only from real pointer events. The glance card is a
         // rest area: mapping its X/Y onto the axis jumped the playhead and cancelled pin dwell.
         // Geometry-only refresh (apply preview, catalog) must not rematerialize the playhead.
@@ -289,8 +309,16 @@ final class DockPanelController {
         }
         if let eventType {
             if [.leftMouseDown, .rightMouseDown, .otherMouseDown].contains(eventType), inside { mouseHeld = true }
-            if eventType == .leftMouseDown, interaction.winter.mode != .off, let pointer = interaction.pointer {
+            if eventType == .leftMouseDown, onHolidayPart {
+                let start = sample.inverse(point)
+                interaction.holidayGrab = DockHolidayGrab(serial: (interaction.holidayGrab?.serial ?? 0) + 1,
+                                                          start: start, point: start, released: false)
+            } else if eventType == .leftMouseDown, interaction.winter.mode != .off, let pointer = interaction.pointer {
                 interaction.winterTap = DockWinterTap(serial: (interaction.winterTap?.serial ?? 0) + 1, point: pointer)
+            }
+            if holidayDragging, eventType == .leftMouseDragged, var grab = interaction.holidayGrab {
+                grab.point = sample.inverse(point)
+                interaction.holidayGrab = grab
             }
             if [.leftMouseUp, .rightMouseUp, .otherMouseUp].contains(eventType) { mouseHeld = false }
         }
@@ -687,6 +715,55 @@ final class DockPanelController {
         return HarborDockSeed(glass: glass,
                               cornerRadius: min(CGFloat(settings.cornerRadius), min(glass.width, glass.height) / 2),
                               tiles: tiles)
+    }
+
+    /// The display frame of this dock, in AppKit screen coordinates, for the holiday fireworks panel.
+    var holidayScreenFrame: CGRect? { lastDisplay?.frame }
+
+    /// Whether DOKK Holidays show on this dock: winter is on here, Holidays are on, and the dock
+    /// sits on the bottom edge, the only one the holiday parts are drawn for.
+    var showsHolidays: Bool {
+        !stopped && interaction.winter.showsHolidays && interaction.layout.edge == .bottom
+    }
+
+    /// Notes an app launch from this dock for DOKK Holidays and returns where its tile is.
+    ///
+    /// The Lichterkette sends a pulse from the tile. The caller fires a rocket from the returned
+    /// point when fireworks are on today.
+    /// - Parameter appID: The launched app's identity, as ``DockItem/id``.
+    /// - Returns: The top centre of the tile's icon in AppKit screen coordinates and the tile's
+    ///   tint, or nil when the app has no visible tile on this dock or Holidays do not show here.
+    func noteHolidayLaunch(appID: String) -> (point: CGPoint, tint: DockHolidayTint)? {
+        // A hidden dock still knows where its tiles rest, so a rocket rises from the screen edge.
+        guard showsHolidays else { return nil }
+        let slotID = DockEntryID.app(appID).hitID
+        guard let source = holidaySource(slotID: slotID) else { return nil }
+        interaction.holidayLaunch = DockHolidayLaunch(serial: (interaction.holidayLaunch?.serial ?? 0) + 1, slotID: slotID)
+        return source
+    }
+
+    /// Every visible tile's launch point and tint, plus the glass, for the midnight countdown's
+    /// volley. AppKit screen coordinates, at the tiles' resting places even while an auto-hidden
+    /// dock is out of sight, so its display still gets the countdown. Nil while Holidays do not show here.
+    func holidayCountdownSources() -> (glass: CGRect, tiles: [(point: CGPoint, tint: DockHolidayTint)])? {
+        guard showsHolidays, !interaction.surfaceRect.isEmpty else { return nil }
+        let tiles = store.entries.compactMap { $0.target.flatMap { holidaySource(slotID: $0.hitID) } }
+        return (holidayScreenRect(interaction.surfaceRect), tiles)
+    }
+
+    private func holidaySource(slotID: String) -> (point: CGPoint, tint: DockHolidayTint)? {
+        guard let button = interaction.iconRects[slotID], !button.isEmpty else { return nil }
+        let icon = store.entries.first { $0.target?.hitID == slotID }?.icon
+        let screen = holidayScreenRect(button)
+        // A bottom dock's button holds the icon square above the indicator row; launch from its top.
+        return (CGPoint(x: screen.midX, y: screen.maxY - 4), interaction.holidayTint(forSlot: slotID, icon: icon))
+    }
+
+    /// Panel content rect (top-left, y down) to AppKit screen coordinates, as `popoverAnchor` does.
+    private func holidayScreenRect(_ rect: CGRect) -> CGRect {
+        CGRect(x: panel.frame.minX + interaction.contentOrigin.x + rect.minX,
+               y: panel.frame.maxY - interaction.contentOrigin.y - rect.maxY,
+               width: rect.width, height: rect.height)
     }
 
     /// Something landed in `target`, such as a picture saved to the Shelf; the tile acknowledges it.

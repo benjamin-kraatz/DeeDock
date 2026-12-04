@@ -192,6 +192,20 @@ struct DockSurfaceView: View {
                     )
                 }
             }
+            // DOKK Holidays sit above the icons so the cable can lift over a magnified one. Like
+            // winter, they follow the glass and its idle fade, and only the main display's dock
+            // shows them unless winter is on for every display.
+            if drawsBackground, interaction.winter.showsHolidays, layout.edge == .bottom, !slots.isEmpty,
+               opacity.background > 0 {
+                DockHolidayOverlay(settings: interaction.winter, layout: layout, sizes: sizes,
+                                   tiles: slots.prefix(sizes.count).map {
+                                       DockHolidayIcon(id: $0.id, tint: interaction.holidayTint(forSlot: $0.id, icon: $0.icon))
+                                   },
+                                   cornerRadius: CGFloat(interaction.idleFade.settings.cornerRadius),
+                                   interaction: interaction, reduceMotion: reduceMotion)
+                    .opacity(opacity.background)
+                    .animation(interaction.idleFade.animation, value: opacity.background)
+            }
             DockCanvasOverlays(
                 slots: slots,
                 hovered: hoveredID,
