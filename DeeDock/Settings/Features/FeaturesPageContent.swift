@@ -123,7 +123,9 @@ struct FeaturesPageContent: View {
             .disabled(locked)
         case .winter:
             DockWinterSettingsCard(mode: winterMode, snowfall: source.binding(\.winter.snowfall),
-                                   everyDisplay: source.binding(\.winter.everyDisplay))
+                                   everyDisplay: source.binding(\.winter.everyDisplay),
+                                   holidays: source.binding(\.winter.holidays),
+                                   lightPattern: source.binding(\.winter.lightPattern))
                 .disabled(locked)
         default:
             EmptyView()

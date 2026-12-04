@@ -54384,6 +54384,114 @@
         }
       }
     },
+    "winterHolidays" : {
+      "comment" : "Toggle in Settings › Features › Winter for DOKK Holidays, the date-bound extras on top of the snow.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Festtage"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Holidays"
+          }
+        }
+      }
+    },
+    "winterHolidaysHelp" : {
+      "comment" : "Subtitle under the Holidays toggle in Winter settings. Lists what shows on which days.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adventskerzen, eine Nikolausmütze am 6. Dezember, eine Lichterkette von Heiligabend bis zum 6. Januar und Glitzer und Feuerwerk zum Jahreswechsel. Klick auf die Mütze oder zieh den Stecker der Lichterkette."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Advent candles, a Nikolaus hat on 6 December, string lights from Christmas Eve to 6 January, and glitter and fireworks at New Year. Click the hat, or pull the lights' plug."
+          }
+        }
+      }
+    },
+    "winterLightPattern" : {
+      "comment" : "Label for the choice of how the holiday string lights on the dock light up.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lichterkette"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lights"
+          }
+        }
+      }
+    },
+    "winterLightPatternCycle" : {
+      "comment" : "Light pattern option: the string lights take turns between steady, twinkling, chasing, and glowing.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wechselnd"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cycle"
+          }
+        }
+      }
+    },
+    "winterLightPatternHelp" : {
+      "comment" : "Subtitle under the string lights pattern choice in Winter settings.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Schalter am Kabel wechselt das auch."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clicking the switch on the cable changes it too."
+          }
+        }
+      }
+    },
+    "winterLightPatternTwinkle" : {
+      "comment" : "Light pattern option: every bulb of the string lights twinkles on its own.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur funkeln"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Twinkle only"
+          }
+        }
+      }
+    },
     "winterModeAlways" : {
       "comment" : "Winter mode choice: show snow all year.",
       "extractionState" : "manual",
@@ -54445,13 +54553,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Schnee setzt sich oben auf das Dock, und vergrößerte oder angeklickte Symbole stoßen ihn herunter. „Saisonal“ zeigt ihn von Dezember bis Februar, oder von Juni bis August, wenn deine Region auf der Südhalbkugel liegt. Mit „Bewegung reduzieren“ und im Stromsparmodus bleibt der Schnee still."
+            "value" : "Schnee setzt sich oben auf das Dock, und vergrößerte oder angeklickte Symbole stoßen ihn herunter. „Saisonal“ zeigt ihn von Dezember bis Februar, oder von Juni bis August, wenn deine Region auf der Südhalbkugel liegt. Mit „Bewegung reduzieren“ und im Stromsparmodus bleiben Schnee und Festtage still."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Snow settles on the top of the dock, and magnified or clicked icons knock it off. Seasonal shows it from December to February, or June to August if your region is in the southern hemisphere. Reduce Motion and Low Power Mode keep the snow still."
+            "value" : "Snow settles on the top of the dock, and magnified or clicked icons knock it off. Seasonal shows it from December to February, or June to August if your region is in the southern hemisphere. Reduce Motion and Low Power Mode keep the snow and the holidays still."
           }
         }
       }
@@ -54463,13 +54571,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Winter Schnee Schneefall Frost Eis kalt Jahreszeit Weihnachten Dezember saisonal Thema"
+            "value" : "Winter Schnee Schneefall Frost Eis kalt Jahreszeit Weihnachten Dezember saisonal Thema Festtage Advent Kerzen Nikolaus Mütze Lichterkette Glitzer Feuerwerk Silvester Neujahr"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "winter snow snowfall frost ice cold season christmas december seasonal theme"
+            "value" : "winter snow snowfall frost ice cold season christmas december seasonal theme holidays advent candles nikolaus hat lights glitter fireworks new year"
           }
         }
       }

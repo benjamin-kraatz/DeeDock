@@ -245,6 +245,10 @@ launches, and reset when sent:
 | `app_activated_<trigger>` | app tile activations, including the context menu's Open (`menu`) and Return in the focused dock (`keyboard`) |
 | `soap_bubble_burst` | bursts played |
 | `winter_knock_off` | clicks on the dock that knocked DOKK Winter's snow off, above an icon or the glass around the click. Magnified icons that push through the snow are not counted |
+| `holiday_hat_hop` | clicks on DOKK Holidays' Nikolaus hat, which make it hop |
+| `holiday_lights_unplugged`, `holiday_lights_plugged_in` | the Lichterkette's plug pulled out of its outlet, or put back in |
+| `holiday_lights_pattern` | clicks on the Lichterkette's controller that switched between Cycle and Twinkle only |
+| `holiday_firework` | launches that fired a New Year rocket, or its glow with Reduce Motion on |
 | `dock_group_expanded`, `dock_group_collapsed` | a collapsed app group opened or closed by click, keyboard, or VoiceOver |
 | `badge_new` | an app badge became new: it appeared, or its count rose past the one last acknowledged. Line icon docks show this as the red ring; the count does not depend on icon style |
 | `badge_acknowledged_dock_click`, `badge_acknowledged_activation`, `badge_acknowledged_frontmost` | a new badge was acknowledged by clicking its dock tile, by bringing its app to the front another way, or by arriving while its app was already frontmost |

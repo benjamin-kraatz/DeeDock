@@ -35,6 +35,9 @@ final class ApplicationCatalog {
     let service: any ApplicationServicing
     @ObservationIgnored var didChange: (() -> Void)?
     @ObservationIgnored var activated: ((NSRunningApplication) -> Void)?
+    /// Called on the main actor when DOKK starts opening an app that was not running, the same
+    /// moment that records its launch animation. DOKK Holidays fire a rocket from it.
+    @ObservationIgnored var launchBegan: ((ApplicationReference) -> Void)?
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
     @ObservationIgnored private var ownedWindowsObserver: NSObjectProtocol?
     @ObservationIgnored private var tasks: [String: Task<Void, Never>] = [:]
@@ -240,8 +243,9 @@ final class ApplicationCatalog {
                 guard ifCurrent() else { return }
                 let now = Date()
                 launchAnimationRequests = launchAnimationRequests.filter { now.timeIntervalSince($0.value) < 30 }
-                launchAnimationRequests[reference.id] = service.runningApplications().contains { $0.id == reference.id }
-                    ? nil : now
+                let coldLaunch = !service.runningApplications().contains { $0.id == reference.id }
+                launchAnimationRequests[reference.id] = coldLaunch ? now : nil
+                if coldLaunch { launchBegan?(reference) }
                 let opened = try await operation(service)
                 guard !Task.isCancelled, generation == currentGeneration else { return }
                 if opened { launcherHistory.record(reference) }

@@ -12,6 +12,7 @@ This guide describes every DOKK feature in detail. For a short overview, see the
 - [Downloads and utility order](#downloads-and-utility-order)
 - [DOKK Islands](#dokk-islands)
 - [DOKK Winter](#dokk-winter)
+  - [DOKK Holidays](#dokk-holidays)
 - [Shelf](#shelf)
 - [Trash](#trash)
 - [External drives](#external-drives)
@@ -161,6 +162,23 @@ Winter puts snow and frost on the dock's glass. A snow cap rests on the top edge
 Open **Settings → Features → Winter** and choose **Off**, **Seasonal**, or **Always**. Seasonal is the default. It shows the snow from December to February, or from June to August in southern-hemisphere regions, and starts and stops on its own. **Snowfall** turns the falling flakes off and keeps the cap and frost. To save battery, only the dock on the main display (the one with the menu bar) shows winter; turn on **On every display** to give every dock snow. The settings apply to every display. To switch it quickly, use **Snow** in any tile's context menu, next to **Auto-Hide**: it is checked while snow is showing on that dock. Turning it on picks Seasonal during winter and Always the rest of the year, and on a dock away from the main display it also turns on **On every display**.
 
 Reduce Motion and Low Power Mode show a still scene with the cap full and the frost grown: no falling flakes, no knock-off, and no melting. Winter fades with the dock's background when idle fading is on and stays off while the DOKK Hub is open.
+
+### DOKK Holidays
+
+Holidays add a few things to the dock on certain days, on top of the snow:
+
+| Days | What shows |
+| --- | --- |
+| First Advent Sunday to 23 December | A fir sprig with four Advent candles at the trailing end of the dock. One more candle burns each Advent Sunday. A fast swipe past a flame blows it out, and it relights a few seconds later. |
+| 6 December | A Nikolaus hat on the dock's leading corner. Flick its pompom with the pointer, or click the hat to make it hop. |
+| 24 December to 6 January | String lights draped along the top of the dock. Each bulb takes the color of the icon below it, and magnified icons lift the cable. The cable ends in a plug beside the dock: pull the cable hard or drag the plug out of its outlet, and the lights go off. Drop the plug back in, and they light up from the plug. Click the switch on the cable to change the pattern. |
+| 30 December to 1 January | Holo glitter glints on the rim, and the pointer leaves a short glitter trail. |
+| 31 December and 1 January | Opening an app that was not running shoots a rocket over the screen from its tile, bursting in the app's color. |
+| 31 December, 23:59:50 | A fuse burns along the dock for ten seconds while a countdown shows above it. At midnight every app fires, and the new year is written in sparks. |
+
+Holidays follow Winter: they show whenever Winter is not **Off**, on the docks that show winter, even outside the snow season. Only a bottom dock shows them. In **Settings → Features → Winter**, **Holidays** turns them all off, and **Lights** picks **Cycle** (steady, twinkling, chasing, and glowing in turn) or **Twinkle only**.
+
+With Reduce Motion or Low Power Mode, the hat, candles, and lights hold still, the glitter shows as still glints, and the fuse does not burn. With Reduce Motion, a launch shows a soft glow at its tile instead of a rocket, and the countdown shows its digits without fireworks. Only the hat and the cable's switch, plug, and outlet take clicks. Everything else on the dock works as usual.
 
 ## Shelf
 
