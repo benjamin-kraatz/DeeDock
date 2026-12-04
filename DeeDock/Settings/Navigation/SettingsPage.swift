@@ -46,6 +46,7 @@ enum SettingsPage: String, CaseIterable, Identifiable, Hashable {
     case localHistory
     case discovery
     case soapBubbles
+    case winter
 
     var id: Self { self }
 
@@ -63,7 +64,7 @@ enum SettingsPage: String, CaseIterable, Identifiable, Hashable {
         case .about, .softwareUpdate, .menuBar, .startup, .tileMenus, .privacy: .general
         case .islands, .shelfAndTrash, .drives, .hub, .capsules, .badges, .notificationFeed, .windowPeek, .harbor, .robi,
              .actionTiles, .multipleDisplays, .permissions,
-             .appSuggestions, .localHistory, .soapBubbles, .discovery: .features
+             .appSuggestions, .localHistory, .soapBubbles, .winter, .discovery: .features
         }
     }
 
@@ -107,6 +108,7 @@ enum SettingsPage: String, CaseIterable, Identifiable, Hashable {
         case .localHistory: .timelineTitle
         case .discovery: .discoveryTitle
         case .soapBubbles: .soapBubblesTitle
+        case .winter: .winterTitle
         case .permissions: .windowPeekPermissionsTitle
         }
     }
@@ -140,6 +142,7 @@ enum SettingsPage: String, CaseIterable, Identifiable, Hashable {
         case .localHistory: .settingsFeatureTimelineSubtitle
         case .discovery: .discoverySettingsHelp
         case .soapBubbles: .settingsFeatureSoapBubblesSubtitle
+        case .winter: .winterSubtitle
         case .permissions: .settingsFeaturePermissionsSubtitle
         default: nil
         }
@@ -176,6 +179,7 @@ enum SettingsPage: String, CaseIterable, Identifiable, Hashable {
         case .localHistory: .symbol("clock.arrow.circlepath")
         case .discovery: .symbol("lightbulb.fill")
         case .soapBubbles: .symbol("circle.dotted")
+        case .winter: .symbol("snowflake")
         case .permissions: .symbol("lock.fill")
         }
     }
@@ -209,6 +213,7 @@ enum SettingsPage: String, CaseIterable, Identifiable, Hashable {
         case .localHistory: Color(red: 0.22, green: 0.48, blue: 0.72)
         case .discovery: .teal
         case .soapBubbles: Color(red: 0.38, green: 0.72, blue: 0.88)
+        case .winter: Color(red: 0.34, green: 0.56, blue: 0.86)
         case .permissions: Color(red: 0.90, green: 0.68, blue: 0.10)
         }
     }
@@ -242,6 +247,8 @@ enum SettingsPage: String, CaseIterable, Identifiable, Hashable {
         case .localHistory: [Color(red: 0.46, green: 0.72, blue: 0.92), Color(red: 0.12, green: 0.36, blue: 0.62)]
         case .discovery: [.mint, .teal]
         case .soapBubbles: [Color(red: 0.72, green: 0.94, blue: 1.0), Color(red: 0.78, green: 0.52, blue: 0.96)]
+        // The mockup's winter night, pale snow sky down to deep blue.
+        case .winter: [Color(red: 0.78, green: 0.88, blue: 1.0), Color(red: 0.16, green: 0.30, blue: 0.62)]
         case .permissions: [Color(red: 1.0, green: 0.82, blue: 0.28), Color(red: 0.90, green: 0.58, blue: 0.05)]
         }
     }
@@ -258,6 +265,7 @@ enum SettingsPage: String, CaseIterable, Identifiable, Hashable {
         case .harbor: .harborSettingsKeywords
         case .robi: .robiSettingsKeywords
         case .soapBubbles: .soapBubblesSettingsKeywords
+        case .winter: .winterSettingsKeywords
         case .tileMenus: .settingsTileMenusKeywords
         case .appearance, .appNames, .background: .settingsAppearanceKeywords
         case .position: .settingsPositionKeywords

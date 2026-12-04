@@ -71,6 +71,15 @@ struct DockSurfaceView: View {
                 .frame(width: surface.width, height: surface.height)
                 .position(x: surface.midX, y: surface.midY)
             }
+            // DOKK Winter rests on the glass, so it follows the glass: gone while the launcher's
+            // material stands in, and dimmed with the background's idle fade.
+            if drawsBackground, interaction.winter.mode != .off, !slots.isEmpty, opacity.background > 0 {
+                DockWinterOverlay(settings: interaction.winter, layout: layout, sizes: sizes,
+                                  cornerRadius: CGFloat(interaction.idleFade.settings.cornerRadius),
+                                  interaction: interaction, reduceMotion: reduceMotion)
+                    .opacity(opacity.background)
+                    .animation(interaction.idleFade.animation, value: opacity.background)
+            }
             if slots.isEmpty {
                 Text(.dockEmptyState)
                     .font(.caption).foregroundStyle(.secondary)

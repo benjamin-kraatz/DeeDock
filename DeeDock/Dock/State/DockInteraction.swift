@@ -58,6 +58,10 @@ final class DockInteraction {
     var contextMenuTarget: DockEntryID?
     /// Island spans, colours, and style while DOKK Islands are on; nil draws one glass surface.
     var islands: DockIslandPresentation?
+    /// Snow cap, frost, and snowfall preferences. The overlay decides each day whether they show.
+    var winter = DockWinterSettings()
+    /// The latest left click on this dock while winter is on, which knocks snow off the clicked icon.
+    var winterTap: DockWinterTap?
     /// Island edits from the context menu, keyed by the pin the menu was opened on.
     @ObservationIgnored var canSplitIsland: ((String) -> Bool)?
     @ObservationIgnored var splitIsland: ((String) -> Void)?

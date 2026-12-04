@@ -112,7 +112,7 @@ enum SettingsSection: Hashable, Identifiable {
             SettingsPage.dockGroups
         case .extras:
             [[.islands, .shelfAndTrash, .drives, .hub, .capsules, .badges, .notificationFeed],
-             [.actionTiles, .soapBubbles],
+             [.actionTiles, .soapBubbles, .winter],
              [.multipleDisplays]]
         case .windowsFocus:
             [[.windowPeek, .harbor, .robi], [.permissions]]

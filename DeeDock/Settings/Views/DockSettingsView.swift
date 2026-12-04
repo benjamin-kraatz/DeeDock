@@ -211,6 +211,7 @@ struct DockSettingsView: View {
         case .harbor: isOn = value.harborShortcutEnabled || value.showHarborTile
         case .windowPeek: isOn = value.windowPeekEnabled
         case .soapBubbles: isOn = value.soapBubbleEffects
+        case .winter: isOn = value.winter.mode != .off
         case .multipleDisplays: isOn = value.secondaryDisplayAppsOnly
         default: return nil
         }

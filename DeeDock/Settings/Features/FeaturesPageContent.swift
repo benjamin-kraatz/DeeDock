@@ -111,6 +111,9 @@ struct FeaturesPageContent: View {
                                   isOn: source.binding(\.soapBubbleEffects))
             }
             .disabled(locked)
+        case .winter:
+            DockWinterSettingsCard(mode: source.binding(\.winter.mode), snowfall: source.binding(\.winter.snowfall))
+                .disabled(locked)
         default:
             EmptyView()
         }

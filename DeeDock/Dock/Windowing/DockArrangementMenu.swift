@@ -1,15 +1,15 @@
 import AppKit
 
-/// The **Auto-Hide** and **Position** group that each dock tile's context menu shows above
+/// The **Auto-Hide**, **Position**, and **Snow** group that each dock tile's context menu shows above
 /// **Settings…**, or, with ``grouped`` on, inside a **Dock** submenu that ends in **Settings…**.
 ///
 /// One instance belongs to each panel's ``DockInteraction`` and is the target of the items it
 /// builds. `NSMenuItem.target` is weak, so the owner has to outlive any menu that holds these
 /// items; the interaction does.
 ///
-/// The panel controller keeps ``autoHide``, ``alignment``, ``edge``, and ``grouped`` in step with
-/// the display's effective settings. The setters write where the display's value comes from, so a
-/// change here matches the same change in Settings.
+/// The panel controller keeps ``autoHide``, ``alignment``, ``edge``, ``grouped``, and ``winterMode``
+/// in step with the display's effective settings. The setters write where the display's value comes
+/// from, so a change here matches the same change in Settings.
 @MainActor
 final class DockArrangementMenu: NSObject {
     /// This display's effective auto-hide preference.
@@ -25,6 +25,11 @@ final class DockArrangementMenu: NSObject {
     var setAutoHide: ((Bool) -> Void)?
     /// Saves the chosen alignment. Called on the main queue after the menu closes, and only for a new value.
     var setAlignment: ((DockSettings.Alignment) -> Void)?
+    /// DOKK Winter's app-wide mode, which decides whether **Snow** is checked.
+    var winterMode = DockWinterSettings().mode
+    /// Saves a new DOKK Winter mode for every dock. Called on the main queue after the menu closes.
+    /// Nil leaves **Snow** out of the group.
+    var setWinterMode: ((DockWinterMode) -> Void)?
 
     /// Whether the panel wired both setters. Previews leave them nil and get no group.
     private var isWired: Bool { setAutoHide != nil && setAlignment != nil }
@@ -69,7 +74,7 @@ final class DockArrangementMenu: NSObject {
         return parent
     }
 
-    /// The Auto-Hide row and the Position submenu, with no separator around them.
+    /// The Auto-Hide row, the Position submenu, and the Snow row, with no separator around them.
     private func appendGroup(to menu: NSMenu) {
         let hide = NSMenuItem(title: String(localized: .dockMenuAutoHide), action: #selector(toggleAutoHide), keyEquivalent: "")
         hide.target = self
@@ -93,6 +98,14 @@ final class DockArrangementMenu: NSObject {
         }
         position.submenu = submenu
         menu.addItem(position)
+
+        guard setWinterMode != nil else { return }
+        let snow = NSMenuItem(title: String(localized: .dockMenuSnow), action: #selector(toggleSnow), keyEquivalent: "")
+        snow.target = self
+        // Checked when snow is on screen now, so Seasonal outside winter reads as off.
+        snow.state = DockWinterSeason.isActive(winterMode, on: .now) ? .on : .off
+        snow.image = NSImage(systemSymbolName: "snowflake", accessibilityDescription: nil)
+        menu.addItem(snow)
     }
 
     // Both writes reconfigure the panel, so they wait until the menu has finished closing,
@@ -100,6 +113,16 @@ final class DockArrangementMenu: NSObject {
     @objc private func toggleAutoHide() {
         let enabled = !autoHide, set = setAutoHide
         DispatchQueue.main.async { Analytics.performing(.menu) { set?(enabled) } }
+    }
+
+    /// Hides the snow, or shows it. Showing picks Seasonal during winter, so the snow still leaves
+    /// on its own in spring, and Always outside it, where Seasonal would show nothing.
+    @objc private func toggleSnow() {
+        let now = Date.now
+        let mode: DockWinterMode = DockWinterSeason.isActive(winterMode, on: now) ? .off
+            : DockWinterSeason.isActive(.seasonal, on: now) ? .seasonal : .always
+        let set = setWinterMode
+        DispatchQueue.main.async { Analytics.performing(.menu) { set?(mode) } }
     }
 
     @objc private func chooseAlignment(_ sender: NSMenuItem) {
