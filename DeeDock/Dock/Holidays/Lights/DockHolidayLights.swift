@@ -321,14 +321,16 @@ nonisolated struct DockHolidayLights {
     private func hitIndex(_ point: CGPoint) -> Int? {
         guard pig.count == Style.pigLinks else { return nil }
         let last = Style.pigLinks - 1
-        // The same margin as ``hitRects``, so a press the panel routes here is never swallowed.
+        // Square distance with the same margin as ``hitRects``, so the panel and the press test agree
+        // on the same boxes and a press the panel routes here is never swallowed.
         let margin = Style.hitMargin
-        if Self.distance(point, powered ? outlet : pig[last].point) < Style.plugHit + margin { return last }
-        if Self.distance(point, controllerCenter) < Style.controllerHit + margin { return Style.controllerIndex }
+        func box(_ a: CGPoint, _ b: CGPoint) -> CGFloat { max(abs(a.x - b.x), abs(a.y - b.y)) }
+        if box(point, powered ? outlet : pig[last].point) < Style.plugHit + margin { return last }
+        if box(point, controllerCenter) < Style.controllerHit + margin { return Style.controllerIndex }
         var best: Int?
         var bestDistance = Style.cableHit + margin
         for k in 1..<last {
-            let d = Self.distance(point, pig[k].point)
+            let d = box(point, pig[k].point)
             if d < bestDistance { bestDistance = d; best = k }
         }
         return best

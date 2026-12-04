@@ -34,14 +34,14 @@ struct DockHolidayOverlay: View {
             if layout.edge == .bottom, DockHolidayCalendar.effects(on: day.date).drawsOnDock {
                 scene
                     // The last holiday day ended under a running dock: nothing may keep taking clicks.
-                    .onDisappear { interaction.holidayHitRects = [] }
+                    .onDisappear { clearHitRects() }
             }
         }
         .frame(width: layout.canvasSize.width, height: layout.canvasSize.height)
         .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange).receive(on: RunLoop.main)) { _ in
             lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
         }
-        .onDisappear { interaction.holidayHitRects = [] }
+        .onDisappear { clearHitRects() }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
@@ -67,6 +67,14 @@ struct DockHolidayOverlay: View {
                 renderer.draw(in: &context)
             }
         }
+    }
+
+    /// Drops the parts' click regions and has the panel route the pointer again at once, so a
+    /// pointer resting where the outlet was does not keep its next click from reaching the window below.
+    private func clearHitRects() {
+        guard !interaction.holidayHitRects.isEmpty else { return }
+        interaction.holidayHitRects = []
+        interaction.geometryDidChange?()
     }
 
     /// Whether the winter cap is on the glass today, so parts rest on the snow.
