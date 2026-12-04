@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DOKK Melt</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; font-family: var(--font-sans, system-ui, -apple-system, sans-serif); }
+  .wrap { display: flex; flex-direction: column; gap: 12px; }
+  .stage { position: relative; border-radius: var(--radius, 12px); overflow: hidden; }
+  canvas { display: block; width: 100%; height: auto; cursor: default; }
+  .hud { position: absolute; left: 12px; top: 10px; font: 600 11px/1.4 var(--font-mono, ui-monospace, monospace);
+         color: rgba(235,242,255,.85); background: rgba(10,16,30,.45); padding: 6px 9px; border-radius: 8px; backdrop-filter: blur(6px); }
+  .hud b { color: #fff; }
+  .hud .s-nominal { color: #9fd3ff; } .hud .s-fair { color: #ffe08a; } .hud .s-serious { color: #ffab6b; } .hud .s-critical { color: #ff7b7b; }
+  .speed { position: absolute; right: 12px; top: 10px; font: 500 10px/1 var(--font-sans, system-ui); color: rgba(235,242,255,.6); }
+  .panel { border: 1px solid var(--border, #8884); border-radius: var(--radius, 12px); padding: 14px 16px; display: grid; gap: 12px; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+  .label { font-size: 12px; font-weight: 600; color: var(--muted-foreground, #888); min-width: 96px; }
+  .heat { flex: 1; min-width: 220px; display: grid; gap: 4px; }
+  input[type=range] { width: 100%; margin: 0; accent-color: #ff9a5a; }
+  .badge { font: 700 10px var(--font-mono, monospace); letter-spacing: .04em; padding: 3px 7px; border-radius: 6px; background: var(--warning-surface, #ff9a5a33); color: var(--warning, #c96a12); }
+  .ticks { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted-foreground, #888); position: relative; height: 14px; }
+  .ticks .t70 { position: absolute; left: 70%; transform: translateX(-1px); border-left: 2px solid #ff9a5a; padding-left: 4px; }
+  .ticks span:last-child { position: absolute; right: 0; }
+  .val { font: 600 12px var(--font-mono, monospace); min-width: 36px; text-align: right; }
+  .seg { display: inline-flex; border: 1px solid var(--border, #8884); border-radius: 8px; overflow: hidden; }
+  .seg button, .btn { font: 500 12px var(--font-sans, system-ui); padding: 6px 10px; border: 0; background: transparent; color: var(--foreground, inherit); cursor: pointer; }
+  .seg button + button { border-left: 1px solid var(--border, #8884); }
+  .seg button.on { background: var(--primary, #0a84ff); color: var(--primary-foreground, #fff); }
+  .btn { border: 1px solid var(--border, #8884); border-radius: 8px; }
+  .btn:hover, .seg button:not(.on):hover { background: var(--accent, #8882); }
+  .btn.run { background: #ff9a5a; color: #1b0d03; border-color: transparent; font-weight: 600; }
+  label.chk { font-size: 12px; display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+  .hint { font-size: 11px; color: var(--muted-foreground, #888); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="stage">
+    <canvas id="c" width="720" height="250"></canvas>
+    <div class="hud" id="hud"></div>
+    <div class="speed" id="speedTag">10× faster</div>
+  </div>
+  <div class="panel">
+    <div class="row"><b style="font-size:13px">Settings → Features → Winter</b><span class="badge">DEBUG builds only</span></div>
+    <div class="row">
+      <span class="label">Simulate heat</span>
+      <label class="chk"><input type="checkbox" id="simulate" checked> Override this Mac's thermal state and CPU load</label>
+    </div>
+    <div class="row">
+      <span class="label">Thermal state</span>
+      <div class="seg" id="thermal"><button data-v="nominal" class="on">Nominal</button><button data-v="fair">Fair</button><button data-v="serious">Serious</button><button data-v="critical">Critical</button></div>
+    </div>
+    <div class="row">
+      <span class="label">CPU load</span>
+      <div class="heat">
+        <input id="cpu" type="range" min="0" max="100" value="15">
+        <div class="ticks"><span>0%</span><span class="t70">70%: melting starts</span><span>100%</span></div>
+      </div>
+      <span class="val" id="cpuVal">15%</span>
+    </div>
+    <div class="row">
+      <span class="label">Time</span>
+      <div class="seg" id="speed"><button data-v="1">1× real pace</button><button data-v="10" class="on">10× faster</button></div>
+    </div>
+    <div class="row">
+      <span class="label"></span>
+      <button class="btn run" id="build">▶ Run a long build</button>
+      <button class="btn" id="fresh">Fresh snow</button>
+      <span class="hint" id="buildHint"></span>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="row"><b style="font-size:13px">Design choices</b><span class="hint">not settings, just for picking</span></div>
+    <div class="row">
+      <span class="label">Signal</span>
+      <div class="seg" id="signal"><button data-v="both" class="on">Thermal state + CPU load</button><button data-v="thermal">Thermal state only</button></div>
+      <span class="hint" id="signalHint"></span>
+    </div>
+    <div class="row">
+      <span class="label">When it cools</span>
+      <div class="seg" id="cool"><button data-v="freeze" class="on">Refreeze into icicles</button><button data-v="stop">Drops just dry up</button></div>
+    </div>
+    <div class="row">
+      <span class="label">Extras</span>
+      <label class="chk"><input type="checkbox" id="steam" checked> Steam when very hot</label>
+      <label class="chk"><input type="checkbox" id="slush" checked> Slush slides off the ends</label>
+      <label class="chk"><input type="checkbox" id="snowfall" checked> Snowfall</label>
+      <label class="chk"><input type="checkbox" id="gapsOnly" checked> Water runs only between icons</label>
+    </div>
+  </div>
+</div>
+<script>
+(() => {
+  const cv = document.getElementById('c'), g = cv.getContext('2d');
+  const W = 720, H = 250, DPR = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = W * DPR; cv.height = H * DPR; g.scale(DPR, DPR);
+
+  // Dock geometry in design space.
+  const N_ICONS = 9, S = 52, GAP = 10, PAD = 14, R = 20, GH = 74;
+  const GW = N_ICONS * S + (N_ICONS - 1) * GAP + PAD * 2;
+  const X0 = (W - GW) / 2, X1 = X0 + GW, Y0 = H - 20 - GH, Y1 = Y0 + GH;
+  const ICONS = [['#3d8bff','#1c5fd6'],['#ff6b5e','#d9362b'],['#ffd34d','#f0a020'],['#5ee08a','#22a556'],
+                 ['#b48cff','#7a4fe0'],['#2bd4e0','#1795b5'],['#ff8fc7','#e0458f'],['#c9d1db','#8a95a3'],['#ff9f43','#e0661b']];
+
+  const corner = dx => R - Math.sqrt(Math.max(0, R * R - (R - dx) * (R - dx)));
+  const edgeIn = x => Math.max(0, Math.min(x - X0, X1 - x));
+  const glassTop = x => { const d = edgeIn(x); return d < R ? Y0 + corner(d) : Y0; };
+  const glassBottom = x => { const d = edgeIn(x); return d < R ? Y1 - corner(d) : Y1; };
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+  // Snow cap as a height map along the top edge.
+  const STEP = 3, NC = Math.floor(GW / STEP) + 1;
+  const h0 = [], cap = [], grain = [];
+  for (let i = 0; i < NC; i++) {
+    const x = X0 + i * STEP;
+    const taper = Math.pow(smooth(2, R * 1.1, edgeIn(x)), 0.7);
+    h0[i] = (9 + 2.6 * Math.sin(i * 0.21 + 1) + 1.8 * Math.sin(i * 0.071 + 3) + 1.2 * Math.sin(i * 0.53)) * taper;
+    grain[i] = 0.6 + Math.random() * 0.8;
+  }
+  const capAt = x => cap[Math.max(0, Math.min(NC - 1, Math.round((x - X0) / STEP)))];
+  const capIdx = x => Math.max(0, Math.min(NC - 1, Math.round((x - X0) / STEP)));
+
+  // Water sources: the gaps between icons and the two end paddings.
+  const gapXs = [X0 + PAD / 2, X1 - PAD / 2];
+  for (let i = 0; i < N_ICONS - 1; i++) gapXs.push(X0 + PAD + S + GAP / 2 + i * (S + GAP));
+
+  // Frost branches from each corner, each segment tagged with its reach (0 to 1).
+  const frost = [];
+  function branch(x, y, a, len, d, depth) {
+    if (depth > 3 || len < 3) return;
+    const nx = x + Math.cos(a) * len, ny = y + Math.sin(a) * len, nd = d + len / 90;
+    frost.push({ x, y, nx, ny, d: nd });
+    branch(nx, ny, a + rnd(-0.25, 0.25), len * 0.78, nd, depth + 1);
+    if (Math.random() < 0.8) branch(nx, ny, a + rnd(0.6, 1.0) * (Math.random() < .5 ? -1 : 1), len * 0.5, nd, depth + 1);
+  }
+  [[X0 + 4, Y0 + 4, 0.75], [X1 - 4, Y0 + 4, Math.PI - 0.75], [X0 + 4, Y1 - 4, -0.75], [X1 - 4, Y1 - 4, Math.PI + 0.75]]
+    .forEach(([x, y, a]) => { for (let k = 0; k < 6; k++) branch(x, y, a + rnd(-0.7, 0.7), rnd(12, 20), 0, 0); });
+
+  const state = {
+    thermal: 'nominal', cpu: 15, simulate: true, speed: 10,
+    heat: 15, warmth: 15, melt: 0, wet: 0, frost: 0.85, coolFor: 99,
+    signal: 'both', cool: 'freeze', steam: true, slush: true, snowfall: true, gapsOnly: true,
+    beads: [], flakes: [], sparks: [], wisps: [], build: null,
+  };
+  function freshSnow() {
+    for (let i = 0; i < NC; i++) cap[i] = h0[i];
+    state.frost = 0.85; state.beads = [];
+  }
+  freshSnow();
+  for (let k = 0; k < 24; k++) state.flakes.push({ x: rnd(X0 - 30, X1 + 30), y: rnd(-6, Y0 - 20), vy: rnd(14, 26), r: rnd(1, 2.3), ph: Math.random() * 6 });
+
+  // Heat on a 0–100 scale. Thermal state gives a floor; CPU load fills in between its steps,
+  // so the hotter the Mac runs, the higher the heat. "Thermal state only" leaves just the steps.
+  const FLOOR = { nominal: 0, fair: 55, serious: 78, critical: 92 };
+  function heatNow() {
+    const floor = FLOOR[state.thermal];
+    if (state.signal === 'thermal') return floor;
+    const hot = floor >= 78 ? floor + state.cpu * 0.08 : floor;
+    return Math.min(100, Math.max(hot, state.cpu));
+  }
+  // Like snow in the sun: nothing below 70, then melt grows faster than the heat does.
+  const meltOf = t => t < 70 ? 0 : 0.3 + 2.7 * Math.pow((t - 70) / 30, 1.2);
+  const wetOf = t => smooth(50, 72, t);
+
+  function spawnBead() {
+    const xs = state.gapsOnly ? gapXs : null;
+    for (let tries = 0; tries < 6; tries++) {
+      const x = xs ? xs[Math.floor(Math.random() * xs.length)] + rnd(-1.5, 1.5) : rnd(X0 + 10, X1 - 10);
+      const i = capIdx(x);
+      if (cap[i] < 1.2) continue;
+      for (let k = -2; k <= 2; k++) { const j = i + k; if (j >= 0 && j < NC) cap[j] = Math.max(0, cap[j] - 0.35); }
+      // Hotter: bigger beads, quicker drips, and at the top end whole runs of water per gap.
+      const m = state.melt, run = m > 1.6 ? 1 + Math.floor(rnd(0, m)) : 1;
+      for (let n = 0; n < run; n++) {
+        state.beads.push({ x: x + rnd(-0.8, 0.8), y: glassTop(x) + 1.5, r: rnd(1.3, 2.1) + 0.3 * m, vy: 0, mode: 'slide',
+                           stick: rnd(0, 0.6) + n * 0.35, trail: [], len: 0, drop: rnd(3.0, 3.6) - 0.25 * m, seed: Math.random() * 10 });
+      }
+      return;
+    }
+  }
+
+  function step(dt) {
+    // Scripted "long build": ramp up, hold, cool down.
+    // Scripted long build: CPU jumps at once, the thermal state lags behind it on the way up
+    // and on the way down, the way a real Mac heats and cools.
+    if (state.build) {
+      const b = state.build; b.t += dt;
+      const t = b.t;
+      const cpu = t < 3 ? b.from + (96 - b.from) * t / 3 : t < 18 ? 94 + 3 * Math.sin(t * 2) : 12;
+      const th = t < 3 ? 'nominal' : t < 6 ? 'fair' : t < 11 ? 'serious' : t < 20 ? 'critical' : t < 25 ? 'serious' : t < 30 ? 'fair' : 'nominal';
+      setCPU(cpu); setThermal(th);
+      hint.textContent = t < 6 ? 'compiling… fans spin up' : t < 18 ? 'still compiling, the Mac is hot' : t < 30 ? 'build done, cooling down' : '';
+      if (t >= 32) { state.build = null; hint.textContent = ''; }
+    }
+    if (!state.simulate) { state.thermal = 'nominal'; state.cpu = 8; }
+    // Rates for snow, frost, and water scale with the demo speed; motion stays real time.
+    const ts = state.speed === 10 ? 1 : 0.1;
+    state.heat = heatNow();
+    // Thermal inertia: a short spike barely warms the snow, a long hot build does.
+    state.warmth += (state.heat - state.warmth) * Math.min(1, dt * ts / (state.heat > state.warmth ? 3 : 5));
+    const mt = meltOf(state.warmth);
+    state.melt += (mt - state.melt) * Math.min(1, dt / 1.5);
+    if (state.melt < 0.02 && mt === 0) state.melt = 0;
+    const wt = wetOf(state.warmth);
+    state.wet += (wt - state.wet) * Math.min(1, dt * ts / (wt > state.wet ? 2.5 : 12));
+    state.coolFor = state.melt > 0 ? 0 : state.coolFor + dt;
+    const melting = state.melt > 0.05, m = state.melt;
+
+    // Cap and frost.
+    for (let i = 0; i < NC; i++) {
+      if (melting) cap[i] = Math.max(0, cap[i] - dt * ts * m * grain[i] * h0[i] / 40);
+      else if (state.coolFor > 2) cap[i] = Math.min(h0[i], cap[i] + dt * ts * h0[i] / 70);
+    }
+    if (melting) state.frost = Math.max(0, state.frost - dt * ts * m * 0.07);
+    else if (state.coolFor > 2) state.frost = Math.min(0.85, state.frost + dt * ts * 0.02);
+
+    // New water while melting.
+    if (melting && state.beads.length < 60 && Math.random() < dt * ts * m * 2.2) spawnBead();
+
+    // Very hot: wet slush breaks off the cap's ends and drops past the glass.
+    if (state.slush && m > 1.5 && Math.random() < dt * ts * 0.35 * (m - 1.5)) {
+      const left = Math.random() < 0.5, x = left ? X0 + rnd(3, 10) : X1 - rnd(3, 10), i = capIdx(x);
+      if (cap[i] > 2.5) {
+        for (let k = -3; k <= 3; k++) { const j = i + k; if (j >= 0 && j < NC) cap[j] *= 0.35; }
+        state.beads.push({ x: left ? X0 - 2 : X1 + 2, y: glassTop(x) - 2, r: rnd(2.6, 3.6), vy: 0, vx: left ? -12 : 12,
+                           mode: 'fall', slush: true, trail: [], len: 0, seed: 0 });
+      }
+    }
+
+    // Beads.
+    const frozenMode = !melting && state.cool === 'freeze' && state.coolFor > 1.2;
+    for (const b of state.beads) {
+      if (melting && (b.mode === 'frozen' || b.mode === 'icicle')) {
+        b.mode = b.mode === 'icicle' ? 'hang' : 'slide'; b.thaw = 1;
+      }
+      if (frozenMode && (b.mode === 'slide' || b.mode === 'hang')) b.mode = b.mode === 'hang' ? 'icicle' : 'frozen';
+      if (!melting && state.cool === 'stop' && b.mode !== 'fall') { b.r -= dt * 0.25; if (b.r < 0.4) b.dead = true; }
+      if (b.thaw) b.thaw = Math.max(0, b.thaw - dt);
+
+      if (b.mode === 'slide') {
+        if (!melting) continue;
+        if (b.stick > 0) { b.stick -= dt; continue; }
+        const v = (14 + b.r * 6) * (0.5 + m * 0.35);
+        b.y += v * dt; b.x += Math.sin(b.y * 0.15 + b.seed) * 0.05;
+        if (Math.random() < dt * 0.7) b.stick = rnd(0.2, 0.9);
+        const last = b.trail[b.trail.length - 1];
+        if (!last || b.y - last.y > 2) b.trail.push({ x: b.x, y: b.y, t: 0 });
+        const yb = glassBottom(b.x) - b.r * 0.4;
+        if (b.y >= yb) {
+          const host = state.beads.find(o => o !== b && o.mode === 'hang' && Math.abs(o.x - b.x) < 5);
+          if (host) { host.r = Math.sqrt(host.r * host.r + b.r * b.r); b.dead = true; }
+          else { b.mode = 'hang'; b.y = glassBottom(b.x); }
+        }
+      } else if (b.mode === 'hang') {
+        b.y = glassBottom(b.x);
+        if (melting) b.r += dt * 0.22 * m;
+        if (b.r > b.drop) { b.mode = 'fall'; b.vy = 0; b.y += b.r; }
+      } else if (b.mode === 'icicle') {
+        b.len = Math.min(5 + b.r * 3.6, b.len + dt * 6);
+      } else if (b.mode === 'fall') {
+        b.vy += 1100 * dt; b.y += b.vy * dt; if (b.vx) b.x += b.vx * dt;
+        if (b.y >= H - 1.5) {
+          b.dead = true;
+          for (let k = 0; k < 5; k++) state.sparks.push({ x: b.x, y: H - 2, vx: rnd(-70, 70), vy: rnd(-130, -50), life: 0, max: rnd(0.25, 0.45) });
+        }
+      }
+      if (b.mode !== 'icicle' && b.len > 0) b.len = Math.max(0, b.len - dt * 8);
+      for (const p of b.trail) p.t += (b.mode === 'frozen' || b.mode === 'icicle') ? 0 : dt;
+      b.trail = b.trail.filter(p => p.t < 5);
+    }
+    state.beads = state.beads.filter(b => !b.dead);
+
+    for (const s of state.sparks) { s.life += dt; s.vy += 900 * dt; s.x += s.vx * dt; s.y += s.vy * dt; }
+    state.sparks = state.sparks.filter(s => s.life < s.max);
+
+    // Snowfall: flakes rebuild the cap when cool and melt before landing when hot.
+    if (state.snowfall && state.flakes.length < 36 && Math.random() < dt * 9) {
+      state.flakes.push({ x: rnd(X0 - 30, X1 + 30), y: -6, vy: rnd(14, 26), r: rnd(1, 2.3), ph: Math.random() * 6 });
+    }
+    for (const f of state.flakes) {
+      f.y += f.vy * dt; f.x += Math.sin(f.y * 0.04 + f.ph) * 0.25;
+      if (state.melt > 0.3 && f.y > Y0 - 70) f.r -= dt * 1.2;
+      if (f.x > X0 && f.x < X1 && f.y >= glassTop(f.x) - capAt(f.x)) {
+        f.dead = true;
+        if (!melting) { const i = capIdx(f.x); for (let k = -1; k <= 1; k++) { const j = i + k; if (j >= 0 && j < NC) cap[j] = Math.min(h0[j], cap[j] + 0.25); } }
+      }
+      if (f.y > H || f.r <= 0.2) f.dead = true;
+    }
+    state.flakes = state.flakes.filter(f => !f.dead);
+
+    // Steam wisps at Critical.
+    if (state.steam && state.melt > 1.9 && Math.random() < dt * 2 * state.melt) {
+      const x = rnd(X0 + 20, X1 - 20);
+      if (capAt(x) > 1.5 || Math.random() < 0.3) state.wisps.push({ x, y: glassTop(x) - capAt(x), life: 0, max: rnd(1.8, 2.8), r: rnd(3, 5), ph: Math.random() * 6 });
+    }
+    for (const w of state.wisps) { w.life += dt; w.y -= 15 * dt; w.x += Math.sin(w.life * 2 + w.ph) * 0.2; w.r += dt * 4; }
+    state.wisps = state.wisps.filter(w => w.life < w.max);
+  }
+
+  function rrect(x, y, w, h, r) {
+    g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+  }
+
+  function drawWallpaper() {
+    const bg = g.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#0d1a33'); bg.addColorStop(0.6, '#1c3460'); bg.addColorStop(1, '#2a3f6d');
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    const glow = (x, y, r, c) => { const rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, c); rg.addColorStop(1, 'transparent'); g.fillStyle = rg; g.fillRect(0, 0, W, H); };
+    glow(180, 60, 260, 'rgba(120,90,220,.25)'); glow(780, 90, 300, 'rgba(40,160,200,.18)');
+    // The screen's bottom edge.
+    g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, H - 1.5, W, 1.5);
+  }
+
+  function drawGlass() {
+    g.save(); g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 18; g.shadowOffsetY = 4;
+    rrect(X0, Y0, GW, GH, R); g.fillStyle = 'rgba(160,185,225,.22)'; g.fill(); g.restore();
+    rrect(X0 + .5, Y0 + .5, GW - 1, GH - 1, R - .5); g.strokeStyle = 'rgba(255,255,255,.26)'; g.lineWidth = 1; g.stroke();
+  }
+
+  function drawFrost() {
+    const f = state.frost; if (f < 0.01) return;
+    g.save(); rrect(X0, Y0, GW, GH, R); g.clip();
+    for (const [x, y] of [[X0, Y0], [X1, Y0], [X0, Y1], [X1, Y1]]) {
+      const rg = g.createRadialGradient(x, y, 0, x, y, 80 * f);
+      rg.addColorStop(0, `rgba(235,245,255,${0.32 * f})`); rg.addColorStop(1, 'rgba(235,245,255,0)');
+      g.fillStyle = rg; g.fillRect(X0, Y0, GW, GH);
+    }
+    g.lineCap = 'round';
+    for (const s of frost) {
+      if (s.d > f * 1.15) continue;
+      g.strokeStyle = `rgba(240,248,255,${0.55 * Math.min(1, (f * 1.15 - s.d) * 4)})`;
+      g.lineWidth = 0.7; g.beginPath(); g.moveTo(s.x, s.y); g.lineTo(s.nx, s.ny); g.stroke();
+    }
+    g.restore();
+  }
+
+  function drawIcons() {
+    ICONS.forEach(([a, b], i) => {
+      const x = X0 + PAD + i * (S + GAP), y = Y0 + (GH - S) / 2;
+      const gr = g.createLinearGradient(0, y, 0, y + S); gr.addColorStop(0, a); gr.addColorStop(1, b);
+      g.save(); g.shadowColor = 'rgba(0,0,0,.3)'; g.shadowBlur = 6; g.shadowOffsetY = 2;
+      rrect(x, y, S, S, 12); g.fillStyle = gr; g.fill(); g.restore();
+      g.fillStyle = 'rgba(255,255,255,.85)';
+      g.beginPath();
+      if (i % 3 === 0) g.arc(x + S / 2, y + S / 2, 11, 0, 7);
+      else if (i % 3 === 1) rrect(x + S / 2 - 10, y + S / 2 - 10, 20, 20, 5);
+      else { g.moveTo(x + S / 2, y + 14); g.lineTo(x + S - 14, y + S - 15); g.lineTo(x + 14, y + S - 15); g.closePath(); }
+      g.fill();
+    });
+  }
+
+  function drawTrails() {
+    g.save(); rrect(X0, Y0, GW, GH, R); g.clip(); g.lineCap = 'round';
+    for (const b of state.beads) {
+      const frozen = b.mode === 'frozen' || b.mode === 'icicle';
+      for (let i = 1; i < b.trail.length; i++) {
+        const p = b.trail[i - 1], q = b.trail[i];
+        const a = frozen ? 0.32 : 0.22 * (1 - q.t / 5);
+        g.strokeStyle = frozen ? `rgba(235,245,255,${a})` : `rgba(190,215,245,${a})`;
+        g.lineWidth = Math.max(0.6, b.r * 0.8); g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); g.stroke();
+      }
+    }
+    g.restore();
+  }
+
+  function waterBlob(x, y, r, sy) {
+    g.save(); g.translate(x, y); g.scale(1, sy || 1);
+    g.beginPath(); g.arc(0, 0, r, 0, 7);
+    g.fillStyle = 'rgba(175,210,245,.34)'; g.fill();
+    g.lineWidth = 0.7; g.strokeStyle = 'rgba(255,255,255,.4)'; g.stroke();
+    g.beginPath(); g.arc(0, 0, r * 0.85, 0.2, Math.PI - 0.2); g.strokeStyle = 'rgba(5,15,40,.45)'; g.lineWidth = r * 0.35; g.stroke();
+    g.beginPath(); g.arc(-r * 0.32, -r * 0.35, r * 0.32, 0, 7); g.fillStyle = 'rgba(255,255,255,.9)'; g.fill();
+    g.restore();
+  }
+
+  function drawBeadsOnGlass() {
+    for (const b of state.beads) {
+      if (b.mode === 'slide') waterBlob(b.x, b.y, b.r);
+      else if (b.mode === 'frozen') {
+        g.beginPath(); g.arc(b.x, b.y, b.r * 0.95, 0, 7); g.fillStyle = 'rgba(235,245,255,.8)'; g.fill();
+        g.beginPath(); g.arc(b.x - b.r * .3, b.y - b.r * .3, b.r * .3, 0, 7); g.fillStyle = '#fff'; g.fill();
+      }
+    }
+  }
+
+  function drawHanging() {
+    for (const b of state.beads) {
+      if (b.mode === 'hang') {
+        const yb = glassBottom(b.x), cy = yb + b.r * 0.75;
+        g.beginPath(); g.moveTo(b.x - b.r * 0.7, yb - 0.5); g.lineTo(b.x + b.r * 0.7, yb - 0.5); g.lineTo(b.x, cy);
+        g.fillStyle = 'rgba(175,210,245,.4)'; g.fill();
+        waterBlob(b.x, cy, b.r, 1.1);
+        if (b.len > 0.5) drawIcicle(b.x, yb, b.r, b.len, 0.6);
+      } else if (b.mode === 'icicle') drawIcicle(b.x, glassBottom(b.x), b.r, b.len, 1);
+      else if (b.mode === 'fall' && b.slush) {
+        g.beginPath(); g.ellipse(b.x, b.y, b.r * 1.2, b.r * 0.9, 0, 0, 7);
+        g.fillStyle = 'rgba(214,228,244,.92)'; g.fill();
+        g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(b.x - b.r * 0.5, b.y - b.r * 0.5, 1.4, 1.4);
+      }
+      else if (b.mode === 'fall') waterBlob(b.x, b.y, b.r * 0.85, Math.min(2.2, 1 + b.vy / 380));
+    }
+  }
+
+  function drawIcicle(x, yb, r, len, alpha) {
+    const w = Math.max(1.4, r * 0.85);
+    const gr = g.createLinearGradient(0, yb, 0, yb + len);
+    gr.addColorStop(0, `rgba(240,248,255,${0.9 * alpha})`); gr.addColorStop(1, `rgba(170,210,250,${0.55 * alpha})`);
+    g.beginPath(); g.moveTo(x - w, yb - 0.5);
+    g.quadraticCurveTo(x - w * 0.3, yb + len * 0.5, x, yb + len);
+    g.quadraticCurveTo(x + w * 0.3, yb + len * 0.5, x + w, yb - 0.5); g.closePath();
+    g.fillStyle = gr; g.fill();
+    g.strokeStyle = `rgba(255,255,255,${0.7 * alpha})`; g.lineWidth = 0.6;
+    g.beginPath(); g.moveTo(x - w * 0.35, yb + 1); g.lineTo(x - w * 0.1, yb + len * 0.7); g.stroke();
+  }
+
+  function drawCap() {
+    const wet = state.wet;
+    const top = []; let any = false;
+    for (let i = 0; i < NC; i++) { const x = X0 + i * STEP; top.push([x, glassTop(x) - cap[i]]); if (cap[i] > 0.4) any = true; }
+    if (!any) return;
+    g.beginPath(); g.moveTo(top[0][0], glassTop(top[0][0]) + 2);
+    for (let i = 0; i < NC; i++) {
+      const [x, y] = top[i], nx = i + 1 < NC ? top[i + 1] : top[i];
+      g.quadraticCurveTo(x, y, (x + nx[0]) / 2, (y + nx[1]) / 2);
+    }
+    for (let i = NC - 1; i >= 0; i--) { const x = X0 + i * STEP; g.lineTo(x, glassTop(x) + 2.5 - (cap[i] < 0.4 ? 2.5 : 0)); }
+    g.closePath();
+    const c1 = mix([248, 251, 255], [196, 214, 236], wet), c2 = mix([214, 226, 242], [150, 178, 214], wet);
+    const gr = g.createLinearGradient(0, Y0 - 14, 0, Y0 + 3);
+    gr.addColorStop(0, `rgba(${c1},${1 - wet * 0.12})`); gr.addColorStop(1, `rgba(${c2},${1 - wet * 0.2})`);
+    g.save(); g.shadowColor = 'rgba(0,10,30,.35)'; g.shadowBlur = 4; g.shadowOffsetY = 1.5;
+    g.fillStyle = gr; g.fill(); g.restore();
+    // Wet snow catches a glossy highlight along its crest.
+    if (wet > 0.05) {
+      g.beginPath();
+      for (let i = 0; i < NC; i++) { const [x, y] = top[i]; if (cap[i] < 0.6) { g.moveTo(x, y + 1); continue; } i === 0 ? g.moveTo(x, y + 1) : g.lineTo(x, y + 1); }
+      g.strokeStyle = `rgba(255,255,255,${0.55 * wet})`; g.lineWidth = 0.9; g.stroke();
+    }
+    // Dry snow sparkles.
+    if (wet < 0.6) {
+      g.fillStyle = `rgba(255,255,255,${0.9 * (1 - wet)})`;
+      const t = performance.now() / 1000;
+      for (let i = 2; i < NC; i += 7) if (cap[i] > 2 && Math.sin(t * 3 + i * 1.7) > 0.93) g.fillRect(top[i][0], top[i][1] + 2, 1.2, 1.2);
+    }
+  }
+  const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',');
+
+  function drawAir() {
+    for (const f of state.flakes) {
+      g.beginPath(); g.arc(f.x, f.y, Math.max(0.2, f.r), 0, 7);
+      g.fillStyle = state.melt > 0.3 ? 'rgba(190,215,245,.6)' : 'rgba(255,255,255,.85)'; g.fill();
+    }
+    for (const w of state.wisps) {
+      const a = 0.16 * Math.sin(Math.PI * w.life / w.max);
+      const rg = g.createRadialGradient(w.x, w.y, 0, w.x, w.y, w.r);
+      rg.addColorStop(0, `rgba(230,238,250,${a})`); rg.addColorStop(1, 'rgba(230,238,250,0)');
+      g.fillStyle = rg; g.beginPath(); g.arc(w.x, w.y, w.r, 0, 7); g.fill();
+    }
+    for (const s of state.sparks) { g.fillStyle = `rgba(200,225,255,${0.8 * (1 - s.life / s.max)})`; g.fillRect(s.x, s.y, 1.3, 1.3); }
+  }
+
+  const hud = document.getElementById('hud');
+  function drawHud() {
+    const th = state.thermal;
+    const snow = Math.round(100 * cap.reduce((a, b) => a + b, 0) / h0.reduce((a, b) => a + b, 0));
+    const ice = state.beads.filter(b => b.mode === 'icicle').length;
+    const warming = state.heat >= 70 && state.melt < 0.05;
+    const what = state.melt > 0.05 ? `melting ×${state.melt.toFixed(1)}` : warming ? 'warming up…'
+      : state.wet > 0.2 ? (state.warmth > 45 ? 'snow glistens, no drips' : 'refreezing') : 'frozen';
+    const cpu = state.signal === 'both' ? ` · CPU <b>${Math.round(state.cpu)}%</b>` : '';
+    hud.innerHTML = `thermalState <b class="s-${th}">.${th}</b>${cpu} · heat <b>${Math.round(state.warmth)}</b><br>${what} · snow ${snow}% · drops ${state.beads.filter(b => b.mode !== 'icicle' && b.mode !== 'frozen').length} · icicles ${ice}`;
+  }
+
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    step(dt);
+    drawWallpaper(); drawGlass(); drawFrost(); drawTrails(); drawIcons(); drawBeadsOnGlass(); drawCap(); drawHanging(); drawAir();
+    drawHud();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  // Controls.
+  const cpuEl = document.getElementById('cpu'), cpuVal = document.getElementById('cpuVal'), hint = document.getElementById('buildHint');
+  function setCPU(v) { state.cpu = v; cpuEl.value = v; cpuVal.textContent = Math.round(v) + '%'; }
+  function setThermal(v) {
+    state.thermal = v;
+    document.querySelectorAll('#thermal button').forEach(o => o.classList.toggle('on', o.dataset.v === v));
+  }
+  const stopBuild = () => { state.build = null; hint.textContent = ''; };
+  cpuEl.addEventListener('input', () => { stopBuild(); setCPU(+cpuEl.value); });
+  document.getElementById('build').onclick = () => { state.simulate = true; document.getElementById('simulate').checked = true; state.build = { t: 0, from: state.cpu }; };
+  document.getElementById('fresh').onclick = () => freshSnow();
+  document.getElementById('simulate').onchange = e => { state.simulate = e.target.checked; stopBuild(); if (state.simulate) { setCPU(15); setThermal('nominal'); } };
+  const sigHint = document.getElementById('signalHint');
+  function seg(id, key, after) {
+    const el = document.getElementById(id);
+    el.querySelectorAll('button').forEach(b => b.onclick = () => {
+      el.querySelectorAll('button').forEach(o => o.classList.toggle('on', o === b));
+      state[key] = key === 'speed' ? +b.dataset.v : b.dataset.v; after && after();
+    });
+  }
+  function signalChanged() {
+    const both = state.signal === 'both';
+    sigHint.textContent = both ? 'melts harder the hotter it runs; CPU read every few seconds' : 'no polling, but only three steps of melt';
+    cpuEl.disabled = !both; cpuEl.parentElement.style.opacity = both ? 1 : 0.35;
+  }
+  seg('signal', 'signal', signalChanged); seg('cool', 'cool'); signalChanged();
+  seg('thermal', 'thermal', stopBuild);
+  seg('speed', 'speed', () => document.getElementById('speedTag').textContent = state.speed === 10 ? '10× faster' : 'real pace');
+  for (const id of ['steam', 'slush', 'snowfall', 'gapsOnly']) document.getElementById(id).onchange = e => state[id] = e.target.checked;
+})();
+</script>
+</body>
+</html>

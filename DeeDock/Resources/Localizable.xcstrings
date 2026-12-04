@@ -54384,6 +54384,258 @@
         }
       }
     },
+    "winterHeatDebugBuild" : {
+      "comment" : "Debug builds only. Settings › Features › Winter, card that simulates the Mac's heat to test snow melting. Button that plays a scripted long build: the CPU load jumps, the Mac heats up, then cools down.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Langen Build simulieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Run a long build"
+          }
+        }
+      }
+    },
+    "winterHeatDebugFast" : {
+      "comment" : "Debug builds only. Settings › Features › Winter, card that simulates the Mac's heat to test snow melting. Toggle that runs melting and regrowth ten times faster.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "10× schneller"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "10× faster"
+          }
+        }
+      }
+    },
+    "winterHeatDebugFreshSnow" : {
+      "comment" : "Debug builds only. Settings › Features › Winter, card that simulates the Mac's heat to test snow melting. Button that resets the snow to a full, dry cap.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neuschnee"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fresh snow"
+          }
+        }
+      }
+    },
+    "winterHeatDebugHelp" : {
+      "comment" : "Debug builds only. Settings › Features › Winter, card that simulates the Mac's heat to test snow melting. Card footnote.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simuliert, wie heiß der Mac läuft, damit du den Schnee schmelzen, tropfen und wieder gefrieren sehen kannst. Ab Hitze 70 schmilzt der Schnee. Nur Debug-Builds zeigen diese Karte."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simulates how hot the Mac runs, so you can watch the snow melt, drip, and refreeze. Snow melts above heat 70. Only debug builds show this card."
+          }
+        }
+      }
+    },
+    "winterHeatDebugLoad" : {
+      "comment" : "Debug builds only. Settings › Features › Winter, card that simulates the Mac's heat to test snow melting. Slider for the simulated CPU load in percent.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CPU-Last"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CPU load"
+          }
+        }
+      }
+    },
+    "winterHeatDebugNow" : {
+      "comment" : "Debug builds only. Settings › Features › Winter, card that simulates the Mac's heat to test snow melting. Row title; the value shows the current heat from 0 to 100 and the thermal state.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hitze jetzt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heat now"
+          }
+        }
+      }
+    },
+    "winterHeatDebugScenario" : {
+      "comment" : "Debug builds only. Settings › Features › Winter, card that simulates the Mac's heat to test snow melting. Row title for the scenario buttons.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausprobieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try"
+          }
+        }
+      }
+    },
+    "winterHeatDebugSimulate" : {
+      "comment" : "Debug builds only. Settings › Features › Winter, card that simulates the Mac's heat to test snow melting. Toggle that replaces the real thermal state and CPU load.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hitze simulieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simulate heat"
+          }
+        }
+      }
+    },
+    "winterHeatDebugThermal" : {
+      "comment" : "Debug builds only. Settings › Features › Winter, card that simulates the Mac's heat to test snow melting. Picker for the simulated thermal state, as macOS reports it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thermischer Zustand"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thermal state"
+          }
+        }
+      }
+    },
+    "winterHeatDebugTitle" : {
+      "comment" : "Debug builds only. Settings › Features › Winter, card that simulates the Mac's heat to test snow melting. Card title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schmelzen (Debug)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melting (debug)"
+          }
+        }
+      }
+    },
+    "winterHeatThermalCritical" : {
+      "comment" : "Debug builds only. Settings › Features › Winter, card that simulates the Mac's heat to test snow melting. Thermal state option: critical. Matches ProcessInfo.ThermalState.critical.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kritisch"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Critical"
+          }
+        }
+      }
+    },
+    "winterHeatThermalFair" : {
+      "comment" : "Debug builds only. Settings › Features › Winter, card that simulates the Mac's heat to test snow melting. Thermal state option: slightly elevated. Matches ProcessInfo.ThermalState.fair.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erhöht"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fair"
+          }
+        }
+      }
+    },
+    "winterHeatThermalNominal" : {
+      "comment" : "Debug builds only. Settings › Features › Winter, card that simulates the Mac's heat to test snow melting. Thermal state option: the Mac runs cool. Matches ProcessInfo.ThermalState.nominal.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Normal"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nominal"
+          }
+        }
+      }
+    },
+    "winterHeatThermalSerious" : {
+      "comment" : "Debug builds only. Settings › Features › Winter, card that simulates the Mac's heat to test snow melting. Thermal state option: high. Matches ProcessInfo.ThermalState.serious.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoch"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serious"
+          }
+        }
+      }
+    },
     "winterHolidays" : {
       "comment" : "Toggle in Settings › Features › Winter for DOKK Holidays, the date-bound extras on top of the snow.",
       "extractionState" : "manual",

@@ -9,6 +9,10 @@ import SwiftUI
 /// still frame with the cap full and the frost grown. Snowfall runs at 30 frames per second and
 /// rises to the display rate while the pointer is on the dock, where magnification needs it.
 /// A click knocks the snow off the clicked icon, which the pointer's own frames then animate.
+///
+/// When the Mac runs hot, the snow melts: water runs down the glass between icons and drips off,
+/// and it refreezes into icicles once the Mac cools. Frames keep running while the Mac is warm
+/// enough to wet the snow, and the CPU load is read only while this scene animates on screen.
 struct DockWinterOverlay: View {
     let settings: DockWinterSettings
     let layout: DockGeometry.Layout
@@ -24,6 +28,7 @@ struct DockWinterOverlay: View {
     /// Low Power Mode, kept current from its notification. Reading `ProcessInfo` in `body` alone
     /// would miss a change while the dock is idle and nothing else re-evaluates the scene.
     @State private var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+    private let heatMonitor = DockWinterHeatMonitor.shared
 
     var body: some View {
         // The season is checked hourly, so Seasonal starts and stops on its own without a relaunch.
@@ -49,14 +54,25 @@ struct DockWinterOverlay: View {
         // Only a bottom dock holds snow; other edges must not keep frames running for flakes.
         let snowfall = settings.snowfall && animates && layout.edge == .bottom
         let pointerInside = interaction.pointerInside
-        let paused = !interaction.exposesContent || !animates || (!snowfall && !pointerInside && simulation.isSettled)
+        let heat = heatMonitor.heat
+        let timeScale = heatMonitor.timeScale
+        // A settled scene wakes when the heat moves where the snow would look different: wetter
+        // from 50, melting from 70. Below 50 it stays paused, so an idle warm Mac costs nothing.
+        let heatMoved = layout.edge == .bottom && heat != simulation.steppedHeat && max(heat, simulation.steppedHeat) >= 50
+        let paused = !interaction.exposesContent || !animates
+            || (!snowfall && !pointerInside && !heatMoved && simulation.isSettled)
         return TimelineView(.animation(minimumInterval: pointerInside ? nil : 1.0 / 30, paused: paused)) { timeline in
             let field = simulation.advance(to: timeline.date, layout: layout, targetSizes: sizes, cornerRadius: cornerRadius,
-                                           pointer: canvasPointer, tap: canvasTap, snowfall: snowfall, animates: animates)
+                                           pointer: canvasPointer, tap: canvasTap, snowfall: snowfall, animates: animates,
+                                           heat: layout.edge == .bottom ? heat : 0, timeScale: timeScale,
+                                           freshSnow: freshSnowSerial)
             let dark = colorScheme == .dark
             ZStack(alignment: .topLeading) {
                 DockWinterFrostLayer(surfaces: simulation.surfaces, restingWidths: simulation.restingSurfaces.map(\.width),
-                                     melts: field.melts, creep: field.creep, cornerRadius: cornerRadius, dark: dark,
+                                     // Warmth shrinks the frost back toward the corners. Stepped,
+                                     // so the equatable layer redraws a few times a minute, not every frame.
+                                     melts: field.melts, creep: field.creep * (1 - (field.thaw * 40).rounded() / 40),
+                                     cornerRadius: cornerRadius, dark: dark,
                                      displayScale: displayScale)
                     .equatable()
                 // Only a bottom dock has a top edge for snow to rest on; other edges keep the frost.
@@ -68,6 +84,19 @@ struct DockWinterOverlay: View {
             }
         }
         .onAppear { simulation.restart(animates: animates) }
+        // Only a bottom dock melts, and only while its scene animates on screen.
+        .task(id: animates && interaction.exposesContent && layout.edge == .bottom) {
+            guard animates, interaction.exposesContent, layout.edge == .bottom else { return }
+            await heatMonitor.trackLoad()
+        }
+    }
+
+    private var freshSnowSerial: Int {
+        #if DEBUG
+        heatMonitor.freshSnowSerial
+        #else
+        0
+        #endif
     }
 
     /// The pointer moved from panel content coordinates into the scrolled canvas.
