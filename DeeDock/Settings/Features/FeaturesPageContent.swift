@@ -127,6 +127,9 @@ struct FeaturesPageContent: View {
                                    holidays: source.binding(\.winter.holidays),
                                    lightPattern: source.binding(\.winter.lightPattern))
                 .disabled(locked)
+            #if DEBUG
+            DockWinterHeatDebugCard(monitor: .shared)
+            #endif
         default:
             EmptyView()
         }

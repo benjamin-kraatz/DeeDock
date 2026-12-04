@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// Draws one frame of a ``DockWinterField``'s snow into the dock canvas: the cap on each
-/// surface's top edge, glints, falling flakes, and puffs. Stateless; everything comes in.
+/// surface's top edge, glints, falling flakes, and puffs, plus meltwater when the Mac runs hot.
+/// Stateless; everything comes in.
 /// Frost is drawn separately by ``DockWinterFrostLayer``, which skips snowfall-only frames.
 struct DockWinterRenderer {
     let field: DockWinterField
@@ -11,11 +12,21 @@ struct DockWinterRenderer {
     let animates: Bool
 
     func draw(in context: inout GraphicsContext) {
+        let water = DockWinterWaterRenderer(water: field.water, surfaces: surfaces, cornerRadius: cornerRadius, dark: dark)
+        // Water on the glass runs out from under the cap; drops and icicles hang below the glass.
+        water.drawOnGlass(in: &context)
         for (index, surface) in surfaces.enumerated() where surface.width > 1 && index < field.drifts.count {
             let radius = min(cornerRadius, min(surface.width, surface.height) / 2)
             drawCap(field.drifts[index], surface: surface, index: index, radius: radius, in: &context)
         }
+        water.drawOffGlass(in: &context)
         drawFlakes(in: &context)
+    }
+
+    /// A snow color, shifted toward wet, grayer blue as the snow warms.
+    private func snow(_ dry: (Double, Double, Double), wet: (Double, Double, Double)) -> Color {
+        let t = Double(field.wetness)
+        return Color(red: dry.0 + (wet.0 - dry.0) * t, green: dry.1 + (wet.1 - dry.1) * t, blue: dry.2 + (wet.2 - dry.2) * t)
     }
 
     // MARK: Snow cap
@@ -46,16 +57,27 @@ struct DockWinterRenderer {
             shadow.fill(body, with: .color(dark ? Color(red: 0, green: 0.03, blue: 0.1).opacity(0.5)
                                                 : Color(red: 0.2, green: 0.29, blue: 0.45).opacity(0.42)))
         }
-        // The drift, with a soft cold glow on dark glass.
+        // The drift, with a soft cold glow on dark glass. Warm snow turns grayer and slightly
+        // see-through, and its glow fades.
+        let wet = Double(field.wetness)
         let gradient = Gradient(stops: [
-            .init(color: .white, location: 0),
-            .init(color: dark ? Color(red: 0.945, green: 0.965, blue: 1) : Color(red: 0.933, green: 0.953, blue: 0.984), location: 0.6),
-            .init(color: dark ? Color(red: 0.79, green: 0.85, blue: 0.95) : Color(red: 0.765, green: 0.827, blue: 0.918), location: 1),
+            .init(color: snow((1, 1, 1), wet: (0.82, 0.88, 0.95)), location: 0),
+            .init(color: dark ? snow((0.945, 0.965, 1), wet: (0.74, 0.82, 0.92)) : snow((0.933, 0.953, 0.984), wet: (0.72, 0.8, 0.9)),
+                  location: 0.6),
+            .init(color: dark ? snow((0.79, 0.85, 0.95), wet: (0.6, 0.7, 0.85)) : snow((0.765, 0.827, 0.918), wet: (0.56, 0.66, 0.8)),
+                  location: 1),
         ])
         context.drawLayer { snow in
-            if dark { snow.addFilter(.shadow(color: Color(red: 0.86, green: 0.92, blue: 1).opacity(0.55), radius: 5)) }
+            snow.opacity = 1 - 0.12 * wet
+            if dark { snow.addFilter(.shadow(color: Color(red: 0.86, green: 0.92, blue: 1).opacity(0.55 * (1 - 0.6 * wet)), radius: 5)) }
             snow.fill(body, with: .linearGradient(gradient, startPoint: CGPoint(x: 0, y: surface.minY - DockWinterStyle.capDepth - 2),
                                                   endPoint: CGPoint(x: 0, y: surface.minY + 4)))
+        }
+        if wet > 0.05 {
+            // Wet snow catches a glossy line along its crest.
+            var crest = Path()
+            crest.addLines(top.map { CGPoint(x: $0.x, y: $0.y + 0.8) })
+            context.stroke(crest, with: .color(.white.opacity(0.5 * wet)), lineWidth: 0.8)
         }
         // A cool underside so the cap reads as volume rather than a white line.
         context.drawLayer { underside in
@@ -79,7 +101,8 @@ struct DockWinterRenderer {
             let x = u * width
             let height = drift.height(x, width: width, radius: radius)
             guard height >= 2 else { continue }
-            let alpha = pow(max(0, sin(time * speed + phase)), 14)
+            // Wet snow stops sparkling.
+            let alpha = pow(max(0, sin(time * speed + phase)), 14) * (1 - field.wetness)
             guard alpha >= 0.05 else { continue }
             let point = CGPoint(x: surface.minX + x, y: surface.minY + DockWinterDrift.edgeY(x, width: width, radius: radius) - height * v)
             context.fill(Path(CGRect(x: point.x - 0.5, y: point.y - 0.5, width: 1, height: 1)), with: .color(.white.opacity(alpha)))
@@ -92,8 +115,10 @@ struct DockWinterRenderer {
 
     private func drawFlakes(in context: inout GraphicsContext) {
         let shade = Color(red: 0.35, green: 0.45, blue: 0.59)
+        // Over warm snow, flakes thin out as if melting on the way down.
+        let warmth = max(0.3, 1 - field.meltRate * 0.35)
         for flake in field.flakes {
-            let alpha = DockWinterField.fadeIn(flake)
+            let alpha = DockWinterField.fadeIn(flake) * warmth
             guard alpha > 0.01 else { continue }
             dot(CGPoint(x: field.swayedX(flake), y: flake.y), radius: flake.radius, alpha: alpha, shade: shade, in: &context)
         }

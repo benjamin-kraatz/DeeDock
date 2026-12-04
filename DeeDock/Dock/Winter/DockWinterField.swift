@@ -19,6 +19,11 @@ nonisolated struct DockWinterInputs {
     /// A click on the dock this frame, in canvas coordinates. It knocks the snow off above the
     /// clicked icon, so docks without enough magnification to reach the rim can clear it too.
     var tap: CGPoint? = nil
+    /// The Mac's heat, 0 to 100, from ``DockWinterHeatMonitor``. Snow melts above
+    /// ``DockWinterHeat/meltThreshold``.
+    var heat: CGFloat = 0
+    /// Multiplier on melt and regrowth rates; 10 in debug's fast mode, otherwise 1.
+    var timeScale: CGFloat = 1
 }
 
 /// The winter state for one dock: drifts, falling flakes, knocked-off puffs, and frost growth.
@@ -53,18 +58,47 @@ nonisolated struct DockWinterField {
     private(set) var time: Double = 0
     /// Clicks that knocked snow off, for the owner to report. Never reset.
     private(set) var knockCount = 0
+    /// The heat the snow has warmed to, trailing the Mac's heat with ``DockWinterHeat/warmUp``
+    /// and ``DockWinterHeat/coolDown`` lags.
+    private(set) var warmth: CGFloat = 0
+    /// The Mac's heat the last step warmed toward.
+    private(set) var heatTarget: CGFloat = 0
+    /// How fast the snow melts now; eases toward ``DockWinterHeat/meltRate(warmth:)``.
+    private(set) var meltRate: CGFloat = 0
+    /// How wet and glossy the snow looks, 0 to 1.
+    private(set) var wetness: CGFloat = 0
+    /// How far warmth has pushed the frost back into the corners, 0 to 1.
+    private(set) var thaw: CGFloat = 0
+    /// Seconds since the snow last melted.
+    private(set) var cooledFor: CGFloat = .infinity
+    /// Meltwater on the glass; empty until the snow melts.
+    private(set) var water = DockWinterWater()
     private var random = DockWinterRandom(seed: 0xD0CC_51EE7)
     private var seededSnowfall = false
 
     /// Whether another frame would change nothing visible with the pointer away and no snowfall.
+    /// The overlay keeps frames running anyway while the Mac is warm enough to wet the snow.
     var isSettled: Bool {
         flakes.isEmpty && puffs.isEmpty && creep >= 1
             && melts.allSatisfy { $0.amount <= 0 } && drifts.allSatisfy { $0.fill.allSatisfy { $0 >= 1 } }
+            && meltRate == 0 && thaw == 0 && wetness == DockWinterHeat.wetness(warmth: warmth) && water.isSettled
+            // Below 50 the snow looks the same at any warmth, so it need not finish cooling.
+            && (warmth == heatTarget || max(warmth, heatTarget) < 50)
     }
+
+    /// Whether the snow is melting this frame.
+    var isMelting: Bool { meltRate > 0.05 }
 
     /// Restarts frost growth, for when winter starts showing.
     mutating func restartCreep(animates: Bool) {
         creep = animates ? 0 : 1
+    }
+
+    /// Puts back a full cap and grown frost with dry, cold snow, for the debug settings.
+    mutating func freshSnow() {
+        for index in drifts.indices { drifts[index].fill = drifts[index].fill.map { _ in 1 } }
+        water.clear()
+        warmth = 0; heatTarget = 0; meltRate = 0; wetness = 0; thaw = 0; cooledFor = .infinity
     }
 
     /// Advances by `dt` seconds. Surfaces whose count changed get fresh drifts; ones that only
@@ -81,23 +115,58 @@ nonisolated struct DockWinterField {
             for index in drifts.indices { drifts[index].fill = drifts[index].fill.map { _ in 1 } }
             melts = melts.map { _ in Melt() }
             flakes.removeAll(); puffs.removeAll(); creep = 1
+            // No melting either: dry, cold snow.
+            water.clear()
+            warmth = 0; heatTarget = 0; meltRate = 0; wetness = 0; thaw = 0; cooledFor = .infinity
             return
         }
         creep = min(1, creep + dt / CGFloat(DockWinterStyle.frostCreepDuration))
         stepMelt(dt, inputs: inputs)
+        stepHeat(dt, inputs: inputs)
         if inputs.holdsSnow {
             if let tap = inputs.tap { knock(at: tap, inputs: inputs) }
             stepDrifts(dt, inputs: inputs)
+            water.step(dt, inputs: DockWinterWater.Inputs(
+                surfaces: inputs.surfaces, cornerRadius: inputs.cornerRadius, icons: inputs.icons,
+                canvasHeight: inputs.canvasSize.height, melt: meltRate,
+                freezing: !isMelting && cooledFor > DockWinterHeat.refreezeDelay, timeScale: inputs.timeScale),
+                drifts: &drifts)
             stepFlakes(dt, inputs: inputs)
         } else {
             // An edge without snow never steps the drifts, so a cap knocked off before the dock
             // moved there is filled at once; otherwise the scene could never settle.
             flakes.removeAll()
+            water.clear()
             for index in drifts.indices where drifts[index].fill.contains(where: { $0 < 1 }) {
                 drifts[index].fill = drifts[index].fill.map { max($0, 1) }
             }
         }
         stepPuffs(dt)
+    }
+
+    // MARK: Heat
+
+    /// Warms or cools the snow toward the Mac's heat and derives the melt rate, wetness, and how
+    /// far the frost has thawed. Rates run on `timeScale`; the melt rate itself eases in real time
+    /// so drops start and stop smoothly.
+    private mutating func stepHeat(_ dt: CGFloat, inputs: DockWinterInputs) {
+        let scaled = dt * inputs.timeScale
+        let lag = inputs.heat > warmth ? DockWinterHeat.warmUp : DockWinterHeat.coolDown
+        heatTarget = inputs.heat
+        warmth += (inputs.heat - warmth) * min(1, scaled / lag)
+        if abs(inputs.heat - warmth) < 0.5 { warmth = inputs.heat }
+        let goal = DockWinterHeat.meltRate(warmth: warmth)
+        meltRate += (goal - meltRate) * min(1, dt / 1.5)
+        if goal == 0, meltRate < 0.02 { meltRate = 0 }
+        let wet = DockWinterHeat.wetness(warmth: warmth)
+        wetness += (wet - wetness) * min(1, scaled / (wet > wetness ? 2.5 : 12))
+        if abs(wet - wetness) < 0.005 { wetness = wet }
+        cooledFor = isMelting ? 0 : cooledFor + dt
+        if isMelting {
+            thaw = min(1, thaw + scaled * meltRate * DockWinterHeat.frostThaw)
+        } else if cooledFor > DockWinterHeat.regrowDelay {
+            thaw = max(0, thaw - scaled * DockWinterHeat.frostRegrow)
+        }
     }
 
     // MARK: Frost melt
@@ -159,7 +228,9 @@ nonisolated struct DockWinterField {
     /// puffs; elsewhere the drift builds back up at a rate tied to the snowfall.
     private mutating func stepDrifts(_ dt: CGFloat, inputs: DockWinterInputs) {
         let depth = DockWinterStyle.capDepth
+        // Wet snow from a melt builds back slower, so the melt stays visible for a while.
         let regrow = 0.6 * (0.3 + (inputs.snowfall ? DockWinterStyle.snowfall : 0)) * dt / max(1, depth)
+            * (wetness > 0.05 ? 0.25 : 1)
         for (index, surface) in inputs.surfaces.enumerated() where index < drifts.count && surface.width > 0 {
             var drift = drifts[index]
             var hit = Array(repeating: false, count: drift.fill.count)
@@ -186,12 +257,26 @@ nonisolated struct DockWinterField {
                                       age: 0, life: 0.6 + random.unit() * 0.6))
                 }
             }
-            for bin in drift.fill.indices where !hit[bin] && drift.fill[bin] < 1 {
-                drift.fill[bin] = min(1, drift.fill[bin] + regrow)
+            if isMelting {
+                // Each column melts at its own pace, so the cap thins unevenly instead of sinking flat.
+                let loss = dt * inputs.timeScale * meltRate / DockWinterHeat.capMeltTime
+                for bin in drift.fill.indices where drift.fill[bin] > 0 {
+                    drift.fill[bin] = max(0, drift.fill[bin] - loss * Self.grain(bin))
+                }
+            } else if cooledFor > DockWinterHeat.regrowDelay {
+                for bin in drift.fill.indices where !hit[bin] && drift.fill[bin] < 1 {
+                    drift.fill[bin] = min(1, drift.fill[bin] + regrow)
+                }
             }
             drifts[index] = drift
         }
         if puffs.count > 240 { puffs.removeFirst(puffs.count - 240) }
+    }
+
+    /// A fixed melt pace per column, 0.6 to 1.4.
+    private static func grain(_ bin: Int) -> CGFloat {
+        let value = sin(CGFloat(bin) * 12.9898) * 43758.5453
+        return 0.6 + 0.8 * (value - value.rounded(.down))
     }
 
     // MARK: Snowfall
@@ -227,6 +312,8 @@ nonisolated struct DockWinterField {
             let rest = surface.minY + DockWinterDrift.edgeY(local, width: surface.width, radius: inputs.cornerRadius)
                 - drifts[index].height(local, width: surface.width, radius: inputs.cornerRadius)
             guard y >= rest else { return false }
+            // Flakes melt on warm snow instead of piling up.
+            guard meltRate <= 0.3 else { return true }
             let bin = drifts[index].bin(local, width: surface.width)
             for offset in -3...3 {
                 let column = bin + offset

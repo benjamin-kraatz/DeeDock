@@ -34,6 +34,12 @@ final class DockWinterSimulation {
     /// The last click handed to the field. Starts at the click present when the overlay appears,
     /// so turning winter on does not replay an old click.
     @ObservationIgnored private var handledTap: Int?
+    /// The last fresh-snow request handled, from debug settings. Starts at the one present when
+    /// the overlay appears, like ``handledTap``.
+    @ObservationIgnored private var handledFreshSnow: Int?
+    /// The heat the last frame stepped with, so the overlay can wake a paused scene when the Mac's
+    /// heat moves somewhere the snow would look different.
+    @ObservationIgnored private(set) var steppedHeat: CGFloat = 0
 
     /// Starts frost growth over, for when winter begins showing on this dock.
     func restart(animates: Bool) {
@@ -47,8 +53,12 @@ final class DockWinterSimulation {
     ///   - targetSizes: Icon sizes the dock is animating toward.
     ///   - pointer: The pointer in canvas coordinates, or nil off the dock.
     ///   - tap: The latest click, its point in canvas coordinates. Each serial is used once.
+    ///   - heat: The Mac's heat, 0 to 100; snow melts above 70.
+    ///   - timeScale: Multiplier on melt and regrowth rates, above 1 only in debug's fast mode.
+    ///   - freshSnow: A serial that resets the scene to a full, dry cap when it changes.
     func advance(to date: Date, layout: DockGeometry.Layout, targetSizes: [CGFloat], cornerRadius: CGFloat,
-                 pointer: CGPoint?, tap: DockWinterTap?, snowfall: Bool, animates: Bool) -> DockWinterField {
+                 pointer: CGPoint?, tap: DockWinterTap?, snowfall: Bool, animates: Bool,
+                 heat: CGFloat = 0, timeScale: CGFloat = 1, freshSnow: Int = 0) -> DockWinterField {
         let dt = lastDate.map { CGFloat(date.timeIntervalSince($0)) } ?? 0
         lastDate = date
         springSizes(toward: targetSizes, dt: dt, animates: animates)
@@ -63,11 +73,17 @@ final class DockWinterSimulation {
         } else if handledTap == nil {
             handledTap = -1
         }
+        if freshSnow != handledFreshSnow {
+            if handledFreshSnow != nil { field.freshSnow() }
+            handledFreshSnow = freshSnow
+        }
+        steppedHeat = heat
         let radius = surfaces.first.map { min(cornerRadius, min($0.width, $0.height) / 2) } ?? cornerRadius
         let knocks = field.knockCount
         field.step(dt, inputs: DockWinterInputs(surfaces: surfaces, cornerRadius: radius, icons: icons, pointer: pointer,
                                                 holdsSnow: layout.edge == .bottom, snowfall: snowfall, animates: animates,
-                                                canvasSize: layout.canvasSize, tap: newTap))
+                                                canvasSize: layout.canvasSize, tap: newTap, heat: heat,
+                                                timeScale: timeScale))
         if field.knockCount > knocks { Analytics.count(.winterKnockOff) }
         let settled = field.isSettled && sizes == targetSizes
         if settled != isSettled, pendingSettled != settled {
