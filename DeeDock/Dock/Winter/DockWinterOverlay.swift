@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 
 /// DOKK Winter on one dock: frost on the glass, a snow cap on its top edge, and snow falling
@@ -20,6 +21,9 @@ struct DockWinterOverlay: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.displayScale) private var displayScale
     @State private var simulation = DockWinterSimulation()
+    /// Low Power Mode, kept current from its notification. Reading `ProcessInfo` in `body` alone
+    /// would miss a change while the dock is idle and nothing else re-evaluates the scene.
+    @State private var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
 
     var body: some View {
         // The season is checked hourly, so Seasonal starts and stops on its own without a relaunch.
@@ -29,17 +33,21 @@ struct DockWinterOverlay: View {
             }
         }
         .frame(width: layout.canvasSize.width, height: layout.canvasSize.height)
+        .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange).receive(on: RunLoop.main)) { _ in
+            lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+        }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 
     private var animates: Bool {
-        !reduceMotion && !ProcessInfo.processInfo.isLowPowerModeEnabled
+        !reduceMotion && !lowPower
     }
 
     private var scene: some View {
         let animates = self.animates
-        let snowfall = settings.snowfall && animates
+        // Only a bottom dock holds snow; other edges must not keep frames running for flakes.
+        let snowfall = settings.snowfall && animates && layout.edge == .bottom
         let pointerInside = interaction.pointerInside
         let paused = !interaction.exposesContent || !animates || (!snowfall && !pointerInside && simulation.isSettled)
         return TimelineView(.animation(minimumInterval: pointerInside ? nil : 1.0 / 30, paused: paused)) { timeline in

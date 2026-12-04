@@ -6,14 +6,6 @@ nonisolated enum DockWinterMode: String, Codable, CaseIterable, Sendable {
     /// December to February, or June to August where the Mac's region is in the southern hemisphere.
     case seasonal
     case always
-
-    var title: LocalizedStringResource {
-        switch self {
-        case .off: .winterModeOff
-        case .seasonal: .winterModeSeasonal
-        case .always: .winterModeAlways
-        }
-    }
 }
 
 /// App-wide winter preferences, nested in ``DockSettings``. Seasonal by default, so the snow

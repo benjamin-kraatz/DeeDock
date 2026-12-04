@@ -22,7 +22,7 @@ enum AnalyticsCounter: Hashable {
     case appActivated(AnalyticsTrigger)
     /// A soap-bubble burst played.
     case soapBubbleBurst
-    /// A click on the dock knocked DOKK Winter's snow off an icon.
+    /// A click on the dock knocked DOKK Winter's snow off, above an icon or around the click.
     case winterKnockOff
     /// A collapsed app group was expanded or collapsed by click, keyboard, or VoiceOver.
     case dockGroupToggled(expanded: Bool)
