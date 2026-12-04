@@ -15,14 +15,23 @@ nonisolated struct DockWinterSettings: Codable, Equatable, Sendable {
     /// Whether flakes fall above the dock. The cap and frost stay when this is off, and so do the
     /// knock-off and melt, which only run while the pointer is on the dock.
     var snowfall = true
+    /// Whether every display's dock shows winter. Off by default to save battery: only the dock on
+    /// the main display (the one with the menu bar) does, which on one display is every dock.
+    var everyDisplay = false
 
     static let defaults = DockWinterSettings()
 
-    private enum CodingKeys: String, CodingKey { case mode, snowfall }
+    private enum CodingKeys: String, CodingKey { case mode, snowfall, everyDisplay }
 
-    init(mode: DockWinterMode = .seasonal, snowfall: Bool = true) {
+    init(mode: DockWinterMode = .seasonal, snowfall: Bool = true, everyDisplay: Bool = false) {
         self.mode = mode
         self.snowfall = snowfall
+        self.everyDisplay = everyDisplay
+    }
+
+    /// Whether a dock on a display shows winter when its mode is active.
+    func shows(onPrimaryDisplay isPrimary: Bool) -> Bool {
+        isPrimary || everyDisplay
     }
 
     /// Keys added later decode to their defaults so an older document still loads.
@@ -30,6 +39,7 @@ nonisolated struct DockWinterSettings: Codable, Equatable, Sendable {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         mode = try values.decodeIfPresent(DockWinterMode.self, forKey: .mode) ?? .seasonal
         snowfall = try values.decodeIfPresent(Bool.self, forKey: .snowfall) ?? true
+        everyDisplay = try values.decodeIfPresent(Bool.self, forKey: .everyDisplay) ?? false
     }
 }
 

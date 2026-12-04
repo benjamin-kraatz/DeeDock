@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// DOKK Winter: when the dock shows snow, and whether flakes fall. App-wide.
+/// DOKK Winter: when the dock shows snow, whether flakes fall, and on which displays. App-wide.
 struct DockWinterSettingsCard: View {
     @Binding var mode: DockWinterMode
     @Binding var snowfall: Bool
+    @Binding var everyDisplay: Bool
 
     var body: some View {
         SettingsCard(title: .winterTitle, footnote: .winterSettingsHelp) {
@@ -12,6 +13,8 @@ struct DockWinterSettingsCard: View {
                     .fixedSize()
             }
             SettingsToggleRow(title: .winterSnowfall, subtitle: .winterSnowfallHelp, isOn: $snowfall,
+                              disabled: mode == .off)
+            SettingsToggleRow(title: .winterEveryDisplay, subtitle: .winterEveryDisplayHelp, isOn: $everyDisplay,
                               disabled: mode == .off)
         }
     }
@@ -27,13 +30,13 @@ extension DockWinterMode {
 
 #if DEBUG
 #Preview("Winter, off") {
-    DockWinterSettingsCard(mode: .constant(.off), snowfall: .constant(true))
+    DockWinterSettingsCard(mode: .constant(.off), snowfall: .constant(true), everyDisplay: .constant(false))
         .padding(24)
         .frame(width: SettingsMetrics.columnWidth)
 }
 
 #Preview("Winter, seasonal, dark") {
-    DockWinterSettingsCard(mode: .constant(.seasonal), snowfall: .constant(true))
+    DockWinterSettingsCard(mode: .constant(.seasonal), snowfall: .constant(true), everyDisplay: .constant(true))
         .padding(24)
         .frame(width: SettingsMetrics.columnWidth)
         .preferredColorScheme(.dark)
