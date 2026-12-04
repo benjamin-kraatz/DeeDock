@@ -90,7 +90,12 @@ nonisolated struct DockWinterField {
             stepDrifts(dt, inputs: inputs)
             stepFlakes(dt, inputs: inputs)
         } else {
+            // An edge without snow never steps the drifts, so a cap knocked off before the dock
+            // moved there is filled at once; otherwise the scene could never settle.
             flakes.removeAll()
+            for index in drifts.indices where drifts[index].fill.contains(where: { $0 < 1 }) {
+                drifts[index].fill = drifts[index].fill.map { max($0, 1) }
+            }
         }
         stepPuffs(dt)
     }
