@@ -244,6 +244,7 @@ launches, and reset when sent:
 | `pin_unpin_undone` | **Undo** clicked on the toast that follows dragging a pin off a dock |
 | `app_activated_<trigger>` | app tile activations, including the context menu's Open (`menu`) and Return in the focused dock (`keyboard`) |
 | `soap_bubble_burst` | bursts played |
+| `winter_knock_off` | clicks on the dock that knocked DOKK Winter's snow off, above an icon or the glass around the click. Magnified icons that push through the snow are not counted |
 | `dock_group_expanded`, `dock_group_collapsed` | a collapsed app group opened or closed by click, keyboard, or VoiceOver |
 | `badge_new` | an app badge became new: it appeared, or its count rose past the one last acknowledged. Line icon docks show this as the red ring; the count does not depend on icon style |
 | `badge_acknowledged_dock_click`, `badge_acknowledged_activation`, `badge_acknowledged_frontmost` | a new badge was acknowledged by clicking its dock tile, by bringing its app to the front another way, or by arriving while its app was already frontmost |
@@ -454,6 +455,7 @@ their meaning, with `keyboard`, `menu`, and `voice_over` now reported where they
 | `vapor_folders_added` | `source` (`drop` on the orb or panel, `suggestion` for one Finder suggestion, `add_all`), `count` |
 | `vapor_deleted` | `count` (folders staged for deletion), `size` (`unknown`, `under_100mb`, `under_1gb`, `under_10gb`, `over_10gb`) |
 | `vapor_undo` | `count` (folders put back) |
+| `winter_mode_changed` | `from`, `to` (`off`, `seasonal`, `always`), `source` (`menu` for **Snow** in a tile menu, `settings` for **Features → Winter**). `setting_changed` with `key = winter_mode` reports the same change without its source. |
 
 Turning the notification feed on or off is `setting_changed` with `key = showNotificationFeed`.
 **Clear when closed** is `setting_changed` with `key = notificationFeedClearsOnClose`. The feed's

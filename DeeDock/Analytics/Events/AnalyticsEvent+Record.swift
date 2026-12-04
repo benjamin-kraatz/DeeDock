@@ -97,6 +97,7 @@ extension AnalyticsEvent {
         case .vaporFoldersAdded: "vapor_folders_added"
         case .vaporDeleted: "vapor_deleted"
         case .vaporUndo: "vapor_undo"
+        case .winterModeChanged: "winter_mode_changed"
         case .discoveryCallout: "discovery_callout"
         case .lineIconCoverage: "line_icon_coverage"
         case .toolOpened: "tool_opened"
@@ -334,6 +335,8 @@ extension AnalyticsEvent {
             ["count": .init(count), "size": .init(size)]
         case let .vaporUndo(count):
             ["count": .init(count)]
+        case let .winterModeChanged(from, to, source):
+            ["from": .init(from), "to": .init(to), "source": .init(source)]
         case let .discoveryCallout(destination, action):
             ["callout": .init(destination), "action": .init(action)]
         case let .lineIconCoverage(coverage):

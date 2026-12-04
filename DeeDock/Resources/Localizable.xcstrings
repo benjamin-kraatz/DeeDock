@@ -14331,6 +14331,24 @@
         }
       }
     },
+    "dockMenuSnow" : {
+      "comment" : "Checkable dock tile context-menu item that shows or hides DOKK Winter's snow and frost on every dock. Checked while the snow is showing.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schnee"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snow"
+          }
+        }
+      }
+    },
     "downloadsName" : {
       "comment" : "Built-in Downloads folder tile in the trailing dock section.",
       "extractionState" : "manual",
@@ -54326,6 +54344,186 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Search"
+          }
+        }
+      }
+    },
+    "winterModeAlways" : {
+      "comment" : "Winter mode choice: show snow all year.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Immer"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Always"
+          }
+        }
+      }
+    },
+    "winterModeOff" : {
+      "comment" : "Winter mode choice: never show snow on the dock.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        }
+      }
+    },
+    "winterModeSeasonal" : {
+      "comment" : "Winter mode choice: show snow only during the winter months of the Mac’s hemisphere.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisonal"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seasonal"
+          }
+        }
+      }
+    },
+    "winterSettingsHelp" : {
+      "comment" : "Footnote under the Winter settings card. Explains what the feature draws, how Seasonal is decided, and the accessibility behavior.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schnee setzt sich oben auf das Dock, und vergrößerte oder angeklickte Symbole stoßen ihn herunter. „Saisonal“ zeigt ihn von Dezember bis Februar, oder von Juni bis August, wenn deine Region auf der Südhalbkugel liegt. Mit „Bewegung reduzieren“ und im Stromsparmodus bleibt der Schnee still."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snow settles on the top of the dock, and magnified or clicked icons knock it off. Seasonal shows it from December to February, or June to August if your region is in the southern hemisphere. Reduce Motion and Low Power Mode keep the snow still."
+          }
+        }
+      }
+    },
+    "winterSettingsKeywords" : {
+      "comment" : "Space-separated search synonyms for the Winter settings page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Winter Schnee Schneefall Frost Eis kalt Jahreszeit Weihnachten Dezember saisonal Thema"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "winter snow snowfall frost ice cold season christmas december seasonal theme"
+          }
+        }
+      }
+    },
+    "winterShowSnow" : {
+      "comment" : "Label for the segmented choice of when the dock shows snow.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schnee zeigen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show snow"
+          }
+        }
+      }
+    },
+    "winterSnowfall" : {
+      "comment" : "Toggle for flakes falling above the dock while Winter is on.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schneefall"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falling snow"
+          }
+        }
+      }
+    },
+    "winterSnowfallHelp" : {
+      "comment" : "Subtitle under the falling-snow toggle in Winter settings.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leichte Flocken fallen und landen auf dem Dock. Schalte das aus, damit Schnee und Frost ruhig bleiben."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light flakes drift down and land on the dock. Turn off to keep the snow and frost still."
+          }
+        }
+      }
+    },
+    "winterSubtitle" : {
+      "comment" : "Description of DOKK Winter on the Features settings overview.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schnee auf dem Glas, Frost in den Ecken und leichter Schneefall über dem Dock."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snow on the glass, frost in the corners, and light snowfall above the dock."
+          }
+        }
+      }
+    },
+    "winterTitle" : {
+      "comment" : "Feature name for DOKK Winter: a snow cap, corner frost, and light snowfall drawn on the dock glass.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Winter"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Winter"
           }
         }
       }

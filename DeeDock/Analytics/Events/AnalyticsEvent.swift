@@ -222,6 +222,12 @@ enum AnalyticsEvent {
     case vaporDeleted(count: Int, size: AnalyticsVaporSizeBucket)
     /// Undo put folders back. `count` is how many were restored.
     case vaporUndo(count: Int)
+
+    // MARK: Winter
+
+    /// DOKK Winter's mode changed, and where. `setting_changed` reports the same change without
+    /// its source.
+    case winterModeChanged(from: DockWinterMode, to: DockWinterMode, source: AnalyticsWinterSource)
     case discoveryCallout(DiscoveryProposal.Destination, action: AnalyticsDiscoveryAction)
     /// How many installed and pinned apps have a Line glyph, with the bundle IDs of public apps
     /// that have none. Sent shortly after launch, at most every six hours.

@@ -74,6 +74,7 @@ final class DockPanelController {
         interaction.resetIslands = { [weak store] in store?.resetIslands() }
         interaction.arrangementMenu.setAutoHide = { [weak store] in store?.setAutoHide($0) }
         interaction.arrangementMenu.setAlignment = { [weak store] in store?.setAlignment($0) }
+        interaction.arrangementMenu.setWinterMode = { [weak store] in store?.setWinterMode($0) }
         interaction.setFolderPresentation = { [weak store] id, value in _ = store?.setFolderPresentation(value, for: id) }
         interaction.openTrash = { [weak store] in store?.openTrash() }
         interaction.emptyTrash = { [weak store] in store?.emptyTrash() }
@@ -140,6 +141,7 @@ final class DockPanelController {
         interaction.arrangementMenu.alignment = settings.alignment
         interaction.arrangementMenu.edge = settings.edge
         interaction.arrangementMenu.grouped = settings.groupTileMenus
+        interaction.arrangementMenu.winterMode = settings.winter.mode
         interaction.tooltipPreset = settings.tooltipPreset
         let exposedIDs = Set(store.entries.compactMap(\.target).map(\.hitID))
         interaction.retainHitRegions(exposedIDs)
@@ -153,6 +155,7 @@ final class DockPanelController {
         interaction.launchAnimation = settings.launchAnimation
         interaction.showAppBadgeCounts = settings.showAppBadgeCounts
         interaction.soapBubbles.isEnabled = settings.soapBubbleEffects
+        interaction.winter = settings.winter
         if !settings.soapBubbleEffects || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
             interaction.soapBubbles.removeAll()
         }
@@ -281,6 +284,9 @@ final class DockPanelController {
         }
         if let eventType {
             if [.leftMouseDown, .rightMouseDown, .otherMouseDown].contains(eventType), inside { mouseHeld = true }
+            if eventType == .leftMouseDown, interaction.winter.mode != .off, let pointer = interaction.pointer {
+                interaction.winterTap = DockWinterTap(serial: (interaction.winterTap?.serial ?? 0) + 1, point: pointer)
+            }
             if [.leftMouseUp, .rightMouseUp, .otherMouseUp].contains(eventType) { mouseHeld = false }
         }
         let suppress = pickerHeld || popoverHeld || windowPeekHeld || volumeCardHeld || idleSuspended || menuHeld || interaction.dragActive || store.errorMessage != nil

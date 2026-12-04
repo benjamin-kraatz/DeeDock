@@ -9,6 +9,16 @@ struct FeaturesPageContent: View {
     private var source: SettingsValueSource { context.source() }
     private var locked: Bool { context.isLocked() }
 
+    /// Winter's mode, also reporting where it was changed. The **Snow** menu item reports its own.
+    private var winterMode: Binding<DockWinterMode> {
+        let binding = source.binding(\.winter.mode)
+        return Binding(get: { binding.wrappedValue }, set: { mode in
+            let previous = binding.wrappedValue
+            binding.wrappedValue = mode
+            if mode != previous { Analytics.track(.winterModeChanged(from: previous, to: mode, source: .settings)) }
+        })
+    }
+
     var body: some View {
         switch page {
         case .islands:
@@ -111,6 +121,9 @@ struct FeaturesPageContent: View {
                                   isOn: source.binding(\.soapBubbleEffects))
             }
             .disabled(locked)
+        case .winter:
+            DockWinterSettingsCard(mode: winterMode, snowfall: source.binding(\.winter.snowfall))
+                .disabled(locked)
         default:
             EmptyView()
         }

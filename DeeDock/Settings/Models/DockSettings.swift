@@ -176,6 +176,8 @@ struct DockSettings: Codable, Equatable {
     /// Island glass: whether the dock splits into tinted islands and how they are drawn. App-wide;
     /// which pins form which island is per display (`DockIslandPlan`).
     var islands = DockIslandSettings()
+    /// DOKK Winter: snow cap, frost, and snowfall on the glass. App-wide, off by default.
+    var winter = DockWinterSettings()
 
     static let defaults = DockSettings()
 
@@ -234,7 +236,7 @@ extension DockSettings {
         case iconSize, magnification, itemSpacing, cornerRadius, runningIndicatorStyle, iconStyle, launcherLineIcons, lineIconMotion, animateIndicators, launchAnimation, soapBubbleEffects, edge, alignment, positionReference, behavior
         case alongEdgeOffset = "horizontalOffset"
         case edgeDistance = "bottomDistance"
-        case islands
+        case islands, winter
     }
 
     /// Keys read once to migrate older documents, never written.
@@ -315,5 +317,6 @@ extension DockSettings {
         positionReference = try values.decode(PositionReference.self, forKey: .positionReference)
         behavior = values.contains(.behavior) ? try values.decode(DockBehaviorSettings.self, forKey: .behavior) : DockBehaviorSettings()
         islands = try values.decodeIfPresent(DockIslandSettings.self, forKey: .islands) ?? DockIslandSettings()
+        winter = try values.decodeIfPresent(DockWinterSettings.self, forKey: .winter) ?? DockWinterSettings()
     }
 }
