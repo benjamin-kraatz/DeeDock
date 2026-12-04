@@ -113,7 +113,7 @@ final class DockFireworksController {
     func rearm(force: Bool = false) {
         guard running else { return }
         let now = Date()
-        let calendar = Calendar.current
+        let calendar = DockHolidayCalendar.localGregorian
         let day = calendar.dateComponents([.month, .day], from: now)
         guard day.month == 12, let dayOfMonth = day.day, dayOfMonth >= 30,
               let window = DockHolidayCalendar.countdown(forYearOf: now, calendar: calendar),
@@ -151,7 +151,7 @@ final class DockFireworksController {
         let elapsed = CGFloat(max(0, now.timeIntervalSince(window.start)))
         let motion = !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         let amount: CGFloat = ProcessInfo.processInfo.isLowPowerModeEnabled ? 0.5 : 1
-        let year = String(Calendar.current.component(.year, from: window.midnight))
+        let year = String(DockHolidayCalendar.localGregorian.component(.year, from: window.midnight))
         let yearPoints = motion ? DockFireworksYearGlyphs.points(for: year) : []
         for dock in docks() {
             guard let sources = dock.holidayCountdownSources(), let frame = dock.holidayScreenFrame else { continue }

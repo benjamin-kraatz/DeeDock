@@ -310,8 +310,9 @@ final class DockPanelController {
         if let eventType {
             if [.leftMouseDown, .rightMouseDown, .otherMouseDown].contains(eventType), inside { mouseHeld = true }
             if eventType == .leftMouseDown, onHolidayPart {
+                let start = sample.inverse(point)
                 interaction.holidayGrab = DockHolidayGrab(serial: (interaction.holidayGrab?.serial ?? 0) + 1,
-                                                          point: sample.inverse(point), released: false)
+                                                          start: start, point: start, released: false)
             } else if eventType == .leftMouseDown, interaction.winter.mode != .off, let pointer = interaction.pointer {
                 interaction.winterTap = DockWinterTap(serial: (interaction.winterTap?.serial ?? 0) + 1, point: pointer)
             }

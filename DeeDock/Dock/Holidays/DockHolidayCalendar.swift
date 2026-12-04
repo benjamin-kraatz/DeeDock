@@ -39,10 +39,18 @@ nonisolated struct DockHolidayEffects: Equatable, Sendable {
 /// - Glitter from 30 Dec to 1 Jan.
 /// - Launch fireworks on 31 Dec and 1 Jan, and the midnight countdown on 31 Dec.
 nonisolated enum DockHolidayCalendar {
+    /// The Gregorian calendar in the Mac's time zone. The holidays are Gregorian dates, so the
+    /// user's own calendar system (Hebrew, Buddhist, Japanese, …) must not reinterpret them.
+    static var localGregorian: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        return calendar
+    }
+
     /// Seconds the countdown runs before midnight.
     static let countdownLength: TimeInterval = 10
 
-    static func effects(on date: Date, calendar: Calendar = .current) -> DockHolidayEffects {
+    static func effects(on date: Date, calendar: Calendar = DockHolidayCalendar.localGregorian) -> DockHolidayEffects {
         let parts = calendar.dateComponents([.year, .month, .day], from: date)
         guard let year = parts.year, let month = parts.month, let day = parts.day else { return .none }
         var effects = DockHolidayEffects()
@@ -64,7 +72,7 @@ nonisolated enum DockHolidayCalendar {
     }
 
     /// The fourth Advent Sunday of `year`: the last Sunday on or before 24 Dec.
-    static func fourthAdvent(year: Int, calendar: Calendar = .current) -> Date? {
+    static func fourthAdvent(year: Int, calendar: Calendar = DockHolidayCalendar.localGregorian) -> Date? {
         guard let christmasEve = calendar.date(from: DateComponents(year: year, month: 12, day: 24)) else { return nil }
         // Gregorian weekday: 1 is Sunday.
         let weekday = calendar.component(.weekday, from: christmasEve)
@@ -81,7 +89,7 @@ nonisolated enum DockHolidayCalendar {
     }
 
     /// The countdown's start, 23:59:50 on 31 Dec of `date`'s year, and the midnight it ends at.
-    static func countdown(forYearOf date: Date, calendar: Calendar = .current) -> (start: Date, midnight: Date)? {
+    static func countdown(forYearOf date: Date, calendar: Calendar = DockHolidayCalendar.localGregorian) -> (start: Date, midnight: Date)? {
         let year = calendar.component(.year, from: date)
         guard let midnight = calendar.date(from: DateComponents(year: year + 1, month: 1, day: 1)) else { return nil }
         return (midnight.addingTimeInterval(-countdownLength), midnight)
@@ -89,7 +97,7 @@ nonisolated enum DockHolidayCalendar {
 
     /// The next moment after `date` when the effects can change: the next local midnight, or the
     /// countdown's start on 31 Dec. Overlays schedule their day checks from this.
-    static func nextChange(after date: Date, calendar: Calendar = .current) -> Date {
+    static func nextChange(after date: Date, calendar: Calendar = DockHolidayCalendar.localGregorian) -> Date {
         let midnight = calendar.nextDate(after: date, matching: DateComponents(hour: 0, minute: 0, second: 0),
                                          matchingPolicy: .nextTime) ?? date.addingTimeInterval(3600)
         if let countdown = countdown(forYearOf: date, calendar: calendar), countdown.start > date, countdown.start < midnight {

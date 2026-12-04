@@ -50,11 +50,10 @@ struct DockHolidayHat {
         return CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)
     }
 
-    /// Whether a canvas point lands on the hat.
+    /// Whether a canvas point lands on the hat: the same square as ``hitRect``, so every press the
+    /// panel routes to the hat makes it hop.
     func hits(_ point: CGPoint) -> Bool {
-        guard let pose else { return false }
-        let center = hitCenter(pose)
-        return hypot(point.x - center.x, point.y - center.y) < 26 * pose.scale
+        hitRect?.contains(point) ?? false
     }
 
     /// A click on the hat: it hops 18 pt and its pompom kicks. Ignored mid-hop and with motion off.

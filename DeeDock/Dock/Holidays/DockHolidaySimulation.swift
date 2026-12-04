@@ -124,19 +124,21 @@ final class DockHolidaySimulation {
                             interaction: DockInteraction) {
         guard let grab else { handledGrab = handledGrab ?? 0; return }
         let point = CGPoint(x: grab.point.x - offset, y: grab.point.y)
+        let start = CGPoint(x: grab.start.x - offset, y: grab.start.y)
         guard let handled = handledGrab else { handledGrab = grab.serial; return }
         if grab.serial != handled {
             handledGrab = grab.serial
             lightsHoldGrab = false
-            if effects.hat, hat.hits(point) {
+            if effects.hat, hat.hits(start) {
                 if hat.hop(animates: frame.animates) { Analytics.count(.holidayHatHop) }
                 return
             }
-            guard effects.lights, lights.hits(point) else { return }
+            guard effects.lights, lights.hits(start) else { return }
             lightsHoldGrab = true
-            lastGrabPoint = point
-            apply(lights.grab(.began(point), frame: frame), interaction: interaction)
-            // A click shorter than one frame arrives already released.
+            lastGrabPoint = start
+            apply(lights.grab(.began(start), frame: frame), interaction: interaction)
+            // A quick pull may already be under way, or over, by the first frame that sees the press.
+            if point != start { lastGrabPoint = point; apply(lights.grab(.moved(point), frame: frame), interaction: interaction) }
             if grab.released { endLightsGrab(at: point, frame: frame, interaction: interaction) }
             return
         }
@@ -158,10 +160,15 @@ final class DockHolidaySimulation {
     private func apply(_ event: DockHolidayLightsEvent?, interaction: DockInteraction) {
         switch event {
         case .togglePattern?:
-            var winter = interaction.arrangementMenu.winter
-            winter.lightPattern = winter.lightPattern == .cycle ? .twinkle : .cycle
-            interaction.arrangementMenu.setWinter?(winter)
-            Analytics.count(.holidayLightsPattern)
+            // This runs inside the timeline's view update; saving reconfigures every dock, so it
+            // waits a turn and reads the settings current then.
+            Task { @MainActor [weak interaction] in
+                guard let interaction, let set = interaction.arrangementMenu.setWinter else { return }
+                var winter = interaction.arrangementMenu.winter
+                winter.lightPattern = winter.lightPattern == .cycle ? .twinkle : .cycle
+                set(winter)
+                Analytics.count(.holidayLightsPattern)
+            }
         case .unplugged?: Analytics.count(.holidayLightsPlug(pluggedIn: false))
         case .pluggedIn?: Analytics.count(.holidayLightsPlug(pluggedIn: true))
         case nil: break

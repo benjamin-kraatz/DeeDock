@@ -171,11 +171,12 @@ nonisolated struct DockFireworksField {
     ///   - targetX: Where it drifts to. Within 280 pt of `point` when nil. Kept 100 pt from the edges.
     ///   - small: A countdown volley rocket, with a smaller peony burst.
     ///   - amount: Spark count multiplier, 0.5 in Low Power Mode.
+    ///   - volley: A midnight volley rocket, which every tile gets however many are in flight.
     /// - Returns: False when ``maxRockets`` are already in flight and the rocket was dropped.
     @discardableResult
     mutating func fire(from point: CGPoint, tint: DockHolidayTint, delay: CGFloat = 0, apexY: CGFloat? = nil,
-                       targetX: CGFloat? = nil, small: Bool = false, amount: CGFloat = 1) -> Bool {
-        guard rockets.count < Self.maxRockets else { return false }
+                       targetX: CGFloat? = nil, small: Bool = false, amount: CGFloat = 1, volley: Bool = false) -> Bool {
+        guard volley || rockets.count < Self.maxRockets else { return false }
         let apex = apexY ?? rand(80, 310)
         let g = Self.rocketGravity
         // Launch speed that reaches the apex exactly; at least 60 pt of climb on a short display.
@@ -269,7 +270,7 @@ nonisolated struct DockFireworksField {
             fire(from: tile.point, tint: tile.tint, delay: k * 0.06,
                  apexY: 70 + CGFloat(index % 4) * 45 + rand(0, 30),
                  targetX: left + k * (span / CGFloat(max(1, count - 1))) + rand(-30, 30),
-                 small: true, amount: countdown.amount)
+                 small: true, amount: countdown.amount, volley: true)
         }
     }
 

@@ -52,6 +52,10 @@ struct DockHolidayIcon: Equatable {
 struct DockHolidayGrab: Equatable {
     /// Grows with every press, so the overlay can tell a new press from a moved one.
     var serial: Int
+    /// Where the press landed. The part it hit is decided from this, even when the pointer has
+    /// already moved on by the overlay's next frame.
+    var start: CGPoint
+    /// Where the pointer is now.
     var point: CGPoint
     /// True once the button is up. The last point is where it was released.
     var released: Bool

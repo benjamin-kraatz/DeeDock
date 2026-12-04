@@ -33,6 +33,8 @@ struct DockHolidayOverlay: View {
         TimelineView(DockHolidaySchedule()) { day in
             if layout.edge == .bottom, DockHolidayCalendar.effects(on: day.date).drawsOnDock {
                 scene
+                    // The last holiday day ended under a running dock: nothing may keep taking clicks.
+                    .onDisappear { interaction.holidayHitRects = [] }
             }
         }
         .frame(width: layout.canvasSize.width, height: layout.canvasSize.height)
