@@ -54348,6 +54348,42 @@
         }
       }
     },
+    "winterEveryDisplay" : {
+      "comment" : "Toggle in Settings › Features › Winter that shows the snow on the dock of every display, not only the main one.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf allen Bildschirmen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On every display"
+          }
+        }
+      }
+    },
+    "winterEveryDisplayHelp" : {
+      "comment" : "Subtitle under the On every display toggle in Settings › Features › Winter. The main display is the one with the menu bar.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus spart Akku: Dann hat nur das Dock auf dem Hauptbildschirm Schnee."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off saves battery: only the dock on the main display gets snow."
+          }
+        }
+      }
+    },
     "winterModeAlways" : {
       "comment" : "Winter mode choice: show snow all year.",
       "extractionState" : "manual",

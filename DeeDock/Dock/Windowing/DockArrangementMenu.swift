@@ -7,7 +7,7 @@ import AppKit
 /// builds. `NSMenuItem.target` is weak, so the owner has to outlive any menu that holds these
 /// items; the interaction does.
 ///
-/// The panel controller keeps ``autoHide``, ``alignment``, ``edge``, ``grouped``, and ``winterMode``
+/// The panel controller keeps ``autoHide``, ``alignment``, ``edge``, ``grouped``, and ``winter``
 /// in step with the display's effective settings. The setters write where the display's value comes
 /// from, so a change here matches the same change in Settings.
 @MainActor
@@ -25,11 +25,14 @@ final class DockArrangementMenu: NSObject {
     var setAutoHide: ((Bool) -> Void)?
     /// Saves the chosen alignment. Called on the main queue after the menu closes, and only for a new value.
     var setAlignment: ((DockSettings.Alignment) -> Void)?
-    /// DOKK Winter's app-wide mode, which decides whether **Snow** is checked.
-    var winterMode = DockWinterSettings().mode
-    /// Saves a new DOKK Winter mode for every dock. Called on the main queue after the menu closes.
+    /// DOKK Winter's app-wide settings.
+    var winter = DockWinterSettings()
+    /// Whether this display's dock shows winter when its mode is active: the main display's always
+    /// does, the others only with **On every display**. **Snow** is checked when it shows here.
+    var winterHere = true
+    /// Saves new DOKK Winter settings for every dock. Called on the main queue after the menu closes.
     /// Nil leaves **Snow** out of the group.
-    var setWinterMode: ((DockWinterMode) -> Void)?
+    var setWinter: ((DockWinterSettings) -> Void)?
 
     /// Whether the panel wired both setters. Previews leave them nil and get no group.
     private var isWired: Bool { setAutoHide != nil && setAlignment != nil }
@@ -99,11 +102,11 @@ final class DockArrangementMenu: NSObject {
         position.submenu = submenu
         menu.addItem(position)
 
-        guard setWinterMode != nil else { return }
+        guard setWinter != nil else { return }
         let snow = NSMenuItem(title: String(localized: .dockMenuSnow), action: #selector(toggleSnow), keyEquivalent: "")
         snow.target = self
-        // Checked when snow is on screen now, so Seasonal outside winter reads as off.
-        snow.state = DockWinterSeason.isActive(winterMode, on: .now) ? .on : .off
+        // Checked when snow is on this dock now, so Seasonal outside winter reads as off.
+        snow.state = winterHere && DockWinterSeason.isActive(winter.mode, on: .now) ? .on : .off
         snow.image = NSImage(systemSymbolName: "snowflake", accessibilityDescription: nil)
         menu.addItem(snow)
     }
@@ -115,16 +118,24 @@ final class DockArrangementMenu: NSObject {
         DispatchQueue.main.async { Analytics.performing(.menu) { set?(enabled) } }
     }
 
-    /// Hides the snow, or shows it. Showing picks Seasonal during winter, so the snow still leaves
-    /// on its own in spring, and Always outside it, where Seasonal would show nothing.
+    /// Hides the snow everywhere, or shows it on this dock. Showing picks Seasonal during winter,
+    /// so the snow still leaves on its own in spring, and Always outside it, where Seasonal would
+    /// show nothing. On a display other than the main one it also turns on **On every display**.
     @objc private func toggleSnow() {
         let now = Date.now
-        let mode: DockWinterMode = DockWinterSeason.isActive(winterMode, on: now) ? .off
-            : DockWinterSeason.isActive(.seasonal, on: now) ? .seasonal : .always
-        let set = setWinterMode, previous = winterMode
+        var next = winter
+        if winterHere && DockWinterSeason.isActive(winter.mode, on: now) {
+            next.mode = .off
+        } else {
+            if !DockWinterSeason.isActive(next.mode, on: now) {
+                next.mode = DockWinterSeason.isActive(.seasonal, on: now) ? .seasonal : .always
+            }
+            if !winterHere { next.everyDisplay = true }
+        }
+        let set = setWinter, previous = winter.mode
         DispatchQueue.main.async {
-            Analytics.performing(.menu) { set?(mode) }
-            if mode != previous { Analytics.track(.winterModeChanged(from: previous, to: mode, source: .menu)) }
+            Analytics.performing(.menu) { set?(next) }
+            if next.mode != previous { Analytics.track(.winterModeChanged(from: previous, to: next.mode, source: .menu)) }
         }
     }
 

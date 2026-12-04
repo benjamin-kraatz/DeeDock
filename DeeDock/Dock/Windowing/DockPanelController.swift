@@ -74,7 +74,7 @@ final class DockPanelController {
         interaction.resetIslands = { [weak store] in store?.resetIslands() }
         interaction.arrangementMenu.setAutoHide = { [weak store] in store?.setAutoHide($0) }
         interaction.arrangementMenu.setAlignment = { [weak store] in store?.setAlignment($0) }
-        interaction.arrangementMenu.setWinterMode = { [weak store] in store?.setWinterMode($0) }
+        interaction.arrangementMenu.setWinter = { [weak store] in store?.setWinter($0) }
         interaction.setFolderPresentation = { [weak store] id, value in _ = store?.setFolderPresentation(value, for: id) }
         interaction.openTrash = { [weak store] in store?.openTrash() }
         interaction.emptyTrash = { [weak store] in store?.emptyTrash() }
@@ -141,7 +141,9 @@ final class DockPanelController {
         interaction.arrangementMenu.alignment = settings.alignment
         interaction.arrangementMenu.edge = settings.edge
         interaction.arrangementMenu.grouped = settings.groupTileMenus
-        interaction.arrangementMenu.winterMode = settings.winter.mode
+        let winterHere = settings.winter.shows(onPrimaryDisplay: display.isPrimary)
+        interaction.arrangementMenu.winter = settings.winter
+        interaction.arrangementMenu.winterHere = winterHere
         interaction.tooltipPreset = settings.tooltipPreset
         let exposedIDs = Set(store.entries.compactMap(\.target).map(\.hitID))
         interaction.retainHitRegions(exposedIDs)
@@ -155,7 +157,10 @@ final class DockPanelController {
         interaction.launchAnimation = settings.launchAnimation
         interaction.showAppBadgeCounts = settings.showAppBadgeCounts
         interaction.soapBubbles.isEnabled = settings.soapBubbleEffects
-        interaction.winter = settings.winter
+        // A dock that does not show winter gets it switched off, so it draws and runs nothing.
+        var winter = settings.winter
+        if !winterHere { winter.mode = .off }
+        interaction.winter = winter
         if !settings.soapBubbleEffects || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
             interaction.soapBubbles.removeAll()
         }

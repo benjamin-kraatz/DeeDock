@@ -214,9 +214,9 @@ final class DockStore {
         profiles.updateInheritedSource(displayID, keyPath: \.alignment, to: alignment)
     }
 
-    /// Sets DOKK Winter's mode in the shared defaults. Winter is app-wide, so every dock follows.
-    func setWinterMode(_ mode: DockWinterMode) {
-        profiles.defaults.update(\.winter.mode, to: mode)
+    /// Saves DOKK Winter's settings in the shared defaults. Winter is app-wide, so every dock follows.
+    func setWinter(_ winter: DockWinterSettings) {
+        profiles.defaults.update(\.winter, to: winter)
     }
 
     private func refreshEntries() {

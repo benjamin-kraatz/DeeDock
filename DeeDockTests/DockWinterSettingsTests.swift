@@ -15,6 +15,7 @@ struct DockWinterSettingsTests {
         let migrated = try JSONDecoder().decode(DockSettings.self, from: JSONSerialization.data(withJSONObject: legacy))
         #expect(migrated.winter == .defaults)
         #expect(migrated.winter.mode == .seasonal)
+        #expect(!migrated.winter.everyDisplay)
     }
 
     @Test("Seasonal follows the hemisphere's winter months")
