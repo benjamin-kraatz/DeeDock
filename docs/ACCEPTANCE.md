@@ -18,6 +18,8 @@ Validation on 2026-12-05: `xcodebuild -scheme DeeDock -configuration Debug -deri
 - Vision keeps about 80–100 MB in DOKK after the first copied picture is read.
 - ⌥Space is a common launcher shortcut and types a non-breaking space in text fields; while DOKK holds it, that character can't be typed with it.
 - Clicks from the panel don't feed Lookout's click log.
+- A copy is credited to the app that was in front when the pasteboard changed, checked at every app switch. An excluded app that writes to the pasteboard in the instant it comes to the front could still be credited to the app before it.
+- Paste checks the target app, the panel session and the pasteboard right before ⌘V, but not the window: clicking another window of the same app in the 220 ms before ⌘V pastes there.
 
 ### Required hands-on acceptance
 
