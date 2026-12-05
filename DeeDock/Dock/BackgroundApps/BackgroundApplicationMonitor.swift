@@ -231,7 +231,12 @@ final class BackgroundApplicationMonitor {
             }
         }
         guard !Self.hasRunningInstance(of: url) else { return 0 }
-        return listings[0].intersection(listings[1]).filter { $0.send(signal) }.count
+        // Related coalitions can hold any app's processes. The reader leaves out foreground
+        // apps' PIDs, and this re-check guards against a record that omitted one.
+        let regularPIDs = Set(NSWorkspace.shared.runningApplications
+            .filter { $0.activationPolicy == .regular }.map(\.processIdentifier))
+        return listings[0].intersection(listings[1])
+            .filter { !regularPIDs.contains($0.pid) && $0.send(signal) }.count
     }
 
     private func apply(_ result: Result<[BackgroundApplication], LaunchServicesBackgroundReader.Unavailability>) {
