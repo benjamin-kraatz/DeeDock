@@ -13,8 +13,9 @@ nonisolated enum LookoutPanelGeometry {
     static let panelSize = CGSize(width: 900, height: 560)
     /// The smallest the panel shrinks to on a small display.
     static let minimumSize = CGSize(width: 620, height: 400)
-    /// Room for the shadow around the glass.
-    static let shadowMargin: CGFloat = 56
+    /// Room for the shadow around the glass: its far shadow (36 pt blur, 22 pt down, `LookoutPanelShadow`) has faded
+    /// out before the window's bottom edge.
+    static let shadowMargin: CGFloat = 72
     /// The least space between the panel and the visible frame's edges.
     static let screenMargin: CGFloat = 24
     /// The share of the leftover height above the panel.

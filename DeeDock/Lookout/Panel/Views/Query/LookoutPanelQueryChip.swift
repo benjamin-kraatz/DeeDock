@@ -25,8 +25,9 @@ struct LookoutPanelQueryChip: View {
                     .frame(width: 16, height: 16)
                     .background(hoversRemove ? style.chipHigh : .clear, in: Circle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.lookoutPanelPress)
             .onHover { hoversRemove = $0 }
+            .animation(LookoutPanelMotion.hover, value: hoversRemove)
             .accessibilityLabel(Text(.lookoutPanelChipRemove))
         }
         .padding(.leading, 5)

@@ -26,10 +26,10 @@ struct LookoutPanelPreviewPane: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        // The actions sit at the bottom (the mockup's `margin-top: auto`): the column fills the height and each
-        // preview ends with a spacer above its actions. The text well and the picture are capped, so it fits.
-        .padding(.horizontal, 18)
-        .padding(.top, 18)
+        // Each preview lays itself out in a `LookoutPanelPreviewColumn`: its actions at the bottom (the mockup's
+        // `margin-top: auto`), what's above them scrolling when it's too tall.
+        .padding(.horizontal, LookoutPanelStyle.previewPadding)
+        .padding(.top, LookoutPanelStyle.previewPadding)
         .padding(.bottom, 14)
         .frame(width: LookoutPanelStyle.previewWidth)
         .frame(maxHeight: .infinity, alignment: .top)

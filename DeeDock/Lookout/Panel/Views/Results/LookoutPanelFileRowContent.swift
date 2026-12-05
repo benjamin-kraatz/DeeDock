@@ -34,23 +34,22 @@ struct LookoutPanelFileRowContent: View {
 
     @ViewBuilder private func thumbnail(_ file: HubFileItem) -> some View {
         if item.isPicture {
-            LookoutThumbnail(item: file, kind: .picture, size: 32, cornerRadius: 6)
-                .frame(width: 44, height: 32)
+            LookoutPanelFilePicture(file: file, style: .row)
         } else {
             HubFilesItemIcon(item: file, size: 30)
                 .frame(width: 32, height: 32)
         }
     }
 
-    /// "Documents › Home · …the flat at Lindenstraße 14…", with Lookout's matched words marked.
-    private func detail(_ file: HubFileItem) -> some View {
+    /// "Documents › Home · …the flat at Lindenstraße 14…", with Lookout's matched words marked. One text, so a long
+    /// line is cut once at its end rather than in both halves.
+    @ViewBuilder private func detail(_ file: HubFileItem) -> some View {
         let location = LookoutLocation.text(forParentOf: file.url.path, home: NSHomeDirectory())
-        return HStack(spacing: 0) {
+        if case .lookout(let hit) = item, let excerpt = hit.displayText, !excerpt.isEmpty {
+            LookoutPanelMarkedText(text: hit.excerpt ?? "", terms: terms, marked: hit.snippet,
+                                   prefix: location + " · ")
+        } else {
             Text(verbatim: location)
-            if case .lookout(let hit) = item, let excerpt = hit.displayText, !excerpt.isEmpty {
-                Text(verbatim: " · ")
-                LookoutPanelMarkedText(text: hit.excerpt ?? "", terms: terms, marked: hit.snippet)
-            }
         }
     }
 }

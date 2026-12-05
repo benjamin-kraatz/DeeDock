@@ -425,6 +425,57 @@ Type after the chip to add words to the picture, such as "at night" or "in a gla
 
 Press ⌫ in the empty search field, or click ✕ on the chip, to go back to the words you searched before the picture. **Back to “…”** above the results does the same. Delete the words you typed after the chip to search with the picture alone again. The clear button or Escape clears everything.
 
+### The Lookout panel
+
+Press ⌥Space in any app to open the Lookout panel, a search field over the app you're in. Typing goes to the panel, and the app stays in front, so pasting a result lands where you were. Escape or a click outside closes it. The panel searches three things at once, in this order:
+
+- **Clipboard**: what you copied, when Clipboard is on (see below).
+- **Files · names**: Spotlight's name matches.
+- **Files · by meaning**: Lookout's matches, when Lookout is set up. Otherwise the section offers to set it up.
+
+Results that fit less clearly fold under **Weaker clip matches** and **Weaker matches**. The scope bar filters by **All**, **Clipboard**, **Files**, or **Pictures**; Tab and ⇧Tab move between them. With an empty field, the panel shows your recent clips and a few example searches.
+
+Up and Down select a result, and the column on the right shows it: a clip's full text or picture, the text read from the picture, where it was copied from, and how long it's kept; a file's name, place, and the passage that matched. The keys:
+
+| Key | Clip | File |
+| --- | --- | --- |
+| Return | Paste in the app you were in | Open |
+| ⌘C | Copy | Copy the file |
+| ⌘Return | Search with this clip's text or picture | Find Similar |
+| ⌘P | Pin, or unpin | |
+| ⌘⌫ | Delete, with **Undo** for 5 seconds | |
+| ⌘S | Save a picture to Downloads | |
+| ⌘R | | Show in Finder |
+
+Double-clicking a result does what Return does. **Search with this** puts the clip in the search field as a chip; ⌫ in the empty field or Escape takes it out again. Pasting for you needs Accessibility access for DOKK. Without it, the panel copies the clip and says to press ⌘V.
+
+To turn the shortcut off, use **Settings → Lookout → Open Lookout with ⌥Space**. If another app already holds ⌥Space, such as a launcher, the setting says so.
+
+### Clipboard
+
+Clipboard is off until you turn it on, with **Turn On…** in the panel or **Settings → Lookout → Search what you copied**. When it's on, DOKK keeps the text and pictures you copy, a moment after you copy them, and you can find them in the panel by what they say or show, not only by their exact words. Pictures get their text read too, so a copied screenshot of a receipt is found by the shop's name.
+
+DOKK never keeps:
+
+- copies an app marks as private, temporary, or generated, which is what password managers do;
+- copies that look like keys or access tokens;
+- copies from apps under **Don't keep copies from**, which starts with Keychain Access and Passwords;
+- anything copied while Clipboard is paused, with **Pause** in the panel or Settings.
+
+With an empty search, the panel says how many copies were marked private and not kept, without showing them.
+
+Clips are kept for 30 days unless you choose 7 or 90 days, or **Until removed**. Pinned clips stay until you remove them. **Delete All Clips** removes every clip and keeps Clipboard on. Turning Clipboard off asks first, then removes every clip, pinned ones too.
+
+Clips are stored with Lookout's index on this Mac and are never logged or sent anywhere. When usage-data sharing is on, DOKK sends counts only. Clips are found by meaning once Lookout's model is downloaded; before that, they're found by their words. If macOS is set to ask each time DOKK reads what you copy, Clipboard waits and Settings says where to allow it.
+
+### Answers
+
+When what you type reads like a question, such as "where was the flat?" or "wann geht mein Flug?", the panel answers it above the results once you stop typing. It starts with a question word, ends with a question mark, or is four words or longer. The results show as usual meanwhile, and the answer never holds them up.
+
+Apple's on-device model reads the top results, clips and files, and writes one or two sentences in the language of the question, with the key value in bold. Numbered chips under the answer name its sources; click one to select that result. **Copy** copies the bold value, and **Paste in …** or ⌥Return pastes it into the app you were in.
+
+The panel shows an answer only when it can check it: the passage the model quoted must be in a source it cites, and the bold value must be there too. Otherwise it says "No answer in your clips and files. Results below." Answers need Apple Intelligence. Without it, the panel says so once and stays a search panel. The question and the results never leave this Mac.
+
 ### Lookout settings
 
 **Settings → Lookout** has these options:

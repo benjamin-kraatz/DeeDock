@@ -9,6 +9,7 @@ struct LookoutPanelToastView: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 11, style: .continuous)
         HStack(spacing: 12) {
             Text(verbatim: toast.message)
                 .foregroundStyle(Color(white: 0.96))
@@ -19,15 +20,17 @@ struct LookoutPanelToastView: View {
                         .fontWeight(.semibold)
                         .foregroundStyle(LookoutPanelStyle.toastLink)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.lookoutPanelPress)
             }
         }
         .font(.system(size: 12.5))
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
-        .frame(maxWidth: 520)
-        .background(LookoutPanelStyle(scheme).toast, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+        .background(LookoutPanelStyle(scheme).toast, in: shape)
+        .overlay { shape.strokeBorder(.white.opacity(0.1), lineWidth: 0.5) }
         .shadow(color: .black.opacity(0.35), radius: 15, y: 10)
+        // As wide as its words, up to 520 pt, where a long sentence wraps.
+        .frame(maxWidth: 520)
         .accessibilityElement(children: .combine)
         .onAppear {
             AccessibilityNotification.Announcement(toast.message).post()

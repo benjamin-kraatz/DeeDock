@@ -20,7 +20,7 @@ struct LookoutPanelActionButton: View {
             HStack(spacing: 9) {
                 Image(systemName: symbol)
                     .font(.system(size: 13))
-                    .frame(width: 16)
+                    .frame(width: 16, height: 16)
                     .accessibilityHidden(true)
                 title
                     .lineLimit(1)
@@ -37,8 +37,9 @@ struct LookoutPanelActionButton: View {
             .background(background, in: shape)
             .contentShape(shape)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.lookoutPanelPress)
         .onHover { hovered = $0 }
+        .animation(LookoutPanelMotion.hover, value: hovered)
     }
 
     private var foreground: Color {

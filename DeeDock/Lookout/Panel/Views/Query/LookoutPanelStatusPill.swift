@@ -28,6 +28,9 @@ struct LookoutPanelStatusPill: View {
         .padding(.vertical, 4)
         .background(LookoutPanelStyle(scheme).chip, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
         .fixedSize()
+        // The words change in place ("Lookout ready" ↔ "Adding a clip…"): they cross-fade, and the query row
+        // animates the pill's new width (`LookoutPanelQueryRow`).
+        .contentTransition(.opacity)
         .accessibilityElement(children: .combine)
         .onChange(of: breathes, initial: true) { _, breathes in
             dim = false

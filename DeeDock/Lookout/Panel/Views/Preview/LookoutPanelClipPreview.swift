@@ -12,16 +12,21 @@ struct LookoutPanelClipPreview: View {
 
     @Environment(\.colorScheme) private var scheme
 
+    /// The picture's height at most, so the start of "Text in picture" shows under it above the six actions.
+    private static let pictureMaxHeight: CGFloat = 124
+
     var body: some View {
         let style = LookoutPanelStyle(scheme)
-        VStack(alignment: .leading, spacing: 12) {
+        LookoutPanelPreviewColumn {
             LookoutPanelPreviewHeader(kind: kindTitle, color: style.clip, detail: LookoutPanelClipText.source(clip),
                                       when: LookoutPanelClipText.when(clip.copiedAt))
             if clip.kind == .picture {
+                let size = LookoutPanelStyle.previewPictureSize(aspectRatio: aspectRatio,
+                                                                maxHeight: Self.pictureMaxHeight)
                 LookoutPanelClipPicture(url: clip.pictureURL ?? clip.thumbnailURL, fills: false, cornerRadius: 12)
-                    .aspectRatio(aspectRatio, contentMode: .fit)
-                    .frame(maxWidth: .infinity, maxHeight: 200)
+                    .frame(width: size.width, height: size.height)
                     .shadow(color: .black.opacity(0.2), radius: 9, y: 6)
+                    .frame(maxWidth: .infinity)
                 if let ocr = detail?.ocrText ?? clip.ocrPreview, !ocr.isEmpty {
                     LookoutPanelCaptionBlock(title: .lookoutPanelTextInPicture, text: ocr, terms: model.highlightTerms)
                 }
@@ -31,7 +36,7 @@ struct LookoutPanelClipPreview: View {
             }
             LookoutPanelDetailList(rows: detailRows)
             LookoutPanelWhyTags(meaning: match == .meaning || match == .both, words: match == .words || match == .both)
-            Spacer(minLength: 0)
+        } actions: {
             actions
         }
     }
@@ -99,7 +104,8 @@ struct LookoutPanelClipPreview: View {
     }
 }
 
-/// A text clip's full text in a soft well (the mockup's `.full`), selectable, scrolling past 170 pt.
+/// A text clip's full text in a soft well (the mockup's `.full`), selectable. It scrolls past 116 pt (the mockup's
+/// 170), about six lines: with that the details and the five actions under it fit the pane without scrolling.
 private struct LookoutPanelClipTextWell: View {
     let text: String
     let terms: [String]
@@ -120,7 +126,7 @@ private struct LookoutPanelClipTextWell: View {
                 .padding(.vertical, 12)
         }
         .scrollIndicators(.never)
-        .frame(maxHeight: 170)
+        .frame(maxHeight: 116)
         .fixedSize(horizontal: false, vertical: true)
         .background(style.card, in: shape)
         .overlay { shape.strokeBorder(style.line, lineWidth: 0.5) }

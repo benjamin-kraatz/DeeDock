@@ -10,25 +10,25 @@ struct LookoutPanelFilePreview: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        LookoutPanelPreviewColumn {
             LookoutPanelPreviewHeader(kind: Text(.lookoutPanelPreviewFile), color: LookoutTheme(scheme).accent,
                                       detail: LookoutLocation.text(forParentOf: file.url.path, home: NSHomeDirectory()))
-            Group {
-                if item.isPicture {
-                    LookoutThumbnail(item: file, kind: .picture, size: 200, cornerRadius: 12)
-                } else {
-                    HubFilesItemIcon(item: file, size: 72)
-                }
+            if item.isPicture {
+                LookoutPanelFilePicture(file: file, style: .preview)
+            } else {
+                HubFilesItemIcon(item: file, size: 72)
+                    .frame(maxWidth: .infinity, minHeight: 110)
             }
-            .frame(maxWidth: .infinity, minHeight: 110)
-            Text(verbatim: file.name)
+            LookoutPanelMarkedText(text: file.name, terms: model.highlightTerms)
                 .font(.system(size: 13.5, weight: .semibold))
                 .lineLimit(2)
+                .truncationMode(.middle)
+                .fixedSize(horizontal: false, vertical: true)
             if case .lookout(let hit) = item, let text = hit.displayText, !text.isEmpty {
                 LookoutPanelCaptionBlock(text: hit.excerpt ?? "", terms: model.highlightTerms, marked: hit.snippet)
             }
             LookoutPanelWhyTags(meaning: item.matchedMeaning, words: item.matchedWords)
-            Spacer(minLength: 0)
+        } actions: {
             VStack(alignment: .leading, spacing: 4) {
                 LookoutPanelActionButton(title: Text(.lookoutPanelOpen), symbol: "arrow.up.forward.square", key: "↩",
                                          role: .primary) { model.open(item) }

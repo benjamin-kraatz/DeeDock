@@ -11,7 +11,8 @@ struct LookoutPanelQueryRow: View {
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass")
-                .font(.system(size: 18))
+                .font(.system(size: 17, weight: .medium))
+                .frame(width: 20, height: 20)
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
             if let chip = model.chip {
@@ -31,12 +32,16 @@ struct LookoutPanelQueryRow: View {
         .padding(.trailing, 16)
         .frame(height: LookoutPanelStyle.queryRowHeight)
         .animation(LookoutPanelMotion.pop(reduceMotion: model.reduceMotion), value: model.chip)
+        // The status pill changes its words and width; the field gives or takes the room smoothly.
+        .animation(LookoutPanelMotion.status(reduceMotion: model.reduceMotion), value: model.clipboardState)
+        .animation(LookoutPanelMotion.status(reduceMotion: model.reduceMotion), value: model.clipboard.isAddingClip)
         .onChange(of: model.focusRequest, initial: true) { focused = true }
     }
 
-    /// Nothing beside a chip; otherwise what can be searched.
-    private var placeholder: Text? {
-        guard model.chip == nil else { return nil }
+    /// Nothing beside a chip; otherwise what can be searched. The empty prompt is explicit: without one the field
+    /// would show its label ("Search Lookout") as the placeholder.
+    private var placeholder: Text {
+        guard model.chip == nil else { return Text(verbatim: "") }
         return Text(model.clipboardState.isOn ? .lookoutPanelPlaceholderClipsAndFiles : .lookoutPanelPlaceholderFiles)
     }
 }

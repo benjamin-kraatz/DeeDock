@@ -30,7 +30,8 @@ nonisolated enum LookoutPanelClipText {
             return String(localized: .lookoutPanelClipFiles(clip.length))
         case .picture:
             guard let size = clip.pixelSize else { return String(localized: .lookoutPanelPicture) }
-            return String(localized: .lookoutPanelClipPicture(size.width, size.height))
+            // Pixel sizes read as plain digits ("1440 × 900"), as Finder shows them, not grouped like amounts.
+            return String(localized: .lookoutPanelClipPicture(String(size.width), String(size.height)))
         }
     }
 

@@ -6296,7 +6296,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alle Clips werden gelöscht, auch angeheftete. Die Zwischenablage bleibt an."
+            "value" : "Alle Clips werden gelöscht, auch angepinnte. Die Zwischenablage bleibt an."
           }
         },
         "en" : {
@@ -6548,7 +6548,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Angeheftete Clips bleiben, bis du sie entfernst."
+            "value" : "Angepinnte Clips bleiben, bis du sie entfernst."
           }
         },
         "en" : {
@@ -6656,7 +6656,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Beim Ausschalten werden die behaltenen Clips gelöscht, auch angeheftete."
+            "value" : "Beim Ausschalten werden die behaltenen Clips gelöscht, auch angepinnte."
           }
         },
         "en" : {
@@ -56683,19 +56683,19 @@
       }
     },
     "lookoutPanelClipPicture" : {
-      "comment" : "Lookout panel: kind and size of a picture clip. %1$lld is the width, %2$lld the height in pixels.",
+      "comment" : "Lookout panel: kind and size of a picture clip. %1$@ is the width, %2$@ the height in pixels, as plain digits without grouping (1440 × 900).",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bild · %1$lld × %2$lld"
+            "value" : "Bild · %1$@ × %2$@"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Picture · %1$lld × %2$lld"
+            "value" : "Picture · %1$@ × %2$@"
           }
         }
       }

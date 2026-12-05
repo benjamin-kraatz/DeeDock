@@ -52,9 +52,10 @@ struct LookoutPanelAnswerSourceChip: View {
             .background(hovered ? style.chipHigh : style.chip, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.lookoutPanelPress)
         .frame(maxWidth: 260, alignment: .leading)
         .onHover { hovered = $0 }
+        .animation(LookoutPanelMotion.hover, value: hovered)
         .accessibilityLabel(Text(.lookoutAnswerSourceLabel(number, plainTitle)))
     }
 

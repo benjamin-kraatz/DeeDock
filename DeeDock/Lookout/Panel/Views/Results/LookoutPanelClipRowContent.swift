@@ -24,14 +24,17 @@ struct LookoutPanelClipRowContent: View {
                 .font(isCode ? .system(size: 12, design: .monospaced) : .system(size: 13))
                 .lineLimit(1)
                 .truncationMode(.tail)
-            HStack(spacing: 6) {
-                Text(verbatim: LookoutPanelClipText.detail(clip))
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                if match == .meaning || match == .both { LookoutPanelTag(kind: .meaning) }
-                if match == .words || match == .both { LookoutPanelTag(kind: .words) }
-                if clip.isPinned { LookoutPanelTag(kind: .pinned) }
-                if isAdding { LookoutPanelTag(kind: .adding, reduceMotion: reduceMotion) }
+            // The tags keep their size; on a narrow panel they give way so "Text · Maps" stays readable.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) {
+                    detail.fixedSize()
+                    tags
+                }
+                HStack(spacing: 6) {
+                    detail
+                    if clip.isPinned { LookoutPanelTag(kind: .pinned) }
+                    if isAdding { LookoutPanelTag(kind: .adding, reduceMotion: reduceMotion) }
+                }
             }
             .font(.system(size: 11.5))
             .foregroundStyle(.tertiary)
@@ -42,6 +45,19 @@ struct LookoutPanelClipRowContent: View {
             .foregroundStyle(.tertiary)
             .lineLimit(1)
             .frame(minWidth: 70, alignment: .trailing)
+    }
+
+    private var detail: some View {
+        Text(verbatim: LookoutPanelClipText.detail(clip))
+            .lineLimit(1)
+            .truncationMode(.tail)
+    }
+
+    @ViewBuilder private var tags: some View {
+        if match == .meaning || match == .both { LookoutPanelTag(kind: .meaning) }
+        if match == .words || match == .both { LookoutPanelTag(kind: .words) }
+        if clip.isPinned { LookoutPanelTag(kind: .pinned) }
+        if isAdding { LookoutPanelTag(kind: .adding, reduceMotion: reduceMotion) }
     }
 
     private var isCode: Bool { clip.kind == .text && LookoutPanelClipText.looksLikeCode(clip.preview) }

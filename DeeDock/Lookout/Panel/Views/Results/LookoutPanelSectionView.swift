@@ -1,7 +1,9 @@
 import SwiftUI
 
 /// One section of the list: its header, its strong rows, a quiet line when it has none, the private-copies line under
-/// recent clips, and the "Weaker … matches" fold. Clips copied while the panel is open slide into "Recent clips".
+/// recent clips, and the "Weaker … matches" fold. Clips copied while the panel is open slide into "Recent clips", and
+/// a fold's rows fade in while the rows below make room; the list decides when anything animates
+/// (`LookoutPanelResultList`).
 struct LookoutPanelSectionView: View {
     let model: LookoutPanelModel
     let section: LookoutPanelSection
@@ -15,7 +17,8 @@ struct LookoutPanelSectionView: View {
                                       isPaused: model.clipboardState == .paused)
             ForEach(section.strong) { item in
                 row(item)
-                    .transition(model.freshClipIDs.isEmpty ? .identity : slideIn)
+                    .transition(section.kind == .recent
+                        ? LookoutPanelMotion.rowTransition(reduceMotion: model.reduceMotion) : .opacity)
             }
             if section.isEmpty {
                 emptyLine
@@ -25,19 +28,15 @@ struct LookoutPanelSectionView: View {
             }
             if !section.weak.isEmpty {
                 LookoutWeakFold(count: section.weak.count, isExpanded: expanded, title: foldTitle) {
-                    model.toggleFold(section.kind)
+                    withAnimation(LookoutPanelMotion.fold(reduceMotion: model.reduceMotion)) {
+                        model.toggleFold(section.kind)
+                    }
                 }
                 if expanded {
-                    ForEach(section.weak) { row($0) }
+                    ForEach(section.weak) { row($0).transition(.opacity) }
                 }
             }
         }
-        .animation(section.kind == .recent ? LookoutPanelMotion.slide(reduceMotion: model.reduceMotion) : nil,
-                   value: section.kind == .recent ? section.strong.map(\.id) : [])
-    }
-
-    private var slideIn: AnyTransition {
-        model.reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity)
     }
 
     @ViewBuilder private func row(_ item: LookoutPanelItem) -> some View {

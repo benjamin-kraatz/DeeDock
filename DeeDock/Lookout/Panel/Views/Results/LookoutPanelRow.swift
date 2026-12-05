@@ -32,6 +32,7 @@ struct LookoutPanelRow<Content: View>: View {
             }
             .contentShape(shape)
             .onHover { hovered = $0 }
+            .animation(LookoutPanelMotion.hover, value: hovered)
             .onTapGesture(count: 2, perform: activate)
             .simultaneousGesture(TapGesture().onEnded(select))
             .accessibilityElement(children: .ignore)

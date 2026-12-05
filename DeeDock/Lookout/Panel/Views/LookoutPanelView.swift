@@ -12,8 +12,8 @@ struct LookoutPanelView: View {
             LookoutPanelQueryRow(model: model)
             LookoutPanelScopeBar(scopes: LookoutPanelScope.available(clipboardOn: model.clipboardState.isOn),
                                  selected: model.scope, counts: content.counts, clipboard: model.clipboardState,
-                                 retention: model.clipboard.settings.retention, select: model.setScope,
-                                 togglePause: model.togglePause)
+                                 retention: model.clipboard.settings.retention, reduceMotion: model.reduceMotion,
+                                 select: model.setScope, togglePause: model.togglePause)
             HStack(spacing: 0) {
                 LookoutPanelResultList(model: model)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -37,6 +37,7 @@ struct LookoutPanelView: View {
                         .onTapGesture { model.showsOptInSheet = false }
                         .accessibilityHidden(true)
                     LookoutPanelOptInSheet(model: model)
+                        .padding(12)
                         .transition(LookoutPanelMotion.popTransition(reduceMotion: model.reduceMotion))
                 }
                 .transition(.opacity)

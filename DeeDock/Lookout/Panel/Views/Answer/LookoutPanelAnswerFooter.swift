@@ -12,34 +12,51 @@ struct LookoutPanelAnswerFooter: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        HStack(spacing: 6) {
-            HStack(spacing: 5) {
-                Image(systemName: "checkmark")
-                    .font(.system(size: 9.5, weight: .bold))
-                    .foregroundStyle(Color(nsColor: .systemGreen))
-                    .accessibilityHidden(true)
-                Text(.lookoutAnswerQuoteFound(quoteSource))
+        // One line; on a narrow panel the buttons move under the check rather than wrapping their words.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 6) {
+                check
+                Spacer(minLength: 8)
+                buttons
             }
-            .font(.system(size: 11))
-            .foregroundStyle(.tertiary)
-            .accessibilityElement(children: .combine)
-            Spacer(minLength: 8)
-            LookoutPanelAnswerButton(isPrimary: false, action: copy) {
-                Text(.lookoutAnswerCopy)
-            }
-            LookoutPanelAnswerButton(isPrimary: true, action: paste) {
-                if let frontAppName {
-                    Text(.lookoutAnswerPasteIn(frontAppName))
-                } else {
-                    Text(.lookoutAnswerPaste)
-                }
-                Text(verbatim: "⌥↩")
-                    .font(.system(size: 10.5, design: .monospaced))
-                    .opacity(0.7)
-                    .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 8) {
+                check
+                HStack(spacing: 6) { buttons }
             }
         }
         .padding(.top, 9)
+    }
+
+    private var check: some View {
+        HStack(spacing: 5) {
+            Image(systemName: "checkmark")
+                .font(.system(size: 9.5, weight: .bold))
+                .foregroundStyle(Color(nsColor: .systemGreen))
+                .accessibilityHidden(true)
+            Text(.lookoutAnswerQuoteFound(quoteSource))
+                .lineLimit(1)
+        }
+        .font(.system(size: 11))
+        .foregroundStyle(.tertiary)
+        .fixedSize()
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private var buttons: some View {
+        LookoutPanelAnswerButton(isPrimary: false, action: copy) {
+            Text(.lookoutAnswerCopy)
+        }
+        LookoutPanelAnswerButton(isPrimary: true, action: paste) {
+            if let frontAppName {
+                Text(.lookoutAnswerPasteIn(frontAppName))
+            } else {
+                Text(.lookoutAnswerPaste)
+            }
+            Text(verbatim: "⌥↩")
+                .font(.system(size: 10.5, design: .monospaced))
+                .opacity(0.7)
+                .accessibilityHidden(true)
+        }
     }
 }
 
@@ -56,6 +73,8 @@ private struct LookoutPanelAnswerButton<Label: View>: View {
         let shape = RoundedRectangle(cornerRadius: 7, style: .continuous)
         Button(action: action) {
             HStack(spacing: 6) { label }
+                .lineLimit(1)
+                .fixedSize()
                 .font(.system(size: 11.5))
                 .foregroundStyle(isPrimary ? Color.white : Color.primary)
                 .padding(.horizontal, 9)
@@ -63,13 +82,14 @@ private struct LookoutPanelAnswerButton<Label: View>: View {
                 .background(background, in: shape)
                 .contentShape(shape)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.lookoutPanelPress)
         .onHover { hovered = $0 }
+        .animation(LookoutPanelMotion.hover, value: hovered)
     }
 
     private var background: Color {
         if isPrimary { return hovered ? Color.accentColor.opacity(0.88) : Color.accentColor }
         let style = LookoutPanelStyle(scheme)
-        return hovered ? style.chipHigh.opacity(1.6) : style.chipHigh
+        return hovered ? style.chipHover : style.chipHigh
     }
 }
