@@ -35,6 +35,13 @@ final class HubCoordinator {
     let lookoutSetup: LookoutSetupCoordinator
     /// What Lookout's Settings section shows and does.
     let lookoutSettings: LookoutSettingsModel
+    /// Lookout's Clipboard: what the person copies, kept on this Mac for the Lookout panel. It shares Lookout's query
+    /// encoder; the dock coordinator starts it with Lookout and `stop()` ends it.
+    let clipboard: LookoutClipboard
+    /// The Lookout panel (its shortcut, ⌥⇧⌘L by default, or the menu bar menu): clips and files from any app. It
+    /// searches on its own, never through the Files tab; the dock coordinator starts it with Clipboard and `stop()`
+    /// ends it.
+    let lookoutPanel: LookoutPanelCoordinator
 
     /// Returns where to open for a display, or for the display under the pointer when nil.
     @ObservationIgnored var resolveContext: ((String?) -> HubOpenContext?)?
@@ -77,6 +84,10 @@ final class HubCoordinator {
         files = HubFilesModel(defaults: defaults, lookout: lookout)
         lookoutSetup = .live(engine: lookout)
         lookoutSettings = .live(engine: lookout, setup: lookoutSetup)
+        let clipboard = LookoutClipboard.live(engine: lookout)
+        self.clipboard = clipboard
+        lookout.onModelArrived = { [weak clipboard] in clipboard?.modelDidArrive() }
+        lookoutPanel = LookoutPanelCoordinator(clipboard: clipboard, engine: lookout)
         let files = files
         tile.transferProgress = { [weak files] in files?.transferProgress }
         let panel = HubPanelController(state: state, content: HubCoordinatorView(hub: self))
@@ -109,6 +120,7 @@ final class HubCoordinator {
         setup.focusSearch = { [weak self] in self?.focusSearchField() }
         setup.downloader.onProgress = { [weak files] in files?.lookoutDownloadProgress = $0 }
         lookoutSettings.presentSetup = { [weak self] in self?.presentLookoutSetup() }
+        lookoutPanel.presentLookoutSetup = { [weak self] in self?.presentLookoutSetup() }
         // A file dropped on the DOKK tile: the Apps tab's file actions offer Find Similar when Lookout can search
         // with it, and it searches in the Files tab.
         apps.launcher.fileActions.similar = LauncherFileSimilar(
@@ -233,6 +245,9 @@ final class HubCoordinator {
     /// destination items are removed before the process exits.
     func stop() {
         lookoutSetup.downloader.cancel()
+        lookout.onModelArrived = nil
+        lookoutPanel.stop()
+        clipboard.stop()
         lookout.stop()
         files.transfers.cancelAllForTermination()
         if isOpen { close(restoreFocus: false, animated: false) }

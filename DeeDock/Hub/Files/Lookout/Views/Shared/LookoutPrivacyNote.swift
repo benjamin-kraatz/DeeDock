@@ -2,8 +2,11 @@ import SwiftUI
 
 /// How Lookout handles data, in one calm line beside a lock (the mockup's `.priv`): it reads only the chosen folders,
 /// keeps its index on this Mac, and downloads the model once from Hugging Face without sending anything about the
-/// person's files. Onboarding's welcome step and Lookout's Settings section show it.
+/// person's files. Onboarding's welcome step and Lookout's Settings section show it; Clipboard's settings show their
+/// own line in the same style.
 struct LookoutPrivacyNote: View {
+    var text: LocalizedStringResource = .lookoutPrivacyNote
+
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -13,7 +16,7 @@ struct LookoutPrivacyNote: View {
                 .frame(width: 16, height: 16)
                 .padding(.top, 1)
                 .accessibilityHidden(true)
-            Text(.lookoutPrivacyNote)
+            Text(text)
                 .font(.system(size: 12))
                 .lineSpacing(3)
                 .fixedSize(horizontal: false, vertical: true)

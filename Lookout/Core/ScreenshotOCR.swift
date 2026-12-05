@@ -3,11 +3,14 @@
 import CoreGraphics
 import Vision
 
-/// Apple Vision text recognition, for screenshots (keyword search only) and garbled Arabic PDF pages.
+/// Apple Vision text recognition, for screenshots (keyword search only), garbled Arabic PDF pages, and pictures copied
+/// to the clipboard (Lookout's Clipboard, DEE-174).
 ///
-/// It runs in the index service, never in the app: Vision keeps ~100 MB of models cached in whatever process ran OCR
-/// (DigUp measured its app going from 16 to 93 MB after 11 screenshots, and staying there), and all of it goes back
-/// to the system when the service exits.
+/// It lives in Core because the app reads copied pictures itself: a copied picture has no path the index service
+/// could read. For files it runs in the index service, never in the app: Vision keeps ~100 MB of models cached in
+/// whatever process ran OCR (DigUp measured its app going from 16 to 93 MB after 11 screenshots, and staying there),
+/// and all of it goes back to the system when the service exits. The app pays that only once someone with Clipboard on
+/// copies a picture.
 nonisolated enum ScreenshotOCR {
     /// ~0.1 s for a 1440×900 screenshot on an M4 Pro. Runs on the full-resolution image; small UI text is what
     /// screenshots are full of. Accurate beats fast here: fast saved only 8% of screenshot indexing time once OCR

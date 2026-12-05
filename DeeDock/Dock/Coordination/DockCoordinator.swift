@@ -246,6 +246,10 @@ final class DockCoordinator {
         restorePendingUninstall()
         // Lookout indexes in the background while the app runs; it does nothing until it's set up and on.
         hub.lookout.start()
+        // Clipboard keeps copies only once the person turned it on.
+        hub.clipboard.start()
+        // The chosen shortcut (⌥⇧⌘L by default) opens the Lookout panel, unless Settings turned it off.
+        hub.lookoutPanel.start()
         notificationFeedPopover.keyboardDismissed = { [weak self] displayID in
             guard let self, focusedID == displayID else { return }
             endFocus(restore: false)
@@ -1050,6 +1054,14 @@ final class DockCoordinator {
             timeline.end()
             endFocus(restore: false)
             return previous
+        }
+        hub.lookoutPanel.previousApplication = { [weak self] in self?.previousApplication ?? self?.lastExternalApplication }
+        hub.lookoutPanel.willOpen = { [weak self] in
+            guard let self else { return }
+            // The panel floats over the dock's own popovers and peeks; an anchored Hub would sit under it.
+            hub.dismissAnchored()
+            popovers.closeAll()
+            windowPeeks.close(returnFocus: false)
         }
         hub.isTileClick = { [weak self] event in
             guard let self else { return false }

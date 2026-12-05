@@ -399,6 +399,10 @@ their meaning, with `keyboard`, `menu`, and `voice_over` now reported where they
 | `lookout_setup_abandoned` | `last_step` (the step tokens above). Onboarding closed before setup: "Not now", Escape, or the Hub closing under it. |
 | `lookout_model_download` | `outcome` (`completed`, `failed`, `cancelled`), `seconds` (whole seconds of the run), `error` (`network`, `server`, `host`, `checksum`, `incomplete`, `write`, `disk_space`; only when it failed). One per download run, a resumed run included. Never a URL or a path. |
 | `lookout_access_result` | `outcome` (`allowed`, `denied`), `context` (`onboarding` for "Allow…", `settings` for "Add folder…"). One per request to read a folder; folders that need no prompt and quiet re-checks aren't reported. Never the folder. |
+| `clipboard_capture_toggled` | `enabled` (`true` when Lookout's Clipboard was turned on, `false` when it was turned off, which deletes every clip). Sent from Settings or the panel's opt-in sheet. Never a clip, an app name, or how much was copied. |
+| `lookout_panel_opened` | `source` (`hotkey` for the shortcut chosen in Settings, ⌥⇧⌘L by default; `menu_bar` for **Open Lookout** in the menu bar menu; `other`), `clipboard` (`off`, `on`, `paused`: Clipboard's state at that moment). Sent each time the Lookout panel opens. Never a query, a clip, or an app. |
+| `lookout_panel_action` | `action` (`paste`, `paste_copied` when Paste copied instead because DOKK has no Accessibility access, `copy`, `search_with`, `find_similar`, `pin`, `unpin`, `delete`, `undo_delete`, `save_picture`, `open`, `reveal`, `turn_on_clipboard`, `pause`, `resume`, `copy_answer` and `paste_answer` for the answer card's Copy and "Paste in …" or ⌥↩), `section` (`recent`, `clipboard`, `clipboard_weak`, `names`, `meaning`, `meaning_weak`; for actions on a row), `rank` (1-based within its section; for actions on a row). Sent for each action in the Lookout panel. Never a query, a clip, a name, a path, or an app. |
+| `lookout_answer_shown` | `outcome` (`answered` when a checked answer card showed, `no_answer` when the model found no answer in the results, declined, or failed, `failed_check` when the model answered but its cited results, quote or bold value didn't match them, `unavailable` when Apple Intelligence is off, not supported, or not ready, `timed_out` when the model took longer than 6 seconds), `source_count` (how many results the model read, 0 for `unavailable`). Sent once per question the Lookout panel tried to answer; `unavailable` at most once per panel session. Never the question, a result, a clip, a file, or the answer. |
 | `hub_window_activated` | `minimized` (the window was minimized before it was brought forward). Never titles or app names. |
 | `hub_app_uninstall` | `outcome` (`completed`, `partial` when some selected items stayed, `dismissed` when the sheet closed before removal, `relaunched` when DOKK relaunched for Full Disk Access, `password_cancelled`, `still_open` when the app didn't quit, `failed` when macOS refused the app), `source` (`app_store`, `test_flight`, `installer`, `downloaded`, `unknown`), `data_count` (items found, not counting name-only matches), `selected_count`, `moved_count`, `protected_count` (items hidden without Full Disk Access), `related_selected` (name-only matches the user selected), `used_finder` (DOKK asked Finder to move something, usually with the password, even if the prompt was then cancelled), `unpinned`. Sent once per uninstall sheet. Never the app, a name, or a path. |
 
@@ -680,13 +684,14 @@ prompt or answer contains:
 | `robi_answer` | Robi's instructions, the question, what the person picked (selected text, or the window's or region's text with landmark numbers and positions), the app's menu overview and any menu pages the model asked for, and the answer, on this Mac or from Claude |
 | `robi_suggest_questions` | Robi's instructions, what the person picked, and the suggested questions |
 
-Flix's calls are the exception: every `FlixLanguageModel` call (`flix_caption_picture`,
-`flix_caption_document`, `flix_thread_name`) passes `includesContent: false`, so its
+Flix's calls and Lookout's answers are the exception: every `FlixLanguageModel` call (`flix_caption_picture`,
+`flix_caption_document`, `flix_thread_name`) and every answer in the Lookout panel (`lookout_answer`) passes
+`includesContent: false`, so its
 `$ai_generation` carries the span, model, provider, latency, token limit, token counts, and, for a
 failure, a closed error code in `$ai_error` (`context_exceeded`, `rate_limited`, `guardrail`,
 `refusal`, `unsupported_language`, `unsupported`, `timeout`, `offline`, `network`, `credential`,
 `unavailable`, `other`; `AIObservability.ErrorCode`), and never `$ai_input`,
-`$ai_output_choices`, or an error's own text: those prompts hold file names and file contents, and
+`$ai_output_choices`, or an error's own text: those prompts hold file names, file contents and clips, and
 an error message can carry a server's words or a host name. With `includesContent: false`,
 `AIObservability` itself replaces any free-form error with a code. The global `capturesContent` stays `true` for everything else. The sensitive guard's look at a
 picture sends no `$ai_generation` at all.
