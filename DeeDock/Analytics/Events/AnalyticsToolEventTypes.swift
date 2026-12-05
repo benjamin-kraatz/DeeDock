@@ -289,8 +289,10 @@ nonisolated enum AnalyticsLookoutImageSource: String, AnalyticsToken {
 
 /// How the Lookout panel opened (DEE-174).
 nonisolated enum AnalyticsLookoutPanelSource: String, AnalyticsToken {
-    /// ⌥Space.
+    /// The shortcut chosen in Settings (⌥⇧⌘L by default).
     case hotkey
+    /// "Open Lookout" in the menu bar menu.
+    case menuBar = "menu_bar"
     /// Anything else that opens it.
     case other
 }

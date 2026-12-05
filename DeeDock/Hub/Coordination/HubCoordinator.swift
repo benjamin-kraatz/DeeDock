@@ -38,8 +38,9 @@ final class HubCoordinator {
     /// Lookout's Clipboard: what the person copies, kept on this Mac for the Lookout panel. It shares Lookout's query
     /// encoder; the dock coordinator starts it with Lookout and `stop()` ends it.
     let clipboard: LookoutClipboard
-    /// The Lookout panel (⌥Space): clips and files from any app. It searches on its own, never through the Files tab;
-    /// the dock coordinator starts it with Clipboard and `stop()` ends it.
+    /// The Lookout panel (its shortcut, ⌥⇧⌘L by default, or the menu bar menu): clips and files from any app. It
+    /// searches on its own, never through the Files tab; the dock coordinator starts it with Clipboard and `stop()`
+    /// ends it.
     let lookoutPanel: LookoutPanelCoordinator
 
     /// Returns where to open for a display, or for the display under the pointer when nil.

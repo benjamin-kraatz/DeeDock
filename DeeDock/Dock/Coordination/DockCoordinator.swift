@@ -248,7 +248,7 @@ final class DockCoordinator {
         hub.lookout.start()
         // Clipboard keeps copies only once the person turned it on.
         hub.clipboard.start()
-        // ⌥Space opens the Lookout panel, unless Settings turned the shortcut off.
+        // The chosen shortcut (⌥⇧⌘L by default) opens the Lookout panel, unless Settings turned it off.
         hub.lookoutPanel.start()
         notificationFeedPopover.keyboardDismissed = { [weak self] displayID in
             guard let self, focusedID == displayID else { return }

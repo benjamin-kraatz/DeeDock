@@ -4,7 +4,8 @@ import Carbon
 import Observation
 import SwiftUI
 
-/// Opens and closes the Lookout panel (DEE-174): a general search over clips and files from any app, on ⌥Space.
+/// Opens and closes the Lookout panel (DEE-174): a general search over clips and files from any app, on the shortcut
+/// chosen in Settings (⌥⇧⌘L by default) or from the menu bar menu.
 ///
 /// One exists for the app's lifetime (`HubCoordinator` makes it beside the Lookout engine and Clipboard). `start()`
 /// registers the shortcut when Settings allows it; turning the switch off releases it. The panel never activates
@@ -20,7 +21,8 @@ import SwiftUI
 @MainActor @Observable
 final class LookoutPanelCoordinator: LookoutPanelHost {
     let model: LookoutPanelModel
-    /// Whether DOKK holds ⌥Space. False while another app holds it and the switch is on; Settings says so.
+    /// Whether DOKK holds the chosen shortcut. False while another app holds it and the shortcut is on; Settings says
+    /// so.
     private(set) var shortcutAvailable = true
 
     /// The app that was in front before, when DOKK is (Settings open, say): the app to paste into.
@@ -59,19 +61,19 @@ final class LookoutPanelCoordinator: LookoutPanelHost {
     init(clipboard: LookoutClipboard, engine: LookoutEngine) {
         model = LookoutPanelModel(clipboard: clipboard, engine: engine)
         model.host = self
-        clipboard.panelShortcutChanged = { [weak self] _ in self?.configureShortcut() }
+        clipboard.panelShortcutChanged = { [weak self] in self?.configureShortcut() }
     }
 
     // MARK: Lifecycle
 
-    /// Registers ⌥Space when Settings allows it. Does nothing under the test host and in previews.
+    /// Registers the chosen shortcut when Settings allows it. Does nothing under the test host and in previews.
     func start() {
         guard !HostEnvironment.isTestHost, !HostEnvironment.isPreview else { return }
         isRunning = true
         configureShortcut()
     }
 
-    /// Closes the panel, releases ⌥Space and removes the window.
+    /// Closes the panel, releases the shortcut and removes the window.
     func stop() {
         isRunning = false
         cancelPendingPaste()
@@ -82,12 +84,15 @@ final class LookoutPanelCoordinator: LookoutPanelHost {
         model.clipboard.panelShortcutChanged = nil
     }
 
-    /// Holds or releases ⌥Space as the switch says. Enabling again retries a combination another app held.
+    /// Holds the chosen combination, or releases it when the shortcut is off. A different choice releases the old
+    /// combination before registering the new one (`start` stops first). Picking Off and then a combination again
+    /// retries one another app held.
     func configureShortcut() {
         guard isRunning else { return }
-        if model.clipboard.settings.panelShortcutEnabled {
-            guard !shortcut.isRegistered else { return }
-            shortcutAvailable = shortcut.start { [weak self] in self?.toggle(source: .hotkey) }
+        let settings = model.clipboard.settings
+        if settings.panelShortcutEnabled {
+            guard shortcut.registeredPreset != settings.panelShortcut else { return }
+            shortcutAvailable = shortcut.start(settings.panelShortcut) { [weak self] in self?.toggle(source: .hotkey) }
         } else {
             shortcut.stop()
             shortcutAvailable = true

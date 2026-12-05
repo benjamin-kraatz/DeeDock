@@ -58,8 +58,10 @@ nonisolated struct ClipboardSettings: Codable, Equatable, Sendable {
     var isPaused = false
     var retention: Retention = .thirtyDays
     var excludedApps: [ExcludedApp] = ClipboardSettings.defaultExcludedApps
-    /// ⌥Space opens the Lookout panel.
+    /// The panel's shortcut is on. Off, `panelShortcut` is kept for when it's switched on again.
     var panelShortcutEnabled = true
+    /// The combination that opens the Lookout panel while `panelShortcutEnabled` is on.
+    var panelShortcut: LookoutPanelShortcutPreset = .default
 
     init() {}
 
@@ -80,7 +82,7 @@ nonisolated struct ClipboardSettings: Codable, Equatable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case isEnabled, isPaused, retention, excludedApps, panelShortcutEnabled
+        case isEnabled, isPaused, retention, excludedApps, panelShortcutEnabled, panelShortcut
     }
 
     init(from decoder: Decoder) throws {
@@ -94,5 +96,8 @@ nonisolated struct ClipboardSettings: Codable, Equatable, Sendable {
             ?? defaults.excludedApps
         panelShortcutEnabled = try container.decodeIfPresent(Bool.self, forKey: .panelShortcutEnabled)
             ?? defaults.panelShortcutEnabled
+        // Missing (saved before the choice existed) or a preset a later version added: the default.
+        panelShortcut = (try? container.decodeIfPresent(LookoutPanelShortcutPreset.self, forKey: .panelShortcut))
+            ?? defaults.panelShortcut
     }
 }

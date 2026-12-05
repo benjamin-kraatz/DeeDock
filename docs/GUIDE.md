@@ -427,7 +427,7 @@ Press ⌫ in the empty search field, or click ✕ on the chip, to go back to the
 
 ### The Lookout panel
 
-Press ⌥Space in any app to open the Lookout panel, a search field over the app you're in. Typing goes to the panel, and the app stays in front, so pasting a result lands where you were. Escape or a click outside closes it. The panel searches three things at once, in this order:
+Press ⌥⇧⌘L in any app, or choose **Open Lookout** in DOKK's menu bar menu, to open the Lookout panel, a search field over the app you're in. It opens on the display with the pointer. Typing goes to the panel, and the app stays in front, so pasting a result lands where you were. Escape or a click outside closes it. The panel searches three things at once, in this order:
 
 - **Clipboard**: what you copied, when Clipboard is on (see below).
 - **Files · names**: Spotlight's name matches.
@@ -449,7 +449,7 @@ Up and Down select a result, and the column on the right shows it: a clip's full
 
 Double-clicking a result does what Return does. **Search with this** puts the clip in the search field as a chip; ⌫ in the empty field or Escape takes it out again. Pasting for you needs Accessibility access for DOKK. Without it, the panel copies the clip and says to press ⌘V.
 
-To turn the shortcut off, use **Settings → Lookout → Open Lookout with ⌥Space**. If another app already holds ⌥Space, such as a launcher, the setting says so.
+To pick another shortcut, use **Settings → Lookout → Open Lookout with**: ⌥⇧⌘L, ⌃⇧Space, ⌥Space, or **Off**. The new choice works right away. If another app already holds the one you picked, such as a launcher holding ⌥Space, the setting names it; pick another or free it in that app. The menu bar item shows the shortcut while DOKK holds it, and it's always there, even with the shortcut off or Clipboard off.
 
 ### Clipboard
 

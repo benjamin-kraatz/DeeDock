@@ -6740,19 +6740,19 @@
       }
     },
     "lookoutPanelShortcutTitle" : {
-      "comment" : "Lookout settings: switch for the keyboard shortcut that opens the Lookout panel. ⌥Space is Option-Space.",
+      "comment" : "Lookout settings: label of the menu that picks the keyboard shortcut opening the Lookout panel. The menu lists combinations such as ⌥⇧⌘L, and Off.",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lookout mit ⌥Leertaste öffnen"
+            "value" : "Lookout öffnen mit"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open Lookout with ⌥Space"
+            "value" : "Open Lookout with"
           }
         }
       }
@@ -57937,19 +57937,73 @@
       }
     },
     "lookoutPanelShortcutConflict" : {
-      "comment" : "Lookout panel: Lookout settings: warning when ⌥Space (Option-Space) can't be registered because another app uses it.",
+      "comment" : "Lookout settings: warning when the chosen shortcut can't be registered because another app uses it. %@ is the shortcut, such as ⌥⇧⌘L or ⌃⇧Space; keep it as is.",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Eine andere App verwendet ⌥Leertaste. Gib sie dort frei, um Lookout damit zu öffnen."
+            "value" : "Eine andere App verwendet %@. Wähle ein anderes Tastenkürzel oder gib es in dieser App frei."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Another app uses ⌥Space. Free it in that app to open Lookout with it."
+            "value" : "Another app uses %@. Pick another shortcut or free it in that app."
+          }
+        }
+      }
+    },
+    "lookoutPanelShortcutOff" : {
+      "comment" : "Lookout settings: choice in the shortcut menu that turns the Lookout panel's keyboard shortcut off.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        }
+      }
+    },
+    "lookoutPanelShortcutKeySpace" : {
+      "comment" : "Name of the space bar inside a keyboard shortcut, after modifier symbols, as macOS menus write it: ⌃⇧Space. Use the name macOS uses in this language.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leertaste"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Space"
+          }
+        }
+      }
+    },
+    "lookoutPanelMenuOpen" : {
+      "comment" : "Menu bar menu command that opens the Lookout panel, a search over clips and files.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lookout öffnen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Lookout"
           }
         }
       }

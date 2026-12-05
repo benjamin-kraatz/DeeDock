@@ -9,7 +9,7 @@ import SwiftUI
 struct LookoutSettingsPane: View {
     let model: LookoutSettingsModel
     let clipboard: LookoutClipboard
-    /// DOKK holds ⌥Space; false while another app holds it (the switch's row then says so).
+    /// DOKK holds the panel's shortcut; false while another app holds it (its card then says so).
     var panelShortcutAvailable = true
 
     var body: some View {
@@ -38,15 +38,7 @@ struct LookoutSettingsPane: View {
             if clipboard.settings.isEnabled {
                 LookoutClipboardExcludedAppsCard(clipboard: clipboard)
             }
-            SettingsCard {
-                SettingsToggleRow(title: .lookoutPanelShortcutTitle, subtitle: .lookoutPanelShortcutDetail,
-                                  isOn: Binding(get: { clipboard.settings.panelShortcutEnabled },
-                                                set: { clipboard.setPanelShortcutEnabled($0) }))
-                if clipboard.settings.panelShortcutEnabled, !panelShortcutAvailable {
-                    SettingsStatusRow(symbol: "exclamationmark.triangle.fill", tint: .orange,
-                                      message: Text(.lookoutPanelShortcutConflict))
-                }
-            }
+            LookoutPanelShortcutCard(clipboard: clipboard, isAvailable: panelShortcutAvailable)
             LookoutPrivacyNote(text: .lookoutClipboardPrivacyNote)
         }
         .navigationTitle(Text(.lookoutSettingsTitle))

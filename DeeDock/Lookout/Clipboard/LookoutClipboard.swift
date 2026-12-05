@@ -59,9 +59,9 @@ final class LookoutClipboard {
     /// Deleting every clip failed; it's retried at the next start or with "Try Again" (`retryPendingWipe`). Settings
     /// shows it, and the counts aren't reset to zero meanwhile.
     private(set) var wipeFailed = false
-    /// Called after the person switched ⌥Space on or off (`setPanelShortcutEnabled`): the Lookout panel registers or
-    /// releases its shortcut.
-    @ObservationIgnored var panelShortcutChanged: ((Bool) -> Void)?
+    /// Called after the person chose another panel shortcut or turned it off (`setPanelShortcut`): the Lookout panel
+    /// releases the old combination and registers the new one.
+    @ObservationIgnored var panelShortcutChanged: (() -> Void)?
 
     /// Where the clips are kept.
     @ObservationIgnored let store: ClipStore
@@ -248,12 +248,14 @@ final class LookoutClipboard {
         Task { await sweep() }
     }
 
-    func setPanelShortcutEnabled(_ enabled: Bool) {
-        guard enabled != settings.panelShortcutEnabled else { return }
+    /// Chooses the combination that opens the Lookout panel; nil turns the shortcut off and keeps the last choice.
+    func setPanelShortcut(_ preset: LookoutPanelShortcutPreset?) {
         var new = settings
-        new.panelShortcutEnabled = enabled
+        new.panelShortcutEnabled = preset != nil
+        if let preset { new.panelShortcut = preset }
+        guard new != settings else { return }
         save(new)
-        panelShortcutChanged?(enabled)
+        panelShortcutChanged?()
     }
 
     /// Switches excluding an app listed under "Don't keep copies from" on or off.

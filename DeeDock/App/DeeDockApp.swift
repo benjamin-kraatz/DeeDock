@@ -50,6 +50,7 @@ struct DeeDockApp: App {
             } header: { Text(.menuSectionDock) }
             Section {
                 HarborMenuButton(harbor: delegate.coordinator.harbor) { delegate.coordinator.showHarbor() }
+                LookoutPanelMenuButton(panel: delegate.coordinator.hub.lookoutPanel)
                 Button(.actionBrowseLocalHistory) { delegate.coordinator.browseLocalHistory() }
                     .disabled(!delegate.coordinator.canBrowseLocalHistory)
             } header: { Text(.menuSectionFind) }
