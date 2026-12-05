@@ -31,9 +31,16 @@ extension LookoutPanelModel {
             meaningSearch.search(text, scope: .thisMac)
         case .clip(let clip):
             nameSearch.search("", scope: .thisMac)
-            if clip.kind == .picture, let url = clip.pictureURL {
+            // Must match `meaning`, which lists the similar search's results exactly when this starts it.
+            if chip?.searchesFilesBySimilarity == true {
                 meaningSearch.search("", scope: .thisMac)
-                searchSimilar(.file(url), words: text, chipChanged: chipChanged)
+                if let url = clip.pictureURL {
+                    searchSimilar(.file(url), words: text, chipChanged: chipChanged)
+                } else {
+                    // A picture clip without its file: nothing to search files with.
+                    searchedChip = nil
+                    similarSearch.clear()
+                }
             } else {
                 searchedChip = nil
                 similarSearch.clear()

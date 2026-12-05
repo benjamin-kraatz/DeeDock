@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Clipboard's card in Lookout's Settings: the switch, and while it's on, a note when macOS won't let DOKK read
-/// copies, pause, how long clips are kept, how many there are and their size, and "Delete All Clips".
+/// Clipboard's card in Lookout's Settings: the switch, a row with "Try Again" when deleting the clips failed, and
+/// while it's on, a note when macOS won't let DOKK read copies, pause, how long clips are kept, how many there are and their size, and "Delete All Clips".
 ///
 /// Turning Clipboard off deletes its clips, so the switch asks first when there are any. Clipboard doesn't need
 /// Lookout's file search to be set up: without the model, clips are found by their words.
@@ -15,6 +15,14 @@ struct LookoutClipboardSettingsCard: View {
         SettingsCard(title: .lookoutClipboardTitle) {
             SettingsToggleRow(title: .lookoutClipboardToggle, subtitle: .lookoutClipboardToggleDetail,
                               isOn: Binding(get: { clipboard.settings.isEnabled }, set: setEnabled))
+            // On or off: a deletion that failed after turning off is still owed.
+            if clipboard.wipeFailed {
+                SettingsStatusRow(symbol: "exclamationmark.triangle", tint: LookoutTheme.failed,
+                                  message: Text(.lookoutClipboardWipeFailed)) {
+                    Button(.lookoutClipboardWipeTryAgain) { clipboard.retryPendingWipe() }
+                        .controlSize(.small)
+                }
+            }
             if clipboard.settings.isEnabled {
                 if let message = accessMessage {
                     SettingsStatusRow(symbol: "hand.raised", tint: LookoutTheme.paused, message: Text(message))

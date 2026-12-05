@@ -42,6 +42,13 @@ extension LookoutClipboard {
         return try? await store.detail(id)
     }
 
+    /// Which of `ids` are still kept: not deleted (even within the undo window), expired or wiped. Empty while
+    /// Clipboard isn't running, or when the store can't be read.
+    func liveClipIDs(among ids: Set<ClipID>) async -> Set<ClipID> {
+        guard isRunning, !ids.isEmpty else { return [] }
+        return (try? await Set(store.summaries(ids).keys)) ?? []
+    }
+
     /// A clip's stored meaning vector, for "Search with this"; nil while it has none.
     func storedVector(_ id: ClipID) async -> [Float]? {
         guard isRunning else { return nil }
@@ -104,37 +111,41 @@ extension LookoutClipboard {
     /// A picture goes out as PNG and TIFF, so apps that read only one of them can paste it; text and file names as
     /// plain text.
     ///
-    /// - Returns: False when the clip is gone or its picture can't be read.
+    /// - Returns: The pasteboard's change count right after DOKK's write (a paste checks it's still there before
+    ///   sending ⌘V); nil when the clip is gone or its picture can't be read.
     @discardableResult
-    func writeToPasteboard(_ id: ClipID) async -> Bool {
-        guard let pasteboard, let detail = await detail(id) else { return false }
+    func writeToPasteboard(_ id: ClipID) async -> Int? {
+        guard let pasteboard, let detail = await detail(id) else { return nil }
         let item = NSPasteboardItem()
         switch detail.summary.kind {
         case .text, .files:
             item.setString(detail.text, forType: .string)
         case .picture:
-            guard let url = detail.summary.pictureURL, let png = try? Data(contentsOf: url) else { return false }
+            guard let url = detail.summary.pictureURL, let png = try? Data(contentsOf: url) else { return nil }
             item.setData(png, forType: .png)
             if let tiff = NSImage(data: png)?.tiffRepresentation { item.setData(tiff, forType: .tiff) }
         }
         pasteboard.clearContents()
-        guard pasteboard.writeObjects([item]) else { return false }
+        guard pasteboard.writeObjects([item]) else { return nil }
         watcher?.acknowledgeCurrentChange()
+        // Read before the store call: another app may write while it runs, and the paste must notice.
+        let changeCount = pasteboard.changeCount
         try? await store.moveToTop(id, now: now())
         clipsChanged()
-        return true
+        return changeCount
     }
 
     /// Writes something that isn't a clip to the pasteboard (a file's Copy, an answer from the panel) and acknowledges
     /// the write, so Clipboard doesn't keep DOKK's own copy as a new clip. Works whether or not Clipboard is on.
     ///
-    /// - Returns: False when the pasteboard refused the objects, or there's no pasteboard (previews).
+    /// - Returns: The pasteboard's change count right after the write; nil when the pasteboard refused the objects, or
+    ///   there's no pasteboard (previews).
     @discardableResult
-    func writeToPasteboard(objects: [any NSPasteboardWriting]) -> Bool {
-        guard let pasteboard, !objects.isEmpty else { return false }
+    func writeToPasteboard(objects: [any NSPasteboardWriting]) -> Int? {
+        guard let pasteboard, !objects.isEmpty else { return nil }
         pasteboard.clearContents()
-        guard pasteboard.writeObjects(objects) else { return false }
+        guard pasteboard.writeObjects(objects) else { return nil }
         watcher?.acknowledgeCurrentChange()
-        return true
+        return pasteboard.changeCount
     }
 }

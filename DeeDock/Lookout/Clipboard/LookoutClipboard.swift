@@ -11,13 +11,15 @@ import os
 /// shares). It does nothing until the person turns Clipboard on, and never under the test host or in previews
 /// (`live(engine:)` returns an inert one there).
 ///
-/// Turning Clipboard off stops capture and deletes every clip with the store's folder. Pausing stops capture only:
+/// Turning Clipboard off stops capture and deletes every clip with the store's folder. That deletion is recorded as
+/// pending before it starts and cleared only once the folder is gone (`pendingWipe`); while it's pending the store is
+/// never opened, and every start (launch, turning on, "Try Again") retries it first. Pausing stops capture only:
 /// nothing copied meanwhile is kept, and kept clips stay searchable. Retention is applied at start, every
 /// `ClipboardLimits.sweepInterval`, and when the choice changes; pinned clips never expire.
 ///
-/// Main actor. Owned tasks: `lifecycleTask` (opening the store), `captureTask` (the chain that keeps copies in the
-/// order they were made), `sweepTask` (the retention timer), and one `purgeTasks` entry per deleted clip still within
-/// its undo window. `stop()` and turning off cancel all of them; a store call that arrives after the store closed
+/// Main actor. Owned tasks: `lifecycleTask` (opening the store), `wipeTask` (retrying a pending deletion),
+/// `captureTask` (the chain that keeps copies in the order they were made), `sweepTask` (the retention timer), and one
+/// `purgeTasks` entry per deleted clip still within its undo window. `stop()` and turning off cancel all of them; a store call that arrives after the store closed
 /// throws `ClipStore.Failure.closed` and changes nothing.
 @MainActor @Observable
 final class LookoutClipboard {
@@ -27,8 +29,10 @@ final class LookoutClipboard {
         var markedPrivate = 0
         /// The copy looked like a secret (`ClipboardSecretDetector`).
         var secrets = 0
+        /// Which app made the copy couldn't be told (`ClipboardWatcher.Change.unclear`), so it wasn't read.
+        var unclearSource = 0
 
-        var total: Int { markedPrivate + secrets }
+        var total: Int { markedPrivate + secrets + unclearSource }
     }
 
     private(set) var settings: ClipboardSettings
@@ -52,6 +56,9 @@ final class LookoutClipboard {
     var keepingCount = 0
     /// `ClipProcessor` reads pictures or embeds clips.
     private(set) var isProcessing = false
+    /// Deleting every clip failed; it's retried at the next start or with "Try Again" (`retryPendingWipe`). Settings
+    /// shows it, and the counts aren't reset to zero meanwhile.
+    private(set) var wipeFailed = false
     /// Called after the person switched ⌥Space on or off (`setPanelShortcutEnabled`): the Lookout panel registers or
     /// releases its shortcut.
     @ObservationIgnored var panelShortcutChanged: ((Bool) -> Void)?
@@ -71,6 +78,12 @@ final class LookoutClipboard {
     @ObservationIgnored var lifecycleTask: Task<Void, Never>?
     @ObservationIgnored var captureTask: Task<Void, Never>?
     @ObservationIgnored private var sweepTask: Task<Void, Never>?
+    @ObservationIgnored private var wipeTask: Task<Void, Never>?
+    /// Deleting every clip started and hasn't finished. Saved as it changes (`ClipboardSettingsRepository`), so it
+    /// outlives a failure or a quit; while it's true the store is never opened.
+    @ObservationIgnored private var pendingWipe: Bool {
+        didSet { repository?.setPendingWipe(pendingWipe) }
+    }
     @ObservationIgnored var purgeTasks: [ClipID: Task<Void, Never>] = [:]
     /// A preview's model: its counts are pinned and nothing runs.
     @ObservationIgnored private(set) var isPreview = false
@@ -94,13 +107,14 @@ final class LookoutClipboard {
         self.encoder = encoder
         self.canRun = canRun
         self.now = now
+        pendingWipe = repository?.hasPendingWipe ?? false
         let store = ClipStore(folder: folder)
         self.store = store
         processor = ClipProcessor(store: store, encoder: encoder, modelsFolder: modelsFolder)
-        watcher = pasteboard.map(ClipboardWatcher.init)
+        watcher = pasteboard.map { ClipboardWatcher(pasteboard: $0) }
         processor.onChange = { [weak self] in self?.clipsChanged() }
         processor.onWorkingChanged = { [weak self] in self?.isProcessing = $0 }
-        watcher?.changed = { [weak self] in self?.pasteboardChanged() }
+        watcher?.changed = { [weak self] in self?.pasteboardChanged($0) }
     }
 
     /// The real one: the general pasteboard, Lookout's data folder, the engine's query encoder, and the settings in
@@ -127,8 +141,16 @@ final class LookoutClipboard {
     /// Starts Clipboard if it's on: opens the store, removes clips deleted before the last quit and those past
     /// retention, then captures (unless paused) and processes what waits. Does nothing when it can't run or is
     /// already running.
+    ///
+    /// A deletion of every clip still pending (it failed, or DOKK quit during it) is retried first, whether or not
+    /// Clipboard is on, and the store opens only once it succeeded.
     func start() {
-        guard canRun, !isRunning, settings.isEnabled else { return }
+        guard canRun, !isRunning, wipeTask == nil else { return }
+        if pendingWipe {
+            retryPendingWipe()
+            return
+        }
+        guard settings.isEnabled else { return }
         isRunning = true
         let store = store
         lifecycleTask = Task { [weak self] in
@@ -161,6 +183,8 @@ final class LookoutClipboard {
 
     /// Stops capture and cancels every owned task, leaving the store as it is.
     private func cancelWork() {
+        wipeTask?.cancel()
+        wipeTask = nil
         watcher?.stop()
         processor.stop()
         lifecycleTask?.cancel()
@@ -309,25 +333,63 @@ final class LookoutClipboard {
     /// Stops all work, deletes the store's folder (`wipe` closes the store), and starts again when `keepRunning`. Work
     /// in flight is cancelled and waited for first, so nothing writes into the folder as it's deleted; the store is
     /// closed by the wipe itself rather than by a separate task that could land after the restart's `open()`.
+    ///
+    /// `pendingWipe` is saved before the folder goes and cleared only after, so a failure leaves it set: the store
+    /// stays closed, Settings offers "Try Again", and the next launch retries.
     private func removeEverything(keepRunning: Bool) async {
-        let lifecycle = lifecycleTask, capture = captureTask
+        let lifecycle = lifecycleTask, capture = captureTask, wipe = wipeTask
         cancelWork()
         isRunning = false
         await lifecycle?.value
         await capture?.value
-        do {
-            try await store.wipe()
-        } catch {
-            LookoutLog.logger.error("Can't delete the clips: \(String(describing: error), privacy: .public)")
-        }
-        recent = []
-        clipCount = 0
-        storedBytes = nil
+        // A retry in flight was cancelled above, so it doesn't start Clipboard again when it ends.
+        await wipe?.value
+        pendingWipe = true
+        let deleted = await deleteFolder()
         skipped = SkipCounts()
         keepingCount = 0
         isProcessing = false
+        finishWipe(deleted: deleted)
+        if deleted, keepRunning { start() }
+    }
+
+    /// "Try Again" in Settings, and every start while a deletion is pending: deletes the folder again, then starts
+    /// Clipboard if it's on.
+    func retryPendingWipe() {
+        guard canRun, pendingWipe, !isRunning, wipeTask == nil else { return }
+        wipeTask = Task { [weak self] in
+            guard let self else { return }
+            let deleted = await deleteFolder()
+            // Cancelled: `removeEverything` took over and deletes again itself.
+            guard !Task.isCancelled else { return }
+            wipeTask = nil
+            finishWipe(deleted: deleted)
+            if deleted { start() }
+        }
+    }
+
+    /// Deletes the store's folder. False when it failed (logged).
+    private func deleteFolder() async -> Bool {
+        do {
+            try await store.wipe()
+            return true
+        } catch {
+            LookoutLog.logger.error("Can't delete the clips: \(String(describing: error), privacy: .public)")
+            return false
+        }
+    }
+
+    /// Records how a deletion of every clip ended. Only a finished one clears `pendingWipe` and shows zero clips; a
+    /// failed one keeps the counts as they were, since the clips may still be on disk.
+    private func finishWipe(deleted: Bool) {
+        wipeFailed = !deleted
+        // Either way the store is closed now: a panel showing clips searches again (and finds none).
         revision += 1
-        if keepRunning { start() }
+        guard deleted else { return }
+        pendingWipe = false
+        recent = []
+        clipCount = 0
+        storedBytes = nil
     }
 
     // MARK: Refresh
@@ -369,6 +431,7 @@ final class LookoutClipboard {
 
     isolated deinit {
         lifecycleTask?.cancel()
+        wipeTask?.cancel()
         captureTask?.cancel()
         sweepTask?.cancel()
         purgeTasks.values.forEach { $0.cancel() }

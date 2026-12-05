@@ -14,7 +14,9 @@ import SwiftUI
 /// open, reveal). It stays open while the app picker of its opt-in sheet is up.
 ///
 /// Ownership: the shortcut lives from `start()` to `stop()`; the controller's monitors and the workspace observer
-/// for the accessibility display options exist only while the panel is open.
+/// for the accessibility display options exist only while the panel is open. A paste waiting to send ⌘V
+/// (`pendingPaste`) owns its timer task and an app-activation observer; it ends when it sends, when another app comes
+/// to the front, when the panel opens again, or at `stop()`.
 @MainActor @Observable
 final class LookoutPanelCoordinator: LookoutPanelHost {
     let model: LookoutPanelModel
@@ -34,6 +36,23 @@ final class LookoutPanelCoordinator: LookoutPanelHost {
     @ObservationIgnored private var holds = 0
     @ObservationIgnored private var displayOptionsObserver: NSObjectProtocol?
     @ObservationIgnored private var isRunning = false
+    /// Bumped each time the panel opens (`LookoutPanelHost.session`).
+    @ObservationIgnored private(set) var session = 0
+    /// The panel is open in `session`; false from the moment it starts closing.
+    @ObservationIgnored private var sessionIsOpen = false
+    @ObservationIgnored private var pendingPaste: PendingPaste?
+
+    /// A ⌘V on its way: who it's for and what it must find, checked right before sending.
+    private struct PendingPaste {
+        let session: Int
+        /// The app the panel opened over.
+        let pid: pid_t
+        /// The pasteboard's change count after DOKK's write.
+        let changeCount: Int
+        let task: Task<Void, Never>
+        /// Cancels the paste when an app other than `pid` comes to the front meanwhile.
+        let activationObserver: NSObjectProtocol
+    }
 
     var isOpen: Bool { controller?.isVisible ?? false }
 
@@ -55,6 +74,7 @@ final class LookoutPanelCoordinator: LookoutPanelHost {
     /// Closes the panel, releases ⌥Space and removes the window.
     func stop() {
         isRunning = false
+        cancelPendingPaste()
         close(animated: false)
         shortcut.stop()
         controller?.stop()
@@ -83,6 +103,10 @@ final class LookoutPanelCoordinator: LookoutPanelHost {
     func open(source: AnalyticsLookoutPanelSource) {
         guard !isOpen else { return }
         willOpen()
+        // A paste from the last session that hasn't fired yet never fires into this one.
+        cancelPendingPaste()
+        session += 1
+        sessionIsOpen = true
         let controller = controller ?? makeController()
         let own = ProcessInfo.processInfo.processIdentifier
         let front = NSWorkspace.shared.frontmostApplication
@@ -101,6 +125,7 @@ final class LookoutPanelCoordinator: LookoutPanelHost {
 
     func close(animated: Bool = true) {
         guard let controller, controller.isVisible else { return }
+        sessionIsOpen = false
         holds = 0
         controller.setLowered(false)
         stopObservingDisplayOptions()
@@ -150,18 +175,52 @@ final class LookoutPanelCoordinator: LookoutPanelHost {
     /// The panel closes; then the app it opened over gets the keyboard back and ⌘V. DOKK never activated for the
     /// panel, so usually that app is still active and only the panel's key status passes back to it; when DOKK was in
     /// front (its Settings, say), the remembered app is activated first and ⌘V waits a moment for it.
-    func closeAndPaste() {
+    ///
+    /// The write happened asynchronously, so the session may have ended meanwhile (a click outside, Escape): then
+    /// nothing is pasted. During the wait, ⌘V is cancelled if another app comes to the front, and checked once more
+    /// right before sending (`sendPendingPaste`).
+    func closeAndPaste(session: Int, changeCount: Int) {
+        guard session == self.session, sessionIsOpen else { return }
         let target = targetApplication
         close()
         guard let target, !target.isTerminated else { return }
+        cancelPendingPaste()
         let needsActivation = !target.isActive
         if needsActivation { target.activate(options: []) }
         let delay: Duration = needsActivation ? .milliseconds(220) : .milliseconds(60)
         let pid = target.processIdentifier
-        Task {
-            try? await Task.sleep(for: delay)
-            Self.postCommandV(to: pid)
+        let observer = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
+        ) { [weak self] note in
+            let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+            MainActor.assumeIsolated {
+                if app?.processIdentifier != pid { self?.cancelPendingPaste() }
+            }
         }
+        let task = Task { [weak self] in
+            try? await Task.sleep(for: delay)
+            guard !Task.isCancelled else { return }
+            self?.sendPendingPaste(session: session)
+        }
+        pendingPaste = PendingPaste(session: session, pid: pid, changeCount: changeCount, task: task,
+                                    activationObserver: observer)
+    }
+
+    /// Sends ⌘V when the pending paste is still this session's, the app it's for is in front, and the pasteboard
+    /// still holds DOKK's write (nothing else copied meanwhile). Ends the pending paste either way.
+    private func sendPendingPaste(session: Int) {
+        guard let pending = pendingPaste, pending.session == session, self.session == session else { return }
+        cancelPendingPaste()
+        guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pending.pid,
+              model.clipboard.pasteboard?.changeCount == pending.changeCount else { return }
+        Self.postCommandV(to: pending.pid)
+    }
+
+    private func cancelPendingPaste() {
+        guard let pendingPaste else { return }
+        pendingPaste.task.cancel()
+        NSWorkspace.shared.notificationCenter.removeObserver(pendingPaste.activationObserver)
+        self.pendingPaste = nil
     }
 
     func holdOpen(_ hold: Bool) {

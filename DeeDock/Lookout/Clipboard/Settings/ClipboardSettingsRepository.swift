@@ -35,4 +35,20 @@ nonisolated struct ClipboardSettingsRepository: Sendable {
         encoder.outputFormatting = [.sortedKeys]
         defaults.set(try encoder.encode(settings), forKey: Self.key)
     }
+
+    /// Set before the clips' folder is deleted and cleared only once it's gone, so a deletion that failed, or a quit
+    /// in the middle of one, is retried at the next start instead of leaving clips behind. Kept apart from the
+    /// settings: it's a chore Clipboard owes, not something the person chose.
+    static let pendingWipeKey = "lookout.clipboard.pendingWipe"
+
+    /// True while deleting every clip hasn't finished (`pendingWipeKey`).
+    var hasPendingWipe: Bool { defaults.bool(forKey: Self.pendingWipeKey) }
+
+    func setPendingWipe(_ pending: Bool) {
+        if pending {
+            defaults.set(true, forKey: Self.pendingWipeKey)
+        } else {
+            defaults.removeObject(forKey: Self.pendingWipeKey)
+        }
+    }
 }

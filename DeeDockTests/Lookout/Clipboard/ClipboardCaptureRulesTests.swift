@@ -35,6 +35,15 @@ struct ClipboardCaptureRulesTests {
         #expect(decide([text], keychain) == .read)
     }
 
+    @Test("A change is credited to the app that was in front through it, and to no app when that is unknown")
+    func attribution() {
+        #expect(ClipboardWatcher.attribute(changes: 1, owner: keychain) == .copied(keychain))
+        // Several changes in one app's stretch are still that app's; without a known app, crediting one could slip
+        // past the exclude list.
+        #expect(ClipboardWatcher.attribute(changes: 2, owner: notes) == .copied(notes))
+        #expect(ClipboardWatcher.attribute(changes: 1, owner: nil) == .unclear)
+    }
+
     @Test("Keys, tokens and password assignments are secrets; IBANs, addresses and notes are not")
     func secrets() {
         // Built at run time so the repository holds no token-shaped literal.

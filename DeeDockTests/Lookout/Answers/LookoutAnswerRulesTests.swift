@@ -56,6 +56,10 @@ struct LookoutAnswerRulesTests {
         #expect(verify(sources: [1], quote: "TOTAL EUR 31,00", answer: "**27,80**") == .failedCheck)
         #expect(verify(sources: [1], quote: "TO", answer: "**27,80**") == .failedCheck)
         #expect(verify(sources: [1], quote: "TOTAL EUR 27,80", answer: "You paid **31,00 €**.") == .failedCheck)
+        // The digit runs must follow each other in one source, not be picked from anywhere in it.
+        let meeting = ["Thursday 14:00 on the 30th"]
+        #expect(LookoutAnswerCheck.valueAppears("Donnerstag um 14:00", in: meeting))
+        #expect(!LookoutAnswerCheck.valueAppears("14:30", in: meeting))
         // The quote counts in any cited source; without a bold value only the quote is checked.
         if case .answered(let plain) = verify(sources: [1, 2], quote: "10969 Berlin", answer: "In Berlin.") {
             #expect(plain.quoteSource == 1)

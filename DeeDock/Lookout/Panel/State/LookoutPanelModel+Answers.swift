@@ -23,7 +23,9 @@ extension LookoutPanelModel {
             case .clip(let clip, _):
                 var detail = previewDetails[clip.id]
                 if detail == nil { detail = await clipboard.detail(clip.id) }
-                let text = clip.kind == .picture ? detail?.ocrText ?? "" : detail?.text ?? clip.preview
+                // Gone meanwhile (deleted, expired, wiped): never read.
+                guard let detail else { continue }
+                let text = clip.kind == .picture ? detail.ocrText ?? "" : detail.text
                 guard !text.isEmpty else { continue }
                 sources.append(LookoutPanelAnswerSource(
                     id: item.id, kind: .clip(clip.kind), title: LookoutPanelClipText.title(clip),
@@ -52,17 +54,21 @@ extension LookoutPanelModel {
     }
 
     /// Copies `text` (the answer's Copy), without Clipboard keeping DOKK's own copy.
+    ///
+    /// - Returns: The pasteboard's change count after the write; nil when it failed.
     @discardableResult
-    func copyText(_ text: String) -> Bool {
+    func copyText(_ text: String) -> Int? {
         clipboard.writeToPasteboard(objects: [text as NSString])
     }
 
-    /// Pastes `text` in the app in front (⌥↩ on the answer): writes it, closes the panel and sends ⌘V. Without
-    /// Accessibility the text stays copied and the toast says how to paste it.
+    /// Pastes `text` in the app in front (⌥↩ on the answer): writes it, closes the panel and sends ⌘V, bound to this
+    /// panel session and this write like a clip's paste. Without Accessibility the text stays copied and the toast
+    /// says how to paste it.
     func pasteText(_ text: String) {
-        guard copyText(text) else { return }
-        if host?.canPaste == true {
-            host?.closeAndPaste()
+        let session = host?.session
+        guard let changeCount = copyText(text) else { return }
+        if let session, host?.canPaste == true {
+            host?.closeAndPaste(session: session, changeCount: changeCount)
         } else {
             showToast(String(localized: .lookoutPanelToastPasteNeedsAccess))
         }

@@ -14,6 +14,11 @@ import SwiftUI
 /// the scope (`LookoutPanelModel.queryDidChange`) and the panel closing bump the generation and cancel the task,
 /// which ends generation in the model; a run that finds its generation stale changes nothing.
 ///
+/// Clips that go away: an answer must never stay actionable on a clip the person deleted, or one that expired or was
+/// wiped. `watchedClips` holds the clips a run may read (from the moment it starts), then those the shown answer
+/// cites; when one goes (`clipRemoved`, `clipsDidChange`) the run or the answer is dropped and the card goes back to
+/// idle. The question stays, so the next results change answers again after the usual pause.
+///
 /// Main actor, owned by `LookoutPanelModel`.
 @MainActor @Observable
 final class LookoutPanelAnswers {
@@ -36,6 +41,8 @@ final class LookoutPanelAnswers {
     @ObservationIgnored private var question: String?
     /// "Answers need Apple Intelligence" was shown in this panel session.
     @ObservationIgnored private var toldUnavailable = false
+    /// The clips the running answer may read, then the ones the shown answer cites; empty otherwise.
+    @ObservationIgnored private var watchedClips: Set<ClipID> = []
 
     /// Where the current question stands, apart from what the card shows.
     private enum Stage {
@@ -79,6 +86,25 @@ final class LookoutPanelAnswers {
         schedule(question)
     }
 
+    /// A clip was deleted from the panel: a run that may read it, or an answer that cites it, is dropped at once.
+    func clipRemoved(_ id: ClipID) {
+        if watchedClips.contains(id) { drop() }
+    }
+
+    /// Clips changed (a delete, an expiry, a wipe, or anything else that bumps `LookoutClipboard.revision`): checks
+    /// whether the watched clips are still kept, and drops the run or answer if one isn't. The check is a short,
+    /// unowned read; a result that arrives after the generation moved on changes nothing.
+    func clipsDidChange() {
+        let watched = watchedClips
+        guard !watched.isEmpty, let clipboard = model?.clipboard else { return }
+        let generation = generation
+        Task { [weak self] in
+            let gone = await watched.subtracting(clipboard.liveClipIDs(among: watched))
+            guard let self, self.generation == generation, !gone.isDisjoint(with: watchedClips) else { return }
+            drop()
+        }
+    }
+
     /// The panel closed: the run stops and the next session may say once more that answers need Apple Intelligence.
     func panelDidClose() {
         cancel()
@@ -87,10 +113,12 @@ final class LookoutPanelAnswers {
 
     // MARK: Actions
 
-    /// Copy on the card: the bold value, or the whole answer.
+    /// Copy on the card: the bold value, or the whole answer. Only an answer that passed the final check
+    /// (`.answered`) can be copied or pasted; streamed words (`.streaming`) can't, and the card shows these actions
+    /// only then.
     func copy() {
         guard let answer = phase.answer, let model else { return }
-        if model.copyText(answer.text.value) {
+        if model.copyText(answer.text.value) != nil {
             model.showToast(String(localized: .lookoutPanelToastAnswerCopied))
             Analytics.track(.lookoutPanelAction(.copyAnswer, section: nil, rank: nil))
         } else {
@@ -116,6 +144,18 @@ final class LookoutPanelAnswers {
         task = nil
         stage = .none
         question = nil
+        watchedClips = []
+        phase = .idle
+    }
+
+    /// A clip the run reads or the answer cites went away: back to idle, keeping the question, so the next results
+    /// change (the list dropping that clip, usually) starts a new answer after the pause.
+    private func drop() {
+        generation += 1
+        task?.cancel()
+        task = nil
+        watchedClips = []
+        stage = question == nil ? .none : .waiting
         phase = .idle
     }
 
@@ -140,9 +180,12 @@ final class LookoutPanelAnswers {
             }
             return
         }
+        // Every clip that may be read is watched from now on, so one deleted while the sources are read drops the run.
+        watchedClips = Set(model.content.sections.flatMap(\.strong).compactMap { $0.clip?.id })
         let sources = await model.answerSources(limit: LookoutAnswerPrompt.sourceLimit)
         guard !Task.isCancelled, self.generation == generation else { return }
         guard !sources.isEmpty else {
+            watchedClips = []
             stage = .noSources
             return
         }
@@ -151,6 +194,7 @@ final class LookoutPanelAnswers {
                                          sources: sources.map { .init(label: Self.label(for: $0), text: $0.text) })
         // The budget may leave the last results out; only the ones read can be cited.
         let read = Array(sources.prefix(prompt.excerpts.count))
+        watchedClips = Self.clipIDs(read)
         phase = .reading(sourceCount: read.count)
 
         let streams = !model.reduceMotion
@@ -184,6 +228,7 @@ final class LookoutPanelAnswers {
             case .answered(let checked):
                 let answer = LookoutPanelAnswer(text: checked.text, sources: checked.sources.map { read[$0 - 1] },
                                                 quoteSource: checked.quoteSource + 1)
+                watchedClips = Self.clipIDs(answer.sources)
                 phase = .answered(answer)
                 announce(answer)
                 Analytics.track(.lookoutAnswerShown(outcome: .answered, sourceCount: read.count))
@@ -205,6 +250,7 @@ final class LookoutPanelAnswers {
 
     /// No card: the quiet "No answer" line.
     private func finish(_ outcome: AnalyticsLookoutAnswerOutcome, sourceCount: Int) {
+        watchedClips = []
         phase = .noAnswer
         Analytics.track(.lookoutAnswerShown(outcome: outcome, sourceCount: sourceCount))
     }
@@ -214,6 +260,11 @@ final class LookoutPanelAnswers {
         var resource = LocalizedStringResource.lookoutAnswerAnnouncement(answer.text.plain)
         resource.locale = language.locale
         AccessibilityNotification.Announcement(String(localized: resource)).post()
+    }
+
+    /// The clips among `sources`.
+    private static func clipIDs(_ sources: [LookoutPanelAnswerSource]) -> Set<ClipID> {
+        Set(sources.compactMap { if case .clip(let id) = $0.id { id } else { nil } })
     }
 
     /// What the model is told a source is. English, like the instructions; app and file names as macOS gives them.

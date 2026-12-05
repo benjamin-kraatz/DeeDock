@@ -8,9 +8,15 @@ protocol LookoutPanelHost: AnyObject {
     func closePanel()
     /// Whether DOKK may send ⌘V to another app (Accessibility).
     var canPaste: Bool { get }
+    /// The panel's current session: a new number each time it opens. A paste carries the session it started in.
+    var session: Int { get }
     /// Closes the panel, brings the app that was in front back if DOKK took its place, and sends it ⌘V. The pasteboard
-    /// already holds what to paste.
-    func closeAndPaste()
+    /// already holds what to paste; `changeCount` is its change count right after DOKK wrote it.
+    ///
+    /// ⌘V is sent only while everything still matches: the panel is still open in `session` when this is called,
+    /// and right before sending, the app in front is the one the panel opened over and the pasteboard's change count
+    /// is still `changeCount`. Otherwise nothing is sent, and what was written stays copied.
+    func closeAndPaste(session: Int, changeCount: Int)
     /// Keeps the panel open while a window of DOKK's own takes the keyboard (the app picker), and lets it close on
     /// focus loss again afterwards.
     func holdOpen(_ hold: Bool)
@@ -133,10 +139,11 @@ final class LookoutPanelModel {
     /// Spotlight's name results for the query.
     var names: [HubFileItem] { previewNames ?? nameSearch.results }
 
-    /// Lookout's file hits: the content search's for typed words, the picture search's for a chip.
+    /// Lookout's file hits: the content search's for typed words and a text clip's chip, the similar search's for a
+    /// picture or file chip (`LookoutPanelChip.searchesFilesBySimilarity`, as `searchDidChange` started them).
     var meaning: (strong: [LookoutHit], weak: [LookoutHit], terms: [String]) {
         if let previewMeaning { return (previewMeaning.strong, previewMeaning.weak, clipResults.terms) }
-        if chip != nil {
+        if chip?.searchesFilesBySimilarity == true {
             let results = similarSearch.results
             return (results.groups.flatMap(\.strong), results.groups.flatMap(\.weak), results.terms)
         }
@@ -301,8 +308,10 @@ final class LookoutPanelModel {
     }
 
     /// Clips changed while the panel is open (a copy, a pin, a delete, a vector stored): new recent clips are marked
-    /// fresh so they slide in, and a clip search runs again.
+    /// fresh so they slide in, an answer reading or citing a clip that's gone is dropped, and a clip search runs
+    /// again.
     func clipsDidChange() {
+        answers.clipsDidChange()
         let recent = Set(clipboard.recent.map(\.id))
         freshClipIDs.formUnion(recent.subtracting(knownRecentIDs))
         knownRecentIDs = recent

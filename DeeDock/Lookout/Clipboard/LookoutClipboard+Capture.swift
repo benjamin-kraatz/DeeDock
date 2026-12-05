@@ -3,11 +3,16 @@ import os
 
 extension LookoutClipboard {
     /// The pasteboard changed while capture runs. Everything that decides whether to read happens here, on the main
-    /// actor, at the moment of the change: the app in front, the advertised types, the access macOS grants. Only then
-    /// is one representation read (`ClipboardReader`), and the rest of the work goes on in `captureTask`.
-    func pasteboardChanged() {
+    /// actor, at the moment the change is noticed: the app it belongs to (`ClipboardWatcher` credits it to the app in
+    /// front when it was made, or reports it `.unclear`), the advertised types, the access macOS grants. Only then is
+    /// one representation read (`ClipboardReader`), and the rest of the work goes on in `captureTask`.
+    func pasteboardChanged(_ change: ClipboardWatcher.Change) {
         guard isRunning, settings.isCapturing, let pasteboard else { return }
-        let source = ClipboardSource.frontmost()
+        guard case .copied(let source) = change else {
+            // Which app copied can't be told, so the exclude list can't be applied: skipped unread.
+            skipped.unclearSource += 1
+            return
+        }
         let types = (pasteboard.types ?? []).map(\.rawValue)
         switch ClipboardCaptureRules.decide(types: types, source: source, settings: settings) {
         case .markedPrivate:

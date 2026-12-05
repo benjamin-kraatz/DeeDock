@@ -77,4 +77,12 @@ struct LookoutPanelContentTests {
         #expect(Router.command(keyCode: UInt16(kVK_ANSI_P), modifiers: .control, context: clipSelected) == nil)
         #expect(Router.command(keyCode: UInt16(kVK_Return), modifiers: .option, context: .init()) == .pasteAnswer)
     }
+
+    @Test("Search with This: a text clip finds files by its words, a picture clip or a file by similarity")
+    func chipFileSearch() {
+        // The panel starts and lists the same search from this, so a text clip's file matches show.
+        #expect(!LookoutPanelChip.clip(clip(1, .text)).searchesFilesBySimilarity)
+        #expect(LookoutPanelChip.clip(clip(2, .picture)).searchesFilesBySimilarity)
+        #expect(LookoutPanelChip.file(file("/tmp/Lease.pdf"), segmentID: nil, isPicture: false).searchesFilesBySimilarity)
+    }
 }

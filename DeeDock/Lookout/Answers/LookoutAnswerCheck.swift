@@ -23,9 +23,9 @@ nonisolated struct LookoutCheckedAnswer: Equatable, Sendable {
 /// an answer is only shown when the app can confirm it came from the person's own clips and files.
 ///
 /// An answer passes when the model said it can answer, cites at least one source it was given, its quote (an exact
-/// span the model copied) is found in a cited source, and every **bold** value is backed by a cited source (`valueAppears`). Text is
-/// compared after `normalized(_:)`; bold values after `compact(_:)`, so "27,80 €" matches "EUR 27,80". Matching a bold
-/// value is a cheap guard against a value the model made up, not proof.
+/// span the model copied) is found in a cited source, and every **bold** value is backed by a cited source
+/// (`valueAppears`). Text is compared after `normalized(_:)`; bold values after `compact(_:)`, so "27,80 €" matches
+/// "EUR 27,80". Matching a bold value is a cheap guard against a value the model made up, not proof.
 nonisolated enum LookoutAnswerCheck {
     nonisolated enum Verdict: Equatable, Sendable {
         case answered(LookoutCheckedAnswer)
@@ -46,24 +46,38 @@ nonisolated enum LookoutAnswerCheck {
         let cited = validSources(draft.sources ?? [], count: sources.count)
         guard !cited.isEmpty, let quoteSource = quoteSource(draft.quote ?? "", cited: cited, sources: sources)
         else { return .failedCheck }
-        let citedTexts = cited.map { compact(sources[$0 - 1]) }
+        let citedTexts = cited.map { sources[$0 - 1] }
         for value in text.boldValues where !valueAppears(value, in: citedTexts) {
             return .failedCheck
         }
         return .answered(LookoutCheckedAnswer(text: text, sources: cited, quoteSource: quoteSource))
     }
 
-    /// Whether a bold `value` is backed by one of `citedTexts` (already `compact`ed). A value with digits only needs
-    /// each of its digit runs in one cited text: the answer is in the question's language, so "Donnerstag um 14:00"
-    /// from a source saying "Thursday 14:00" must pass, while a made-up number still fails. A value without digits
-    /// must appear whole.
+    /// Whether a bold `value` is backed by one of `citedTexts` (the cited sources as the model read them).
+    ///
+    /// First the whole value, `compact`ed, must appear in one cited text. Failing that, a value with digits passes
+    /// when its digit runs appear in one cited text as the same runs, in the same order, one right after the other:
+    /// the answer is in the question's language, so "Donnerstag um 14:00" from a source saying "Thursday 14:00" must
+    /// pass. Runs scattered over a source don't count, so "14:30" fails against "14:00 on the 30th", and a made-up
+    /// number still fails. A value without digits must appear whole.
     static func valueAppears(_ value: String, in citedTexts: [String]) -> Bool {
         let whole = compact(value)
         guard !whole.isEmpty else { return true }
-        if citedTexts.contains(where: { $0.contains(whole) }) { return true }
-        let digitRuns = whole.split(whereSeparator: { !$0.isNumber }).map(String.init)
-        guard !digitRuns.isEmpty else { return false }
-        return citedTexts.contains { text in digitRuns.allSatisfy { text.contains($0) } }
+        if citedTexts.contains(where: { compact($0).contains(whole) }) { return true }
+        let runs = digitRuns(normalized(value))
+        guard !runs.isEmpty else { return false }
+        return citedTexts.contains { text in
+            let sourceRuns = digitRuns(normalized(text))
+            guard sourceRuns.count >= runs.count else { return false }
+            return (0...(sourceRuns.count - runs.count)).contains { start in
+                Array(sourceRuns[start..<(start + runs.count)]) == runs
+            }
+        }
+    }
+
+    /// The runs of digits in `text`, in order: "14:00 on the 30th" gives ["14", "00", "30"].
+    private static func digitRuns(_ text: String) -> [Substring] {
+        text.split(whereSeparator: { !$0.isNumber })
     }
 
     /// The position in `cited` of the first source that contains `quote`, or nil when none does or the quote is too

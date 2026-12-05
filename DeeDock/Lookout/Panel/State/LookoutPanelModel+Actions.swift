@@ -49,16 +49,20 @@ extension LookoutPanelModel {
 
     /// Writes the clip to the pasteboard, closes the panel and pastes it in the app in front. Without Accessibility
     /// DOKK can't send ⌘V, so the clip stays copied and the toast says how to paste it.
+    ///
+    /// The paste is bound to the panel session it started in (taken before the write, which can take a moment) and to
+    /// DOKK's write: the host sends ⌘V only if both still hold (`LookoutPanelHost.closeAndPaste`).
     func paste(_ clip: ClipSummary) {
         let position = analyticsPosition(of: .clip(clip.id))
+        let session = host?.session
         Task {
-            guard await clipboard.writeToPasteboard(clip.id) else {
+            guard let changeCount = await clipboard.writeToPasteboard(clip.id) else {
                 showToast(String(localized: .lookoutPanelToastCopyFailed))
                 return
             }
-            if host?.canPaste == true {
+            if let session, host?.canPaste == true {
                 track(.paste, position)
-                host?.closeAndPaste()
+                host?.closeAndPaste(session: session, changeCount: changeCount)
             } else {
                 track(.pasteCopied, position)
                 showToast(String(localized: .lookoutPanelToastPasteNeedsAccess))
@@ -71,7 +75,7 @@ extension LookoutPanelModel {
         let position = analyticsPosition(of: item.id)
         if let clip = item.clip {
             Task {
-                guard await clipboard.writeToPasteboard(clip.id) else {
+                guard await clipboard.writeToPasteboard(clip.id) != nil else {
                     showToast(String(localized: .lookoutPanelToastCopyFailed))
                     return
                 }
@@ -80,7 +84,7 @@ extension LookoutPanelModel {
                                                                   : .lookoutPanelToastCopied))
             }
         } else if let file = item.fileItem {
-            guard clipboard.writeToPasteboard(objects: [file.url as NSURL]) else { return }
+            guard clipboard.writeToPasteboard(objects: [file.url as NSURL]) != nil else { return }
             track(.copy, position)
             showToast(String(localized: .lookoutPanelToastFileCopied))
         }
@@ -120,8 +124,10 @@ extension LookoutPanelModel {
             let next = index + 1 < rows.count ? rows[index + 1] : index > 0 ? rows[index - 1] : nil
             selectedID = next?.id
         }
-        // Gone from the list now, before the store answers; the next search or refresh agrees.
+        // Gone from the list now, before the store answers; the next search or refresh agrees. An answer that read or
+        // cites it goes too, so it can't be copied or pasted.
         clipResults.hits.removeAll { $0.id == clip.id }
+        answers.clipRemoved(clip.id)
         Task {
             await clipboard.delete(clip.id)
             showToast(String(localized: .lookoutPanelToastDeleted), undo: clip.id)

@@ -6344,19 +6344,19 @@
       }
     },
     "lookoutClipboardExcludedFootnote" : {
-      "comment" : "Lookout settings: under the list of excluded apps. Password managers mark their copies as private.",
+      "comment" : "Lookout settings: under the list of excluded apps. Password managers mark their copies as private. The last sentence: a copy counts as coming from the app that was frontmost at the moment of copying (macOS doesn’t say which app copied).",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kopien, die eine App als privat oder vorübergehend markiert, werden nie behalten, aus keiner App. Passwort-Manager tun das."
+            "value" : "Kopien, die eine App als privat oder vorübergehend markiert, werden nie behalten, aus keiner App. Passwort-Manager tun das. Kopien werden der App zugeordnet, die beim Kopieren vorne ist."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Copies an app marks as private or temporary are never kept, from any app. Password managers do this."
+            "value" : "Copies an app marks as private or temporary are never kept, from any app. Password managers do this. Copies are matched to the app in front when you copy."
           }
         }
       }
@@ -6681,6 +6681,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Turn off Clipboard?"
+          }
+        }
+      }
+    },
+    "lookoutClipboardWipeFailed" : {
+      "comment" : "Lookout settings, Clipboard card: deleting every clip (turning Clipboard off, or Delete All Clips) didn’t finish; some clips may still be on this Mac. Shown with a Try Again button.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht alle Clips konnten gelöscht werden. DOKK versucht es beim nächsten Start erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t delete all clips. DOKK tries again at the next launch."
+          }
+        }
+      }
+    },
+    "lookoutClipboardWipeTryAgain" : {
+      "comment" : "Lookout settings, Clipboard card: small button beside the note that deleting the clips failed; deletes them again now.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erneut versuchen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try Again"
           }
         }
       }

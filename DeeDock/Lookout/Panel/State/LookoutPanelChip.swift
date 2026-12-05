@@ -15,6 +15,17 @@ nonisolated enum LookoutPanelChip: Equatable, Sendable {
         }
     }
 
+    /// Files are found with Lookout's similar search (`LookoutPictureSearch`: a picture, or a file's stored vector)
+    /// rather than its content search with words (`LookoutSearch`, a text clip's own text). The one place that
+    /// decides it: the panel starts that search (`searchDidChange`) and lists that search's results (`meaning`), so
+    /// the two never disagree.
+    var searchesFilesBySimilarity: Bool {
+        switch self {
+        case .clip(let clip): clip.kind == .picture
+        case .file: true
+        }
+    }
+
     /// The row it came from, left out of the results.
     var itemID: LookoutPanelItemID {
         switch self {
