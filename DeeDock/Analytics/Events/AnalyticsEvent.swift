@@ -130,6 +130,11 @@ enum AnalyticsEvent {
     /// Lookout's Clipboard was turned on or off (turning it off deletes every clip). Never a clip, an app or a count of
     /// what was copied.
     case clipboardCaptureToggled(enabled: Bool)
+    /// The Lookout panel opened (DEE-174). Never a query, a clip or an app.
+    case lookoutPanelOpened(source: AnalyticsLookoutPanelSource, clipboard: AnalyticsLookoutPanelClipboard)
+    /// Something was done in the Lookout panel: the action, and for a row its section and 1-based rank within it.
+    /// Never a query, a clip, a name, a path or an app.
+    case lookoutPanelAction(AnalyticsLookoutPanelAction, section: AnalyticsLookoutPanelSection?, rank: Int?)
     /// A window was brought forward from the Windows tab.
     case hubWindowActivated(minimized: Bool)
     /// An uninstall from the Apps tab ended. Counts and categories only: never the app, a name, or a path.

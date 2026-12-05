@@ -1,0 +1,48 @@
+import SwiftUI
+
+/// A clip row's content (the mockup's clip `.row`): the picture or the clip's icon, its first line with the matched
+/// words marked (monospaced for code), what it is and where it came from with its tags, and when it was copied.
+struct LookoutPanelClipRowContent: View {
+    let clip: ClipSummary
+    let match: ClipMatch?
+    let terms: [String]
+    /// It's being read or embedded right now: "Adding…".
+    let isAdding: Bool
+    let reduceMotion: Bool
+
+    var body: some View {
+        Group {
+            if clip.kind == .picture {
+                LookoutPanelClipPicture(url: clip.thumbnailURL)
+                    .frame(width: 44, height: 32)
+            } else {
+                LookoutPanelClipIcon(clip: clip)
+            }
+        }
+        VStack(alignment: .leading, spacing: 1) {
+            LookoutPanelMarkedText(text: LookoutPanelClipText.title(clip), terms: terms)
+                .font(isCode ? .system(size: 12, design: .monospaced) : .system(size: 13))
+                .lineLimit(1)
+                .truncationMode(.tail)
+            HStack(spacing: 6) {
+                Text(verbatim: LookoutPanelClipText.detail(clip))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                if match == .meaning || match == .both { LookoutPanelTag(kind: .meaning) }
+                if match == .words || match == .both { LookoutPanelTag(kind: .words) }
+                if clip.isPinned { LookoutPanelTag(kind: .pinned) }
+                if isAdding { LookoutPanelTag(kind: .adding, reduceMotion: reduceMotion) }
+            }
+            .font(.system(size: 11.5))
+            .foregroundStyle(.tertiary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        Text(verbatim: LookoutPanelClipText.when(clip.copiedAt))
+            .font(.system(size: 11.5))
+            .foregroundStyle(.tertiary)
+            .lineLimit(1)
+            .frame(minWidth: 70, alignment: .trailing)
+    }
+
+    private var isCode: Bool { clip.kind == .text && LookoutPanelClipText.looksLikeCode(clip.preview) }
+}

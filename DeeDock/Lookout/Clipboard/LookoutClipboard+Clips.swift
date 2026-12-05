@@ -124,4 +124,17 @@ extension LookoutClipboard {
         clipsChanged()
         return true
     }
+
+    /// Writes something that isn't a clip to the pasteboard (a file's Copy, an answer from the panel) and acknowledges
+    /// the write, so Clipboard doesn't keep DOKK's own copy as a new clip. Works whether or not Clipboard is on.
+    ///
+    /// - Returns: False when the pasteboard refused the objects, or there's no pasteboard (previews).
+    @discardableResult
+    func writeToPasteboard(objects: [any NSPasteboardWriting]) -> Bool {
+        guard let pasteboard, !objects.isEmpty else { return false }
+        pasteboard.clearContents()
+        guard pasteboard.writeObjects(objects) else { return false }
+        watcher?.acknowledgeCurrentChange()
+        return true
+    }
 }

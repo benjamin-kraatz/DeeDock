@@ -6,6 +6,9 @@ import SwiftUI
 struct LookoutWeakFold: View {
     let count: Int
     let isExpanded: Bool
+    /// The label with its count; nil for "Weaker matches (N)". The Lookout panel names what it folds ("Weaker clip
+    /// matches (N)").
+    var title: LocalizedStringResource?
     let toggle: () -> Void
 
     @State private var hovered = false
@@ -18,7 +21,7 @@ struct LookoutWeakFold: View {
                     .rotationEffect(.degrees(isExpanded ? 90 : 0))
                     .frame(width: 10, height: 10)
                     .accessibilityHidden(true)
-                Text(.lookoutWeakerMatches(count))
+                Text(title ?? .lookoutWeakerMatches(count))
                     .font(.system(size: 12))
                     .monospacedDigit()
             }

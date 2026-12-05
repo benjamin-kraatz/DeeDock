@@ -44,6 +44,17 @@ final class LookoutClipboard {
     /// Bumped whenever clips change (a copy kept, a picture read, a vector stored, a pin, a delete): a search showing
     /// clips should run again.
     var revision = 0
+    /// True while a copy is being kept or clips are being read and embedded: the panel's "Adding a clip…".
+    var isAddingClip: Bool { isKeeping || isProcessing }
+    /// A copy is on its way into the store (`captureTask` runs).
+    var isKeeping: Bool { keepingCount > 0 }
+    /// How many noticed copies are still on their way into the store.
+    var keepingCount = 0
+    /// `ClipProcessor` reads pictures or embeds clips.
+    private(set) var isProcessing = false
+    /// Called after the person switched ⌥Space on or off (`setPanelShortcutEnabled`): the Lookout panel registers or
+    /// releases its shortcut.
+    @ObservationIgnored var panelShortcutChanged: ((Bool) -> Void)?
 
     /// Where the clips are kept.
     @ObservationIgnored let store: ClipStore
@@ -88,6 +99,7 @@ final class LookoutClipboard {
         processor = ClipProcessor(store: store, encoder: encoder, modelsFolder: modelsFolder)
         watcher = pasteboard.map(ClipboardWatcher.init)
         processor.onChange = { [weak self] in self?.clipsChanged() }
+        processor.onWorkingChanged = { [weak self] in self?.isProcessing = $0 }
         watcher?.changed = { [weak self] in self?.pasteboardChanged() }
     }
 
@@ -214,6 +226,7 @@ final class LookoutClipboard {
         var new = settings
         new.panelShortcutEnabled = enabled
         save(new)
+        panelShortcutChanged?(enabled)
     }
 
     /// Switches excluding an app listed under "Don't keep copies from" on or off.
@@ -311,6 +324,8 @@ final class LookoutClipboard {
         clipCount = 0
         storedBytes = nil
         skipped = SkipCounts()
+        keepingCount = 0
+        isProcessing = false
         revision += 1
         if keepRunning { start() }
     }

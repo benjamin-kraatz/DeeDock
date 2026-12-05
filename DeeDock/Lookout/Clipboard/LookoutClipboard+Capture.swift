@@ -33,7 +33,10 @@ extension LookoutClipboard {
     /// above a text copied after it.
     private func keepInOrder(_ payload: ClipboardPayload, source: ClipboardSource, at date: Date) {
         let previous = captureTask
+        keepingCount += 1
         captureTask = Task(priority: .utility) { [weak self] in
+            // Every copy counts itself out, kept or not, so `isKeeping` ends with the last one.
+            defer { self?.keepingCount = max(0, (self?.keepingCount ?? 1) - 1) }
             await previous?.value
             guard !Task.isCancelled, let self else { return }
             do {

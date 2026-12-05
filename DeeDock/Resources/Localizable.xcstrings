@@ -55541,6 +55541,2124 @@
           }
         }
       }
+    },
+    "lookoutPanelScopeAll" : {
+      "comment" : "Lookout panel: scope tab showing clips and files together.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All"
+          }
+        }
+      }
+    },
+    "lookoutPanelScopeClipboard" : {
+      "comment" : "Lookout panel: scope tab showing only clipboard clips. 'Clipboard' is the feature name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwischenablage"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clipboard"
+          }
+        }
+      }
+    },
+    "lookoutPanelScopeFiles" : {
+      "comment" : "Lookout panel: scope tab showing only files.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dateien"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Files"
+          }
+        }
+      }
+    },
+    "lookoutPanelScopePictures" : {
+      "comment" : "Lookout panel: scope tab showing only pictures (picture clips and image files).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bilder"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pictures"
+          }
+        }
+      }
+    },
+    "lookoutPanelSearchLabel" : {
+      "comment" : "Lookout panel: accessibility label of the search field.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lookout durchsuchen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search Lookout"
+          }
+        }
+      }
+    },
+    "lookoutPanelPlaceholderClipsAndFiles" : {
+      "comment" : "Lookout panel: search field placeholder while Clipboard is on.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clips und Dateien durchsuchen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search clips and files"
+          }
+        }
+      }
+    },
+    "lookoutPanelPlaceholderFiles" : {
+      "comment" : "Lookout panel: search field placeholder while Clipboard is off.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dateien durchsuchen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search files"
+          }
+        }
+      }
+    },
+    "lookoutPanelStatusReady" : {
+      "comment" : "Lookout panel: status pill in the search row when everything works.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lookout bereit"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lookout ready"
+          }
+        }
+      }
+    },
+    "lookoutPanelStatusOff" : {
+      "comment" : "Lookout panel: status pill in the search row while Clipboard is off.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwischenablage aus"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clipboard off"
+          }
+        }
+      }
+    },
+    "lookoutPanelStatusPaused" : {
+      "comment" : "Lookout panel: status pill in the search row while Clipboard is paused.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwischenablage pausiert"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clipboard paused"
+          }
+        }
+      }
+    },
+    "lookoutPanelStatusAdding" : {
+      "comment" : "Lookout panel: status pill in the search row while a new copy is being added.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clip wird hinzugefügt …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adding a clip…"
+          }
+        }
+      }
+    },
+    "lookoutPanelChipPicture" : {
+      "comment" : "Lookout panel: chip in the search field when searching with a picture.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie dieses Bild"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Like this picture"
+          }
+        }
+      }
+    },
+    "lookoutPanelChipRemove" : {
+      "comment" : "Lookout panel: accessibility label of the button that removes the search-with chip.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht mehr damit suchen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop searching with this"
+          }
+        }
+      }
+    },
+    "lookoutPanelLockClips" : {
+      "comment" : "Lookout panel: note at the end of the scope bar. %@ is how long clips are kept, e.g. '1 week'.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clips bleiben auf diesem Mac · %@ lang"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clips stay on this Mac · kept %@"
+          }
+        }
+      }
+    },
+    "lookoutPanelLockClipsUntilRemoved" : {
+      "comment" : "Lookout panel: note at the end of the scope bar when clips are kept until removed.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clips bleiben auf diesem Mac, bis du sie entfernst"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clips stay on this Mac until you remove them"
+          }
+        }
+      }
+    },
+    "lookoutPanelLockFiles" : {
+      "comment" : "Lookout panel: note at the end of the scope bar while Clipboard is off.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf diesem Mac"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On this Mac"
+          }
+        }
+      }
+    },
+    "lookoutPanelPause" : {
+      "comment" : "Lookout panel: button that pauses keeping new copies.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause"
+          }
+        }
+      }
+    },
+    "lookoutPanelResume" : {
+      "comment" : "Lookout panel: button that resumes keeping new copies.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fortsetzen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resume"
+          }
+        }
+      }
+    },
+    "lookoutPanelSectionRecent" : {
+      "comment" : "Lookout panel: section header for the newest clips when the field is empty.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letzte Clips"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recent clips"
+          }
+        }
+      }
+    },
+    "lookoutPanelSectionClipboard" : {
+      "comment" : "Lookout panel: section header for matching clips.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwischenablage"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clipboard"
+          }
+        }
+      }
+    },
+    "lookoutPanelSectionNames" : {
+      "comment" : "Lookout panel: section header for files whose names match.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dateien · Namen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Files · names"
+          }
+        }
+      }
+    },
+    "lookoutPanelSectionMeaning" : {
+      "comment" : "Lookout panel: section header for files whose content matches by meaning.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dateien · nach Bedeutung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Files · by meaning"
+          }
+        }
+      }
+    },
+    "lookoutPanelPausedAside" : {
+      "comment" : "Lookout panel: note beside the Recent clips header while Clipboard is paused.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausiert · Neues wird nicht behalten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paused · new copies are not kept"
+          }
+        }
+      }
+    },
+    "lookoutPanelNoClips" : {
+      "comment" : "Lookout panel: quiet line when no clip matches.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine passenden Clips."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No clips match."
+          }
+        }
+      }
+    },
+    "lookoutPanelNoFiles" : {
+      "comment" : "Lookout panel: quiet line when no file matches.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine passenden Dateien."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No files match."
+          }
+        }
+      }
+    },
+    "lookoutPanelLookoutOff" : {
+      "comment" : "Lookout panel: note in the by-meaning section while Lookout content search is off.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lookout ist aus, daher werden Dateien nur nach Namen gefunden. Schalte es in den Einstellungen ein."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lookout is off, so files are found by name only. Turn it on in Settings."
+          }
+        }
+      }
+    },
+    "lookoutPanelSkipped" : {
+      "comment" : "Lookout panel: line under recent clips: copies an app (e.g. a password manager) marked private, so they were not kept. Plural.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Kopie von der App als privat markiert, nicht behalten"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Kopien von der App als privat markiert, nicht behalten"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld copy marked private by the app, not kept"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld copies marked private by the app, not kept"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "lookoutPanelWeakClips" : {
+      "comment" : "Lookout panel: fold that reveals weaker clip matches. Plural.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Schwächerer Clip-Treffer (%lld)"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Schwächere Clip-Treffer (%lld)"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Weaker clip match (%lld)"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Weaker clip matches (%lld)"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "lookoutPanelWeakFiles" : {
+      "comment" : "Lookout panel: fold that reveals weaker file matches. Plural.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Schwächerer Datei-Treffer (%lld)"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Schwächere Datei-Treffer (%lld)"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Weaker file match (%lld)"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Weaker file matches (%lld)"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "lookoutPanelPromoTitle" : {
+      "comment" : "Lookout panel: title of the card offering to turn on Clipboard.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Durchsuche, was du kopiert hast"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search what you copied"
+          }
+        }
+      }
+    },
+    "lookoutPanelPromoMessage" : {
+      "comment" : "Lookout panel: message of the card offering to turn on Clipboard.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finde kopierte Texte und Bilder nach ihrer Bedeutung, direkt neben deinen Dateien. Aus, bis du es einschaltest."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find text and pictures you copied by what they mean, next to your files. Off until you turn it on."
+          }
+        }
+      }
+    },
+    "lookoutPanelTurnOnEllipsis" : {
+      "comment" : "Lookout panel: button on the Clipboard card that opens the opt-in sheet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einschalten …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn On…"
+          }
+        }
+      }
+    },
+    "lookoutPanelSuggestionsLabel" : {
+      "comment" : "Lookout panel: label before example searches when the field is empty.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Probier"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try"
+          }
+        }
+      }
+    },
+    "lookoutPanelSuggestionAddress" : {
+      "comment" : "Lookout panel: example search chip. Lowercase, like something a person types.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresse"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "address"
+          }
+        }
+      }
+    },
+    "lookoutPanelSuggestionFlat" : {
+      "comment" : "Lookout panel: example search chip about a flat (apartment) someone looked at.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "wo war die Wohnung?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "where was the flat?"
+          }
+        }
+      }
+    },
+    "lookoutPanelSuggestionLunch" : {
+      "comment" : "Lookout panel: example search chip.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "wie viel habe ich fürs Mittagessen ausgegeben?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "how much did I spend on lunch?"
+          }
+        }
+      }
+    },
+    "lookoutPanelSuggestionFlight" : {
+      "comment" : "Lookout panel: example search chip, deliberately in another language than the UI to show search works across languages: German in the English UI, English in the German UI.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "when does my flight leave?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "wann geht mein Flug?"
+          }
+        }
+      }
+    },
+    "lookoutPanelSuggestionCrash" : {
+      "comment" : "Lookout panel: example search chip.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "was ist gestern abgestürzt?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "what crashed yesterday?"
+          }
+        }
+      }
+    },
+    "lookoutPanelSuggestionPassport" : {
+      "comment" : "Lookout panel: example search chip.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "wo ist mein Reisepass?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "where is my passport?"
+          }
+        }
+      }
+    },
+    "lookoutPanelTagMeaning" : {
+      "comment" : "Lookout panel: small tag on a result found by meaning.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bedeutung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "meaning"
+          }
+        }
+      }
+    },
+    "lookoutPanelTagWords" : {
+      "comment" : "Lookout panel: small tag on a result found by matching words.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wörter"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "words"
+          }
+        }
+      }
+    },
+    "lookoutPanelTagPinned" : {
+      "comment" : "Lookout panel: small tag on a pinned clip.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angepinnt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pinned"
+          }
+        }
+      }
+    },
+    "lookoutPanelTagAdding" : {
+      "comment" : "Lookout panel: small tag on a clip still being added.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird hinzugefügt …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adding…"
+          }
+        }
+      }
+    },
+    "lookoutPanelClipText" : {
+      "comment" : "Lookout panel: kind of a text clip, shown in its row.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text"
+          }
+        }
+      }
+    },
+    "lookoutPanelClipLink" : {
+      "comment" : "Lookout panel: kind of a clip that is a web link.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link"
+          }
+        }
+      }
+    },
+    "lookoutPanelClipPicture" : {
+      "comment" : "Lookout panel: kind and size of a picture clip. %1$lld is the width, %2$lld the height in pixels.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bild · %1$lld × %2$lld"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Picture · %1$lld × %2$lld"
+          }
+        }
+      }
+    },
+    "lookoutPanelClipFiles" : {
+      "comment" : "Lookout panel: kind of a clip of copied files. Plural.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Datei"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Dateien"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld file"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld files"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "lookoutPanelPictureFrom" : {
+      "comment" : "Lookout panel: title of a picture clip without text. %@ is the app it was copied from.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bild aus %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Picture from %@"
+          }
+        }
+      }
+    },
+    "lookoutPanelPicture" : {
+      "comment" : "Lookout panel: title of a picture clip without text or app.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bild"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Picture"
+          }
+        }
+      }
+    },
+    "lookoutPanelUnknownApp" : {
+      "comment" : "Lookout panel: shown when the app a clip was copied from is unknown.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unbekannte App"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unknown app"
+          }
+        }
+      }
+    },
+    "lookoutPanelClipAccessibilityText" : {
+      "comment" : "Lookout panel: VoiceOver label of a text clip row. %1$@ is the app, %2$@ when it was copied (e.g. '5 minutes ago'), %3$@ the clip's first line.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text-Clip aus %1$@, %2$@: %3$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text clip from %1$@, %2$@: %3$@"
+          }
+        }
+      }
+    },
+    "lookoutPanelClipAccessibilityPicture" : {
+      "comment" : "Lookout panel: VoiceOver label of a picture clip row. %1$@ is the app, %2$@ when it was copied, %3$@ the clip's title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bild-Clip aus %1$@, %2$@: %3$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Picture clip from %1$@, %2$@: %3$@"
+          }
+        }
+      }
+    },
+    "lookoutPanelClipAccessibilityFiles" : {
+      "comment" : "Lookout panel: VoiceOver label of a copied-files clip row. %1$@ is the app, %2$@ when it was copied, %3$@ the file names.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopierte Dateien aus %1$@, %2$@: %3$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copied files from %1$@, %2$@: %3$@"
+          }
+        }
+      }
+    },
+    "lookoutPanelPreviewTextClip" : {
+      "comment" : "Lookout panel: small heading of the preview for a text clip.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text-Clip"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text clip"
+          }
+        }
+      }
+    },
+    "lookoutPanelPreviewPictureClip" : {
+      "comment" : "Lookout panel: small heading of the preview for a picture clip.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bild-Clip"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Picture clip"
+          }
+        }
+      }
+    },
+    "lookoutPanelPreviewFilesClip" : {
+      "comment" : "Lookout panel: small heading of the preview for a clip of copied files.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopierte Dateien"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copied files"
+          }
+        }
+      }
+    },
+    "lookoutPanelPreviewFile" : {
+      "comment" : "Lookout panel: small heading of the preview for a file.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datei"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File"
+          }
+        }
+      }
+    },
+    "lookoutPanelTextInPicture" : {
+      "comment" : "Lookout panel: caption above the text read from a picture.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text im Bild"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text in picture"
+          }
+        }
+      }
+    },
+    "lookoutPanelCopiedFrom" : {
+      "comment" : "Lookout panel: preview detail label: the app a clip was copied from.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopiert aus"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copied from"
+          }
+        }
+      }
+    },
+    "lookoutPanelSize" : {
+      "comment" : "Lookout panel: preview detail label: a picture's size in pixels.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Größe"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Size"
+          }
+        }
+      }
+    },
+    "lookoutPanelLength" : {
+      "comment" : "Lookout panel: preview detail label: a text clip's length.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Länge"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Length"
+          }
+        }
+      }
+    },
+    "lookoutPanelCharacters" : {
+      "comment" : "Lookout panel: preview detail value: a text clip's length. Plural.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Zeichen"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Zeichen"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld character"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld characters"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "lookoutPanelKept" : {
+      "comment" : "Lookout panel: preview detail label: how long the clip is kept.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Behalten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kept"
+          }
+        }
+      }
+    },
+    "lookoutPanelKeptPinned" : {
+      "comment" : "Lookout panel: preview detail value for a pinned clip.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angepinnt, bis du ihn entfernst"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pinned, until you remove it"
+          }
+        }
+      }
+    },
+    "lookoutPanelKeptUntilRemoved" : {
+      "comment" : "Lookout panel: preview detail value when clips are kept until removed.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bis du ihn entfernst"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Until you remove it"
+          }
+        }
+      }
+    },
+    "lookoutPanelKeptFor" : {
+      "comment" : "Lookout panel: preview detail value. %@ is a duration, e.g. '1 week'.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ lang"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For %@"
+          }
+        }
+      }
+    },
+    "lookoutPanelWhyMeaning" : {
+      "comment" : "Lookout panel: tag in the preview explaining a match by meaning.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ähnliche Bedeutung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Similar meaning"
+          }
+        }
+      }
+    },
+    "lookoutPanelWhyWords" : {
+      "comment" : "Lookout panel: tag in the preview explaining a match by words.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gleiche Wörter"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Same words"
+          }
+        }
+      }
+    },
+    "lookoutPanelPasteIn" : {
+      "comment" : "Lookout panel: button and key hint that pastes the clip into the front app. %@ is the app's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einsetzen in %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste in %@"
+          }
+        }
+      }
+    },
+    "lookoutPanelPaste" : {
+      "comment" : "Lookout panel: button and key hint that pastes the clip when the front app is unknown.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einsetzen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste"
+          }
+        }
+      }
+    },
+    "lookoutPanelCopy" : {
+      "comment" : "Lookout panel: button that copies the selection.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy"
+          }
+        }
+      }
+    },
+    "lookoutPanelSearchWithThis" : {
+      "comment" : "Lookout panel: button that searches with the selected clip or file.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Damit suchen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search with This"
+          }
+        }
+      }
+    },
+    "lookoutPanelSearchWithPicture" : {
+      "comment" : "Lookout panel: button that searches with the selected picture.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit diesem Bild suchen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search with This Picture"
+          }
+        }
+      }
+    },
+    "lookoutPanelSaveToDownloads" : {
+      "comment" : "Lookout panel: button that saves a picture clip to the Downloads folder.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In „Downloads“ sichern"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save to Downloads"
+          }
+        }
+      }
+    },
+    "lookoutPanelPin" : {
+      "comment" : "Lookout panel: button that pins a clip so it is kept until removed. Use Pin/Unpin terminology.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anpinnen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pin"
+          }
+        }
+      }
+    },
+    "lookoutPanelUnpin" : {
+      "comment" : "Lookout panel: button that unpins a clip. Use Pin/Unpin terminology.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ablösen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unpin"
+          }
+        }
+      }
+    },
+    "lookoutPanelDelete" : {
+      "comment" : "Lookout panel: button that deletes a clip.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Löschen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete"
+          }
+        }
+      }
+    },
+    "lookoutPanelOpen" : {
+      "comment" : "Lookout panel: button that opens the selected file.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open"
+          }
+        }
+      }
+    },
+    "lookoutPanelShowInFinder" : {
+      "comment" : "Lookout panel: button that reveals the selected file in Finder.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Finder zeigen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show in Finder"
+          }
+        }
+      }
+    },
+    "lookoutPanelFindSimilar" : {
+      "comment" : "Lookout panel: button that finds files similar to the selected file.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ähnliche finden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find Similar"
+          }
+        }
+      }
+    },
+    "lookoutPanelHintSearchWith" : {
+      "comment" : "Lookout panel: key hint at the bottom: Tab searches with the selection.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Damit suchen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search with this"
+          }
+        }
+      }
+    },
+    "lookoutPanelHintFindSimilar" : {
+      "comment" : "Lookout panel: key hint at the bottom: Tab finds similar files.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ähnliche finden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find similar"
+          }
+        }
+      }
+    },
+    "lookoutPanelHintClose" : {
+      "comment" : "Lookout panel: key hint at the bottom: Esc closes the panel.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schließen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close"
+          }
+        }
+      }
+    },
+    "lookoutPanelHintBack" : {
+      "comment" : "Lookout panel: key hint at the bottom: Esc removes the search-with chip.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurück"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back"
+          }
+        }
+      }
+    },
+    "lookoutPanelNothingSelected" : {
+      "comment" : "Lookout panel: preview placeholder when no result is selected.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nichts ausgewählt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing selected"
+          }
+        }
+      }
+    },
+    "lookoutPanelFilesOnly" : {
+      "comment" : "Lookout panel: preview placeholder while Clipboard is off.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur Dateien. Schalte die Zwischenablage ein, um zu durchsuchen, was du kopierst."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Files only. Turn on Clipboard to search what you copy."
+          }
+        }
+      }
+    },
+    "lookoutPanelResultsLabel" : {
+      "comment" : "Lookout panel: VoiceOver label of the result list.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ergebnisse"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Results"
+          }
+        }
+      }
+    },
+    "lookoutPanelPreviewLabel" : {
+      "comment" : "Lookout panel: VoiceOver label of the preview column.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorschau"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preview"
+          }
+        }
+      }
+    },
+    "lookoutPanelSheetTitle" : {
+      "comment" : "Lookout panel: title of the sheet that turns on Clipboard.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwischenablage in Lookout"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clipboard in Lookout"
+          }
+        }
+      }
+    },
+    "lookoutPanelSheetText" : {
+      "comment" : "Lookout panel: opt-in sheet point. Markdown: keep the ** around the bold lead-in.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Text und Bilder**, die du kopierst, kommen einen Moment später dazu. Auch der Text in Bildern wird gelesen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Text and pictures** you copy are added a moment later. Pictures get their text read too."
+          }
+        }
+      }
+    },
+    "lookoutPanelSheetNeverKept" : {
+      "comment" : "Lookout panel: opt-in sheet point. Markdown: keep the ** around the bold lead-in.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Nie behalten:** Kopien, die eine App als privat oder vorübergehend markiert (das tun Passwort-Manager), Kopien aus Apps, die du ausschließt, und alles, was du während einer Pause kopierst."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Never kept:** copies an app marks as private or temporary (password managers do this), copies from apps you exclude, and anything copied while paused."
+          }
+        }
+      }
+    },
+    "lookoutPanelSheetKeptFor" : {
+      "comment" : "Lookout panel: opt-in sheet point. Markdown: keep the ** around the bold lead-in.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Behalten** für die Zeit, die du wählst. Angepinnte Clips bleiben, bis du sie entfernst."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**Kept for** the time you choose. Pinned clips stay until you remove them."
+          }
+        }
+      }
+    },
+    "lookoutPanelSheetRetention" : {
+      "comment" : "Lookout panel: opt-in sheet: label above the choice of how long clips are kept.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clips behalten für"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep clips for"
+          }
+        }
+      }
+    },
+    "lookoutPanelNotNow" : {
+      "comment" : "Lookout panel: opt-in sheet button that closes it without turning on Clipboard.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jetzt nicht"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not Now"
+          }
+        }
+      }
+    },
+    "lookoutPanelTurnOn" : {
+      "comment" : "Lookout panel: opt-in sheet button that turns on Clipboard.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einschalten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn On"
+          }
+        }
+      }
+    },
+    "lookoutPanelUndo" : {
+      "comment" : "Lookout panel: toast button that undoes deleting a clip.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Widerrufen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Undo"
+          }
+        }
+      }
+    },
+    "lookoutPanelToastPaused" : {
+      "comment" : "Lookout panel: toast after pausing Clipboard.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwischenablage pausiert. Neue Kopien werden nicht behalten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clipboard paused. New copies are not kept."
+          }
+        }
+      }
+    },
+    "lookoutPanelToastResumed" : {
+      "comment" : "Lookout panel: toast after resuming Clipboard.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwischenablage fortgesetzt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clipboard resumed"
+          }
+        }
+      }
+    },
+    "lookoutPanelToastOn" : {
+      "comment" : "Lookout panel: toast after turning on Clipboard.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwischenablage ist an. Kopiere etwas, um es auszuprobieren."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clipboard is on. Copy something to try it."
+          }
+        }
+      }
+    },
+    "lookoutPanelToastCopied" : {
+      "comment" : "Lookout panel: toast after copying a text clip.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopiert"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copied"
+          }
+        }
+      }
+    },
+    "lookoutPanelToastPictureCopied" : {
+      "comment" : "Lookout panel: toast after copying a picture clip.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bild kopiert"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Picture copied"
+          }
+        }
+      }
+    },
+    "lookoutPanelToastFileCopied" : {
+      "comment" : "Lookout panel: toast after copying a file.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datei kopiert"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File copied"
+          }
+        }
+      }
+    },
+    "lookoutPanelToastPinned" : {
+      "comment" : "Lookout panel: toast after pinning a clip.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angepinnt. Bleibt, bis du ihn entfernst."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pinned. Kept until you remove it."
+          }
+        }
+      }
+    },
+    "lookoutPanelToastUnpinned" : {
+      "comment" : "Lookout panel: toast after unpinning a clip.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abgelöst"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unpinned"
+          }
+        }
+      }
+    },
+    "lookoutPanelToastDeleted" : {
+      "comment" : "Lookout panel: toast after deleting a clip, with an Undo button.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clip gelöscht"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clip deleted"
+          }
+        }
+      }
+    },
+    "lookoutPanelToastSaved" : {
+      "comment" : "Lookout panel: toast after saving a picture to Downloads.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In „Downloads“ gesichert"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved to Downloads"
+          }
+        }
+      }
+    },
+    "lookoutPanelToastSaveFailed" : {
+      "comment" : "Lookout panel: toast when a picture couldn't be saved.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Bild konnte nicht gesichert werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t save the picture."
+          }
+        }
+      }
+    },
+    "lookoutPanelToastCopyFailed" : {
+      "comment" : "Lookout panel: toast when a clip couldn't be copied.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Clip konnte nicht kopiert werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t copy this clip."
+          }
+        }
+      }
+    },
+    "lookoutPanelToastPasteNeedsAccess" : {
+      "comment" : "Lookout panel: toast when DOKK copied the clip but can't paste without Accessibility access. DOKK is the app name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopiert. Drücke ⌘V zum Einsetzen: DOKK braucht Zugriff auf die Bedienungshilfen, um für dich einzusetzen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copied. Press ⌘V to paste: DOKK needs Accessibility access to paste for you."
+          }
+        }
+      }
+    },
+    "lookoutPanelSavedPictureName" : {
+      "comment" : "Lookout panel: file name of a picture clip saved to Downloads. %@ is a date and time stamp.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clip %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clip %@"
+          }
+        }
+      }
+    },
+    "lookoutPanelShortcutConflict" : {
+      "comment" : "Lookout panel: Lookout settings: warning when ⌥Space (Option-Space) can't be registered because another app uses it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine andere App verwendet ⌥Leertaste. Gib sie dort frei, um Lookout damit zu öffnen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another app uses ⌥Space. Free it in that app to open Lookout with it."
+          }
+        }
+      }
     }
   },
   "version" : "1.3"

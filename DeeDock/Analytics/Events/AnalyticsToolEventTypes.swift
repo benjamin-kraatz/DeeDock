@@ -287,6 +287,59 @@ nonisolated enum AnalyticsLookoutImageSource: String, AnalyticsToken {
     case hubTile = "hub_tile"
 }
 
+/// How the Lookout panel opened (DEE-174).
+nonisolated enum AnalyticsLookoutPanelSource: String, AnalyticsToken {
+    /// ⌥Space.
+    case hotkey
+    /// Anything else that opens it.
+    case other
+}
+
+/// Clipboard's state when the Lookout panel opened.
+nonisolated enum AnalyticsLookoutPanelClipboard: String, AnalyticsToken {
+    case off, on, paused
+}
+
+/// What was done in the Lookout panel.
+nonisolated enum AnalyticsLookoutPanelAction: String, AnalyticsToken {
+    /// A clip pasted into the app in front.
+    case paste
+    /// Paste without Accessibility: the clip was copied instead.
+    case pasteCopied = "paste_copied"
+    /// A clip or a file copied.
+    case copy
+    /// "Search with This" on a clip.
+    case searchWith = "search_with"
+    /// "Find Similar" on a file.
+    case findSimilar = "find_similar"
+    case pin, unpin, delete
+    case undoDelete = "undo_delete"
+    case savePicture = "save_picture"
+    /// A file opened.
+    case open
+    /// A file shown in Finder.
+    case reveal
+    /// Clipboard turned on from the panel's opt-in sheet.
+    case turnOnClipboard = "turn_on_clipboard"
+    case pause, resume
+}
+
+/// Where in the Lookout panel's list a row was.
+nonisolated enum AnalyticsLookoutPanelSection: String, AnalyticsToken {
+    /// "Recent clips", for an empty query.
+    case recent
+    /// Clips that match strongly.
+    case clipboard
+    /// Clips inside "Weaker clip matches".
+    case clipboardWeak = "clipboard_weak"
+    /// Spotlight's name results.
+    case names
+    /// Lookout's strong file hits.
+    case meaning
+    /// Lookout's file hits inside "Weaker file matches".
+    case meaningWeak = "meaning_weak"
+}
+
 /// A step of Lookout's onboarding (`LookoutSetupStep`).
 nonisolated enum AnalyticsLookoutSetupStep: String, AnalyticsToken {
     case welcome, folders, access, download, firstPass = "first_pass"

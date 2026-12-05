@@ -27,12 +27,16 @@ final class ClipProcessor {
     private var task: Task<Void, Never>?
     private var retryTask: Task<Void, Never>?
     /// True while `task` is past its delay and working; another `schedule()` then asks for one more pass.
-    private var isWorking = false
+    private var isWorking = false {
+        didSet { if isWorking != oldValue { onWorkingChanged?(isWorking) } }
+    }
     private var needsAnotherPass = false
     /// The encoder failed: embedding waits for `retryTask` or `modelDidArrive()`.
     private var embeddingBlocked = false
     /// Called after a step changed clips (text read, vectors stored), so lists and searches can refresh.
     var onChange: (() -> Void)?
+    /// Called when work starts (true) and when it ends or stops (false), for the panel's "Adding a clip…".
+    var onWorkingChanged: ((Bool) -> Void)?
 
     /// - Parameters:
     ///   - encoder: The query encoder, or nil when there's none (previews, tests without one).

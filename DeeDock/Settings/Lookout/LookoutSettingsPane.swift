@@ -9,6 +9,8 @@ import SwiftUI
 struct LookoutSettingsPane: View {
     let model: LookoutSettingsModel
     let clipboard: LookoutClipboard
+    /// DOKK holds ⌥Space; false while another app holds it (the switch's row then says so).
+    var panelShortcutAvailable = true
 
     var body: some View {
         SettingsPageScaffold {
@@ -40,6 +42,10 @@ struct LookoutSettingsPane: View {
                 SettingsToggleRow(title: .lookoutPanelShortcutTitle, subtitle: .lookoutPanelShortcutDetail,
                                   isOn: Binding(get: { clipboard.settings.panelShortcutEnabled },
                                                 set: { clipboard.setPanelShortcutEnabled($0) }))
+                if clipboard.settings.panelShortcutEnabled, !panelShortcutAvailable {
+                    SettingsStatusRow(symbol: "exclamationmark.triangle.fill", tint: .orange,
+                                      message: Text(.lookoutPanelShortcutConflict))
+                }
             }
             LookoutPrivacyNote(text: .lookoutClipboardPrivacyNote)
         }
