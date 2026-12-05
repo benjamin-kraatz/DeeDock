@@ -1,8 +1,8 @@
 import AppKit
 
-/// What the answer card (DEE-174 Slice 3) uses: the question, the strong results it may read, selecting a source's row,
-/// and putting an answer into the app in front. Nothing here answers anything yet; `LookoutPanelAnswerSlot` is where
-/// the card goes, above the results.
+/// What the answer card (`LookoutPanelAnswers`, DEE-174) uses: the question, the strong results it may read, selecting a
+/// source's row, and putting an answer into the app in front. `LookoutPanelAnswerSlot` shows the card above the
+/// results.
 extension LookoutPanelModel {
     /// The typed question, trimmed; nil while a chip searches or nothing is typed. Answers never run for a chip.
     var answerQuery: String? {

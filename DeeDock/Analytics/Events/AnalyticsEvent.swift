@@ -135,6 +135,9 @@ enum AnalyticsEvent {
     /// Something was done in the Lookout panel: the action, and for a row its section and 1-based rank within it.
     /// Never a query, a clip, a name, a path or an app.
     case lookoutPanelAction(AnalyticsLookoutPanelAction, section: AnalyticsLookoutPanelSection?, rank: Int?)
+    /// The Lookout panel's answer card ended for a question: how, and how many results the model read. Never the
+    /// question, a result or the answer.
+    case lookoutAnswerShown(outcome: AnalyticsLookoutAnswerOutcome, sourceCount: Int)
     /// A window was brought forward from the Windows tab.
     case hubWindowActivated(minimized: Bool)
     /// An uninstall from the Apps tab ended. Counts and categories only: never the app, a name, or a path.

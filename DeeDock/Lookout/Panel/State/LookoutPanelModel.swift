@@ -27,8 +27,8 @@ protocol LookoutPanelHost: AnyObject {
 /// with a picture or a file's vector (`LookoutPictureSearch`, for a chip), and clips (`LookoutClipboard`).
 ///
 /// Main actor. Owned tasks: `clipTask` (the clip search), `toastTask` (the toast's timer), `detailTask` (the selected
-/// clip's full text). `panelDidClose()` cancels all of them and clears the query, the chip, the sheet and the toast;
-/// a new query cancels the previous clip search.
+/// clip's full text); `answers` owns the answer's. `panelDidClose()` cancels all of them and clears the query, the
+/// chip, the sheet and the toast; a new query cancels the previous clip search and the pending answer.
 @MainActor @Observable
 final class LookoutPanelModel {
     /// How long the clip search waits after the last keystroke. Clips are searched in the app, so it's shorter than
@@ -46,7 +46,9 @@ final class LookoutPanelModel {
     }
     /// "Search with this": the clip or file searched with instead of typed words.
     private(set) var chip: LookoutPanelChip?
-    var scope: LookoutPanelScope = .all
+    var scope: LookoutPanelScope = .all {
+        didSet { if scope != oldValue { queryDidChange?() } }
+    }
     /// The selected row; nil selects the first row.
     var selectedID: LookoutPanelItemID?
     /// Sections whose "Weaker … matches" fold is open.
@@ -61,7 +63,7 @@ final class LookoutPanelModel {
     var phase: Phase = .entering
     /// Bumped to put the keyboard focus in the search field.
     private(set) var focusRequest = 0
-    /// Bumped whenever results publish, so the answer card (Slice 3) can read them again after a pause.
+    /// Bumped whenever the strong results change; the answer card waits for them to settle (`answers`).
     private(set) var resultsRevision = 0
     /// Clips copied while the panel is open: they slide into "Recent clips".
     private(set) var freshClipIDs: Set<ClipID> = []
@@ -80,9 +82,12 @@ final class LookoutPanelModel {
     let meaningSearch: LookoutSearch
     let similarSearch: LookoutPictureSearch
     @ObservationIgnored weak var host: (any LookoutPanelHost)?
-    /// ⌥↩: pastes the answer card's answer (Slice 3). Returns false when there's no answer to paste.
+    /// The answer card above the results: it sets `queryDidChange` and `pasteAnswer` (`LookoutPanelAnswers.attach`).
+    let answers: LookoutPanelAnswers
+    /// ⌥↩: pastes the answer card's answer. Returns false when there's no answer to paste.
     @ObservationIgnored var pasteAnswer: (() -> Bool)?
-    /// Called after the query or the chip changed, before results arrive (Slice 3 cancels a pending answer).
+    /// Called after the query, the chip or the scope changed, before results arrive: the answer card cancels a pending
+    /// answer.
     @ObservationIgnored var queryDidChange: (() -> Void)?
 
     @ObservationIgnored var clipTask: Task<Void, Never>?
@@ -104,9 +109,11 @@ final class LookoutPanelModel {
     @ObservationIgnored var previewDetails: [ClipID: ClipDetail] = [:]
     @ObservationIgnored var previewLookoutStatus: LookoutStatus?
 
-    init(clipboard: LookoutClipboard, engine: LookoutEngine) {
+    /// - Parameter answerer: answers questions; nil is Apple's on-device model (`LookoutOnDeviceAnswerer`).
+    init(clipboard: LookoutClipboard, engine: LookoutEngine, answerer: (any LookoutAnswering)? = nil) {
         self.clipboard = clipboard
         self.engine = engine
+        answers = LookoutPanelAnswers(answerer: answerer ?? LookoutOnDeviceAnswerer())
         nameSearch = HubFileSearch()
         let searches = engine.makeIndependentSearches()
         meaningSearch = searches.search
@@ -114,6 +121,7 @@ final class LookoutPanelModel {
         // The panel reports its own events (`lookout_panel_action`); the Files tab's picture events stay the Hub's.
         similarSearch.sendAnalytics = { _ in }
         similarSearch.countAnalytics = { _ in }
+        answers.attach(to: self)
     }
 
     // MARK: Derived
@@ -271,6 +279,7 @@ final class LookoutPanelModel {
 
     /// The panel closed: everything it searched or showed goes, and the clips' vectors are released.
     func panelDidClose() {
+        answers.panelDidClose()
         clipTask?.cancel()
         clipTask = nil
         toastTask?.cancel()
@@ -300,7 +309,10 @@ final class LookoutPanelModel {
         if !isEmptyQuery { runClipSearch(debounce: .zero) }
     }
 
-    func resultsDidChange() { resultsRevision += 1 }
+    func resultsDidChange() {
+        resultsRevision += 1
+        answers.resultsDidChange()
+    }
 
     // MARK: Toast
 

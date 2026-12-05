@@ -5863,6 +5863,246 @@
         }
       }
     },
+    "lookoutAnswerAnnouncement" : {
+      "comment" : "Lookout panel: VoiceOver announcement when an answer appears. %@ is the answer.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antwort: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Answer: %@"
+          }
+        }
+      }
+    },
+    "lookoutAnswerCopy" : {
+      "comment" : "Lookout panel answer card: button that copies the answer's key value.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy"
+          }
+        }
+      }
+    },
+    "lookoutAnswerNone" : {
+      "comment" : "Lookout panel: quiet line above the results when no answer could be found in the person's clips and files, or the answer couldn't be checked.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Antwort in deinen Clips und Dateien. Ergebnisse unten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No answer in your clips and files. Results below."
+          }
+        }
+      }
+    },
+    "lookoutAnswerOnThisMac" : {
+      "comment" : "Lookout panel answer card: note beside the heading, with a lock icon: the answer was made on this Mac by Apple's on-device model.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf diesem Mac"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On this Mac"
+          }
+        }
+      }
+    },
+    "lookoutAnswerPaste" : {
+      "comment" : "Lookout panel answer card: button that pastes the answer's key value when the app in front is unknown.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einsetzen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste"
+          }
+        }
+      }
+    },
+    "lookoutAnswerPasteIn" : {
+      "comment" : "Lookout panel answer card: button that pastes the answer's key value into the app in front (also ⌥↩). %@ is the app's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einsetzen in %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste in %@"
+          }
+        }
+      }
+    },
+    "lookoutAnswerQuoteFound" : {
+      "comment" : "Lookout panel answer card: with a check mark, DOKK found the model's quote in the cited result. %lld is the source's number on the card.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zitat in Quelle %lld gefunden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quote found in source %lld"
+          }
+        }
+      }
+    },
+    "lookoutAnswerReading" : {
+      "comment" : "Lookout panel answer card: shown while Apple's on-device model reads the top results. %lld is how many. Plural.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Liest %lld Ergebnis …"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Liest %lld Ergebnisse …"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Reading %lld result…"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Reading %lld results…"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "lookoutAnswerSourceClip" : {
+      "comment" : "Lookout panel answer card: a source chip for a clip. %1$@ is the clip's first line, %2$@ the app it was copied from.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · Clip aus %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · clip from %2$@"
+          }
+        }
+      }
+    },
+    "lookoutAnswerSourceLabel" : {
+      "comment" : "Lookout panel answer card: VoiceOver label of a source chip. %1$lld is the source's number, %2$@ its title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quelle %1$lld: %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Source %1$lld: %2$@"
+          }
+        }
+      }
+    },
+    "lookoutAnswerTitle" : {
+      "comment" : "Lookout panel answer card: its heading. Shown in the language of the person's question.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antwort"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Answer"
+          }
+        }
+      }
+    },
+    "lookoutAnswerUnavailable" : {
+      "comment" : "Lookout panel: quiet line above the results, once per panel session, when a question was typed but Apple Intelligence is off, not supported, or not ready. Apple Intelligence is Apple's product name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antworten brauchen Apple Intelligence. Hier sind die Ergebnisse."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Answers need Apple Intelligence. Showing results."
+          }
+        }
+      }
+    },
     "lookoutClipboardAccessAsks" : {
       "comment" : "Lookout settings, Clipboard card: macOS is set to ask each time DOKK reads the clipboard, so Clipboard waits instead of asking at every copy.",
       "extractionState" : "manual",
@@ -25728,6 +25968,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lookout waits until this Mac cools down. It searches what it has already read."
+          }
+        }
+      }
+    },
+    "lookoutPanelToastAnswerCopied" : {
+      "comment" : "Lookout panel: toast after copying the answer card's answer.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antwort kopiert"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Answer copied"
           }
         }
       }

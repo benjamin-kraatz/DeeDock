@@ -1,0 +1,67 @@
+import Foundation
+import Testing
+@testable import DeeDock
+
+/// When the Lookout panel tries to answer, and which answers it lets through: only answers whose quote and key value
+/// are found in the results they cite.
+struct LookoutAnswerRulesTests {
+    @Test("Question words, a question mark or four words make a question, in English and German")
+    func detector() {
+        #expect(LookoutQuestionDetector.isQuestion("where was the flat"))
+        #expect(LookoutQuestionDetector.isQuestion("wann ist der Termin"))
+        #expect(LookoutQuestionDetector.isQuestion("Wie viel für Essen"))
+        #expect(LookoutQuestionDetector.isQuestion("iban?"))
+        #expect(LookoutQuestionDetector.isQuestion("tracking number for the parcel"))
+        #expect(!LookoutQuestionDetector.isQuestion("lease"))
+        #expect(!LookoutQuestionDetector.isQuestion("flat lease Berlin"))
+        #expect(!LookoutQuestionDetector.isQuestion("   "))
+
+        #expect(LookoutQuestionDetector.language(of: "where was the flat?") == .english)
+        #expect(LookoutQuestionDetector.language(of: "wo war die Wohnung?") == .german)
+        #expect(LookoutQuestionDetector.language(of: "wie viel hab ich für Essen ausgegeben") == .german)
+        // "was" alone says nothing; the fallback decides.
+        #expect(LookoutQuestionDetector.language(of: "was", fallback: .german) == .german)
+    }
+
+    @Test("An answer shows only when its quote and bold value are in a cited result")
+    func verification() {
+        let sources = ["CAFÉ HAFEN · Lunch menu 14,90 · TOTAL EUR 27,80", "Lindenstraße 14\n10969 Berlin"]
+        func verify(answerable: Bool = true, sources cited: [Int], quote: String,
+                    answer: String) -> LookoutAnswerCheck.Verdict {
+            LookoutAnswerCheck.verify(LookoutAnswerDraft(answerable: answerable, sources: cited, quote: quote,
+                                                         answer: answer), sources: sources)
+        }
+
+        // Case, quotation marks, whitespace and invalid or repeated numbers don't matter; citation markers go.
+        let flat = verify(sources: [9, 2, 2], quote: "“LINDENSTRAßE 14  10969”", answer: "It was at **Lindenstraße 14** [2].")
+        guard case .answered(let answer) = flat else {
+            Issue.record("Expected an answer, got \(flat)")
+            return
+        }
+        #expect(answer.sources == [2])
+        #expect(answer.quoteSource == 0)
+        #expect(answer.text.plain == "It was at Lindenstraße 14.")
+        #expect(answer.text.value == "Lindenstraße 14")
+        if case .answered = verify(sources: [1], quote: "total eur 27,80", answer: "You paid **27,80 €**.") {} else {
+            Issue.record("A value written with a currency sign should still match")
+        }
+        // A value in the question's language passes on its numbers alone.
+        if case .answered = verify(sources: [1], quote: "total eur 27,80", answer: "Du hast **27,80 Euro** bezahlt.") {} else {
+            Issue.record("A translated value with the same numbers should still match")
+        }
+
+        // The model said no, cited nothing valid, quoted what isn't there, or made up the value.
+        #expect(verify(answerable: false, sources: [1], quote: "TOTAL", answer: "") == .noAnswer)
+        #expect(verify(sources: [3], quote: "TOTAL EUR", answer: "**27,80**") == .failedCheck)
+        #expect(verify(sources: [1], quote: "TOTAL EUR 31,00", answer: "**27,80**") == .failedCheck)
+        #expect(verify(sources: [1], quote: "TO", answer: "**27,80**") == .failedCheck)
+        #expect(verify(sources: [1], quote: "TOTAL EUR 27,80", answer: "You paid **31,00 €**.") == .failedCheck)
+        // The quote counts in any cited source; without a bold value only the quote is checked.
+        if case .answered(let plain) = verify(sources: [1, 2], quote: "10969 Berlin", answer: "In Berlin.") {
+            #expect(plain.quoteSource == 1)
+            #expect(plain.text.value == "In Berlin.")
+        } else {
+            Issue.record("Expected an answer without a bold value")
+        }
+    }
+}

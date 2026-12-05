@@ -322,6 +322,24 @@ nonisolated enum AnalyticsLookoutPanelAction: String, AnalyticsToken {
     /// Clipboard turned on from the panel's opt-in sheet.
     case turnOnClipboard = "turn_on_clipboard"
     case pause, resume
+    /// The answer card's Copy.
+    case copyAnswer = "copy_answer"
+    /// The answer card's "Paste in …" or ⌥↩.
+    case pasteAnswer = "paste_answer"
+}
+
+/// How the Lookout panel's answer card ended for a question.
+nonisolated enum AnalyticsLookoutAnswerOutcome: String, AnalyticsToken {
+    /// A checked answer showed.
+    case answered
+    /// The model found no answer in the results, declined, or failed.
+    case noAnswer = "no_answer"
+    /// The model answered, but its sources, quote or value didn't match the results, so nothing showed.
+    case failedCheck = "failed_check"
+    /// Apple Intelligence is off, not supported, or not ready (reported once per panel session).
+    case unavailable
+    /// The model took longer than the time limit.
+    case timedOut = "timed_out"
 }
 
 /// Where in the Lookout panel's list a row was.
