@@ -71,6 +71,9 @@ nonisolated struct LookoutPaths: Sendable, Equatable {
     }
     /// The developer click log (`LookoutClickLog`, DEE-166), present only where `~/.dokk/controller` turned it on.
     var learning: URL { base.appending(path: "Learning", directoryHint: .isDirectory) }
+    /// Lookout's Clipboard (DEE-174): the app's own clip store and copied pictures (`ClipStore`). Neither service reads
+    /// it, and "Delete index and model" (`LookoutDataRemoval`) leaves it; turning Clipboard off deletes it.
+    var clipboard: URL { base.appending(path: "Clipboard", directoryHint: .isDirectory) }
     /// The services' logs: llama.cpp's warnings and errors (`LlamaLog`).
     var logs: URL { base.appending(path: "Logs", directoryHint: .isDirectory) }
 

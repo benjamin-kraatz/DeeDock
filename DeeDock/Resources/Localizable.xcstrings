@@ -5863,6 +5863,624 @@
         }
       }
     },
+    "lookoutClipboardAccessAsks" : {
+      "comment" : "Lookout settings, Clipboard card: macOS is set to ask each time DOKK reads the clipboard, so Clipboard waits instead of asking at every copy.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS fragt jedes Mal, wenn DOKK liest, was du kopierst, daher wartet die Zwischenablage. Erlaube DOKK in den Systemeinstellungen unter „Datenschutz & Sicherheit“, damit Kopien behalten werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS asks each time DOKK reads what you copy, so Clipboard waits. To keep copies, allow DOKK in System Settings, under Privacy & Security."
+          }
+        }
+      }
+    },
+    "lookoutClipboardAccessDenied" : {
+      "comment" : "Lookout settings, Clipboard card: macOS denies DOKK reading the clipboard, so nothing new is kept.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS lässt DOKK nicht lesen, was du kopierst, daher wird nichts Neues behalten. Du kannst es in den Systemeinstellungen unter „Datenschutz & Sicherheit“ erlauben."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS doesn’t let DOKK read what you copy, so nothing new is kept. You can allow it in System Settings, under Privacy & Security."
+          }
+        }
+      }
+    },
+    "lookoutClipboardAddApp" : {
+      "comment" : "Lookout settings: button that adds an app to the list of apps whose copies Clipboard never keeps.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App hinzufügen …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add App…"
+          }
+        }
+      }
+    },
+    "lookoutClipboardAppPickerPrompt" : {
+      "comment" : "Confirm button of the open panel that picks an app whose copies Clipboard never keeps.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hinzufügen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add"
+          }
+        }
+      }
+    },
+    "lookoutClipboardAppPickerTitle" : {
+      "comment" : "Title of the open panel that picks an app whose copies Clipboard never keeps.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App auswählen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose an App"
+          }
+        }
+      }
+    },
+    "lookoutClipboardCancel" : {
+      "comment" : "Lookout settings, Clipboard alerts: the button that keeps everything as it is.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbrechen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        }
+      }
+    },
+    "lookoutClipboardClipCount" : {
+      "comment" : "Lookout settings, Clipboard card: how many clips are kept. The number is the count.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Clip"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Clips"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld clip"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld clips"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "lookoutClipboardDeleteAll" : {
+      "comment" : "Lookout settings, Clipboard card: link-style button that deletes every clip and keeps Clipboard on.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Clips löschen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete All Clips"
+          }
+        }
+      }
+    },
+    "lookoutClipboardDeleteAllConfirm" : {
+      "comment" : "Lookout settings: destructive button of the alert that confirms deleting all clips.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle löschen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete All"
+          }
+        }
+      }
+    },
+    "lookoutClipboardDeleteAllConfirmMessage" : {
+      "comment" : "Lookout settings: message of the alert that confirms deleting all clips.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Clips werden gelöscht, auch angeheftete. Die Zwischenablage bleibt an."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every clip goes, pinned ones too. Clipboard stays on."
+          }
+        }
+      }
+    },
+    "lookoutClipboardDeleteAllConfirmTitle" : {
+      "comment" : "Lookout settings: title of the alert that confirms deleting all clips.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Clips löschen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete all clips?"
+          }
+        }
+      }
+    },
+    "lookoutClipboardExcludeAppNamed" : {
+      "comment" : "Lookout settings: accessibility label of the switch beside an excluded app. The placeholder is the app's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nichts aus %@ behalten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don’t keep copies from %@"
+          }
+        }
+      }
+    },
+    "lookoutClipboardExcludedFootnote" : {
+      "comment" : "Lookout settings: under the list of excluded apps. Password managers mark their copies as private.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopien, die eine App als privat oder vorübergehend markiert, werden nie behalten, aus keiner App. Passwort-Manager tun das."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copies an app marks as private or temporary are never kept, from any app. Password managers do this."
+          }
+        }
+      }
+    },
+    "lookoutClipboardExcludedTitle" : {
+      "comment" : "Lookout settings: heading of the list of apps whose copies Clipboard never keeps.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nichts behalten aus"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don’t keep copies from"
+          }
+        }
+      }
+    },
+    "lookoutClipboardKept" : {
+      "comment" : "Lookout settings, Clipboard card: row title before the number of clips kept and their size on disk.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf diesem Mac behalten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kept on this Mac"
+          }
+        }
+      }
+    },
+    "lookoutClipboardPause" : {
+      "comment" : "Lookout settings, Clipboard card: switch that pauses keeping new copies.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwischenablage pausieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause Clipboard"
+          }
+        }
+      }
+    },
+    "lookoutClipboardPauseDetail" : {
+      "comment" : "Lookout settings, Clipboard card: under the pause switch.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solange pausiert ist, wird nichts Neues behalten. Deine Clips bleiben durchsuchbar."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "While paused, new copies are not kept. Clips you have stay searchable."
+          }
+        }
+      }
+    },
+    "lookoutClipboardPrivacyNote" : {
+      "comment" : "Lookout settings: calm note beside a lock about where clips are kept and when they are deleted.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clips werden mit dem Index von Lookout auf diesem Mac gespeichert. Sie werden nie protokolliert oder irgendwohin gesendet. Beim Ausschalten der Zwischenablage werden sie gelöscht."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clips are stored with Lookout’s index on this Mac. They are never logged or sent anywhere. Turning Clipboard off removes them."
+          }
+        }
+      }
+    },
+    "lookoutClipboardRemoveAppNamed" : {
+      "comment" : "Lookout settings: accessibility label and tooltip of the button that takes an app off the excluded list. The placeholder is the app's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ entfernen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove %@"
+          }
+        }
+      }
+    },
+    "lookoutClipboardRetention" : {
+      "comment" : "Lookout settings, Clipboard card: menu for how long clips are kept.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clips behalten für"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep clips for"
+          }
+        }
+      }
+    },
+    "lookoutClipboardRetention30Days" : {
+      "comment" : "Clipboard retention choice: clips are kept for 30 days after they were last copied.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "30 Tage"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "30 days"
+          }
+        }
+      }
+    },
+    "lookoutClipboardRetention7Days" : {
+      "comment" : "Clipboard retention choice: clips are kept for 7 days after they were last copied.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "7 Tage"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "7 days"
+          }
+        }
+      }
+    },
+    "lookoutClipboardRetention90Days" : {
+      "comment" : "Clipboard retention choice: clips are kept for 90 days after they were last copied.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "90 Tage"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "90 days"
+          }
+        }
+      }
+    },
+    "lookoutClipboardRetentionDetail" : {
+      "comment" : "Lookout settings, Clipboard card: under the “Keep clips for” menu.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angeheftete Clips bleiben, bis du sie entfernst."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pinned clips stay until you remove them."
+          }
+        }
+      }
+    },
+    "lookoutClipboardRetentionUntilRemoved" : {
+      "comment" : "Clipboard retention choice: clips are kept until the person removes them.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bis zum Entfernen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Until removed"
+          }
+        }
+      }
+    },
+    "lookoutClipboardTitle" : {
+      "comment" : "Lookout settings: heading of the Clipboard card (Lookout keeps what the person copies so the panel finds it).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwischenablage"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clipboard"
+          }
+        }
+      }
+    },
+    "lookoutClipboardToggle" : {
+      "comment" : "Lookout settings, Clipboard card: the switch that turns Clipboard on or off.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopiertes durchsuchen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search what you copied"
+          }
+        }
+      }
+    },
+    "lookoutClipboardToggleDetail" : {
+      "comment" : "Lookout settings, Clipboard card: under the on/off switch, what Clipboard does.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DOKK behält, was du kopierst, damit du es später nach Bedeutung findest, so wie Lookout Dateien findet."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DOKK keeps what you copy so you can find it later by meaning, the same way Lookout finds files."
+          }
+        }
+      }
+    },
+    "lookoutClipboardTurnOffConfirm" : {
+      "comment" : "Lookout settings: destructive button that turns Clipboard off and removes its clips.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausschalten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn Off"
+          }
+        }
+      }
+    },
+    "lookoutClipboardTurnOffConfirmMessage" : {
+      "comment" : "Lookout settings: message of the alert shown before turning Clipboard off. Turning it off deletes the clips.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beim Ausschalten werden die behaltenen Clips gelöscht, auch angeheftete."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turning Clipboard off removes the clips it kept, pinned ones too."
+          }
+        }
+      }
+    },
+    "lookoutClipboardTurnOffConfirmTitle" : {
+      "comment" : "Lookout settings: title of the alert shown before turning Clipboard off while it has clips.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwischenablage ausschalten?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn off Clipboard?"
+          }
+        }
+      }
+    },
+    "lookoutPanelShortcutDetail" : {
+      "comment" : "Lookout settings: under the shortcut switch, what the Lookout panel does.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Durchsuche deine Clips und Dateien aus jeder App."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search your clips and files from any app."
+          }
+        }
+      }
+    },
+    "lookoutPanelShortcutTitle" : {
+      "comment" : "Lookout settings: switch for the keyboard shortcut that opens the Lookout panel. ⌥Space is Option-Space.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lookout mit ⌥Leertaste öffnen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Lookout with ⌥Space"
+          }
+        }
+      }
+    },
     "pluginBadgeCount" : {
       "comment" : "VoiceOver value for a plugin tile showing a numeric badge. The number is the badge's value, whatever the plugin counts.",
       "extractionState" : "manual",

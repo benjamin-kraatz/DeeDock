@@ -3,8 +3,12 @@ import SwiftUI
 /// Lookout's Settings section (the mockup's `renderSettings`): "Search by content", the folders, "Read files on
 /// battery too", the model, the index's size and memory, "Read everything again", "Delete index and model", and how
 /// Lookout handles data. Before setup it shows the switch and the privacy line only; the switch opens onboarding.
+///
+/// Below it, Clipboard (DEE-174): its own switch, which works with or without file search set up, its choices while
+/// it's on, the panel's shortcut, and how clips are handled.
 struct LookoutSettingsPane: View {
     let model: LookoutSettingsModel
+    let clipboard: LookoutClipboard
 
     var body: some View {
         SettingsPageScaffold {
@@ -28,9 +32,21 @@ struct LookoutSettingsPane: View {
                 LookoutSettingsMaintenanceCard(model: model)
             }
             LookoutPrivacyNote()
+            LookoutClipboardSettingsCard(clipboard: clipboard)
+            if clipboard.settings.isEnabled {
+                LookoutClipboardExcludedAppsCard(clipboard: clipboard)
+            }
+            SettingsCard {
+                SettingsToggleRow(title: .lookoutPanelShortcutTitle, subtitle: .lookoutPanelShortcutDetail,
+                                  isOn: Binding(get: { clipboard.settings.panelShortcutEnabled },
+                                                set: { clipboard.setPanelShortcutEnabled($0) }))
+            }
+            LookoutPrivacyNote(text: .lookoutClipboardPrivacyNote)
         }
         .navigationTitle(Text(.lookoutSettingsTitle))
         .task(id: refreshKey) { await model.refresh() }
+        // Clipboard refreshes its counts as clips change; this reads them fresh when the pane appears.
+        .task { await clipboard.refresh() }
     }
 
     /// Counts and size are read again when the index or the folders change.
@@ -108,7 +124,7 @@ private struct LookoutSettingsMaintenanceCard: View {
 }
 
 /// A row that is one link-style button.
-private struct LookoutSettingsLinkRow: View {
+struct LookoutSettingsLinkRow: View {
     let title: LocalizedStringResource
     let color: Color
     let action: () -> Void
@@ -131,13 +147,15 @@ private struct LookoutSettingsLinkRow: View {
 
 #if DEBUG
 #Preview("Lookout · ready") {
-    LookoutSettingsPane(model: .preview())
-        .frame(width: 680, height: 820)
+    LookoutSettingsPane(model: .preview(),
+                        clipboard: .preview(settings: .previewOn, clipCount: 214, bytes: 38_400_000))
+        .frame(width: 680, height: 1_200)
 }
 
 #Preview("Lookout · reading, German") {
     LookoutSettingsPane(model: .preview(status: .indexing(remaining: 1_992, progress: 0.61),
-                                        progress: .Sample.readingMid))
+                                        progress: .Sample.readingMid),
+                        clipboard: .preview())
         .frame(width: 680, height: 900)
         .environment(\.locale, Locale(identifier: "de"))
 }
@@ -147,13 +165,13 @@ private struct LookoutSettingsLinkRow: View {
         status: .indexing(remaining: 1_204, progress: 0.4),
         folders: LookoutSettingsModel.previewFolders + ["/Volumes/Archive/Scans"],
         missing: ["/Volumes/Archive/Scans"], notPermitted: ["/Users/preview/Downloads"],
-        notice: .refused(.homeFolder)))
+        notice: .refused(.homeFolder)), clipboard: .preview())
         .frame(width: 680, height: 900)
         .preferredColorScheme(.dark)
 }
 
 #Preview("Lookout · not set up, German") {
-    LookoutSettingsPane(model: .preview(status: .notSetUp))
+    LookoutSettingsPane(model: .preview(status: .notSetUp), clipboard: .preview())
         .frame(width: 680, height: 420)
         .environment(\.locale, Locale(identifier: "de"))
 }

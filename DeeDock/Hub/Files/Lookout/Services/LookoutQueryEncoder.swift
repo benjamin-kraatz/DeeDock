@@ -78,6 +78,30 @@ import os
         }
     }
 
+    func embed(documents: [String]) async throws -> [[Float]] {
+        guard !documents.isEmpty else { return [] }
+        let generation = processGeneration
+        do {
+            let data = try await call(timeout: Self.embedTimeout) { (service, reply: LookoutXPCReply<Data>) in
+                // `embedQueries` embeds strings as given; the caller framed them as documents.
+                service.embedQueries(documents) { data, error in
+                    if let data { reply.finish(.success(data)) } else {
+                        reply.finish(.failure(LookoutEncoderError.service(error ?? "no reply")))
+                    }
+                }
+            }
+            guard let vectors = QueryVectorRows.decode(data), vectors.count == documents.count,
+                  vectors.allSatisfy({ $0.count == QueryVectorRows.dimension }) else {
+                throw LookoutEncoderError.badReply
+            }
+            if generation == processGeneration { isWarm = true }
+            return vectors
+        } catch {
+            if !(error is CancellationError) { isWarm = false }
+            throw error
+        }
+    }
+
     func warmUpPictureReader() async throws {
         let generation = processGeneration
         do {

@@ -127,6 +127,9 @@ enum AnalyticsEvent {
     /// macOS answered Lookout's request to read a folder ("Allow…" in onboarding, "Add folder…" in Settings). Never
     /// the folder.
     case lookoutAccessResult(AnalyticsLookoutAccessOutcome, context: AnalyticsLookoutAccessContext)
+    /// Lookout's Clipboard was turned on or off (turning it off deletes every clip). Never a clip, an app or a count of
+    /// what was copied.
+    case clipboardCaptureToggled(enabled: Bool)
     /// A window was brought forward from the Windows tab.
     case hubWindowActivated(minimized: Bool)
     /// An uninstall from the Apps tab ended. Counts and categories only: never the app, a name, or a path.

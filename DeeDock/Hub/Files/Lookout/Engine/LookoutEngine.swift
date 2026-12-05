@@ -65,6 +65,9 @@ final class LookoutEngine {
     @ObservationIgnored let paths: LookoutPaths
     /// The developer click log, when `~/.dokk/controller` turned it on at launch (`LookoutClickLog`); nil otherwise.
     @ObservationIgnored let clickLog: LookoutClickLog?
+    /// Called when the model files finished downloading (`modelDidArrive`): Lookout's Clipboard embeds the clips that
+    /// waited for it.
+    @ObservationIgnored var onModelArrived: (() -> Void)?
     @ObservationIgnored private let canRun: Bool
     @ObservationIgnored private var syncPacer: LookoutSyncPacer
     @ObservationIgnored private let releaseDelay: Duration
@@ -317,6 +320,7 @@ final class LookoutEngine {
     /// indexes what waits, so meaning search may start.
     func modelDidArrive() {
         warmQueryEncoder()
+        onModelArrived?()
         guard isRunning else { return }
         connection.syncNow()
         search.refresh()
@@ -365,6 +369,10 @@ final class LookoutEngine {
     }
 
     // MARK: Other features
+
+    /// The query encoder, shared with Lookout's Clipboard, which embeds clips and clip searches through the same
+    /// service connection. `stop()` invalidates it; the next call opens a new connection.
+    var queryEncoder: any LookoutQueryEncoding { encoder }
 
     // Narrow, read-only accessors for features outside the Hub (Flix Pick's Threads). Each answers only while Lookout runs
     // (set up, on, and started) and returns nil or nothing otherwise, so a caller never starts Lookout or reads an

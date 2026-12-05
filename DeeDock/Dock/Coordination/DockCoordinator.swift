@@ -246,6 +246,8 @@ final class DockCoordinator {
         restorePendingUninstall()
         // Lookout indexes in the background while the app runs; it does nothing until it's set up and on.
         hub.lookout.start()
+        // Clipboard keeps copies only once the person turned it on.
+        hub.clipboard.start()
         notificationFeedPopover.keyboardDismissed = { [weak self] displayID in
             guard let self, focusedID == displayID else { return }
             endFocus(restore: false)

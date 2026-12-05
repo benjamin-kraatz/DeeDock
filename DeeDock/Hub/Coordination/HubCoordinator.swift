@@ -35,6 +35,9 @@ final class HubCoordinator {
     let lookoutSetup: LookoutSetupCoordinator
     /// What Lookout's Settings section shows and does.
     let lookoutSettings: LookoutSettingsModel
+    /// Lookout's Clipboard: what the person copies, kept on this Mac for the Lookout panel. It shares Lookout's query
+    /// encoder; the dock coordinator starts it with Lookout and `stop()` ends it.
+    let clipboard: LookoutClipboard
 
     /// Returns where to open for a display, or for the display under the pointer when nil.
     @ObservationIgnored var resolveContext: ((String?) -> HubOpenContext?)?
@@ -77,6 +80,9 @@ final class HubCoordinator {
         files = HubFilesModel(defaults: defaults, lookout: lookout)
         lookoutSetup = .live(engine: lookout)
         lookoutSettings = .live(engine: lookout, setup: lookoutSetup)
+        let clipboard = LookoutClipboard.live(engine: lookout)
+        self.clipboard = clipboard
+        lookout.onModelArrived = { [weak clipboard] in clipboard?.modelDidArrive() }
         let files = files
         tile.transferProgress = { [weak files] in files?.transferProgress }
         let panel = HubPanelController(state: state, content: HubCoordinatorView(hub: self))
@@ -233,6 +239,8 @@ final class HubCoordinator {
     /// destination items are removed before the process exits.
     func stop() {
         lookoutSetup.downloader.cancel()
+        lookout.onModelArrived = nil
+        clipboard.stop()
         lookout.stop()
         files.transfers.cancelAllForTermination()
         if isOpen { close(restoreFocus: false, animated: false) }

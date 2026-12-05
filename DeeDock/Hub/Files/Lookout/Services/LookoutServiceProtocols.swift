@@ -85,6 +85,12 @@ nonisolated enum LookoutIndexConnectionEvent: Sendable, Equatable {
     ///
     /// - Throws: `LookoutEncoderError`, or `CancellationError` when the calling task is cancelled.
     func embed(picture: QueryPicture) async throws -> [Float]
+
+    /// The vectors of texts already framed as documents (`Prompts.document`), in order: 768 L2-normalized floats
+    /// each. Lookout's Clipboard embeds copied text this way, so clips sit where indexed files do. Never cached.
+    ///
+    /// - Throws: `LookoutEncoderError`, or `CancellationError` when the calling task is cancelled.
+    func embed(documents: [String]) async throws -> [[Float]]
 }
 
 extension LookoutQueryEncoding {
@@ -92,6 +98,8 @@ extension LookoutQueryEncoding {
     var isPictureReaderWarm: Bool { false }
     func warmUpPictureReader() async throws { throw LookoutEncoderError.unavailable }
     func embed(picture: QueryPicture) async throws -> [Float] { throw LookoutEncoderError.unavailable }
+    // Fakes of file search embed no documents.
+    func embed(documents: [String]) async throws -> [[Float]] { throw LookoutEncoderError.unavailable }
 }
 
 /// What `LookoutSearch` asks the index reader for.

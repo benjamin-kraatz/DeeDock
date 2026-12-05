@@ -57,6 +57,7 @@ extension AnalyticsEvent {
         case .lookoutSetupAbandoned: "lookout_setup_abandoned"
         case .lookoutModelDownload: "lookout_model_download"
         case .lookoutAccessResult: "lookout_access_result"
+        case .clipboardCaptureToggled: "clipboard_capture_toggled"
         case .hubWindowActivated: "hub_window_activated"
         case .hubAppUninstall: "hub_app_uninstall"
         case .shelf: "shelf"
@@ -239,6 +240,8 @@ extension AnalyticsEvent {
             ["outcome": .init(outcome), "seconds": .init(seconds), "error": error.map(AnalyticsValue.init)]
         case let .lookoutAccessResult(outcome, context):
             ["outcome": .init(outcome), "context": .init(context)]
+        case let .clipboardCaptureToggled(enabled):
+            ["enabled": .init(enabled)]
         case let .hubWindowActivated(minimized):
             ["minimized": .init(minimized)]
         case let .hubAppUninstall(outcome, source, dataCount, selectedCount, movedCount, protectedCount,
