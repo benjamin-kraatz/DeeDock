@@ -76,6 +76,12 @@ struct LookoutPanelContentTests {
         #expect(Router.command(keyCode: UInt16(kVK_ANSI_C), modifiers: .command, context: withSelection) == nil)
         #expect(Router.command(keyCode: UInt16(kVK_ANSI_P), modifiers: .control, context: clipSelected) == nil)
         #expect(Router.command(keyCode: UInt16(kVK_Return), modifiers: .option, context: .init()) == .pasteAnswer)
+        // While an input method composes, its keys reach it instead of the panel.
+        var composing = clipSelected
+        composing.fieldIsComposing = true
+        #expect(Router.command(keyCode: UInt16(kVK_Return), modifiers: [], context: composing) == nil)
+        #expect(Router.command(keyCode: UInt16(kVK_Escape), modifiers: [], context: composing) == nil)
+        #expect(Router.command(keyCode: UInt16(kVK_DownArrow), modifiers: [], context: composing) == nil)
     }
 
     @Test("Search with This: a text clip finds files by its words, a picture clip or a file by similarity")

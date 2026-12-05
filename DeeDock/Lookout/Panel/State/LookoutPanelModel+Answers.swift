@@ -63,7 +63,8 @@ extension LookoutPanelModel {
 
     /// Pastes `text` in the app in front (⌥↩ on the answer): writes it, closes the panel and sends ⌘V, bound to this
     /// panel session and this write like a clip's paste. Without Accessibility the text stays copied and the toast
-    /// says how to paste it.
+    /// says how to paste it. Unlike a clip, the text is at hand: it's written in the same turn as the key or click,
+    /// with no await in between, so it can't land after the panel was dismissed or over a newer copy.
     func pasteText(_ text: String) {
         let session = host?.session
         guard let changeCount = copyText(text) else { return }

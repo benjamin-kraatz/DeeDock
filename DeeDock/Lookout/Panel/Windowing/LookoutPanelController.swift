@@ -51,6 +51,12 @@ final class LookoutPanelController {
         return editor.selectedRange().length > 0
     }
 
+    /// An input method is composing in the search field (its field editor holds marked text).
+    var fieldIsComposing: Bool {
+        guard let editor = window.firstResponder as? NSTextView, editor.isFieldEditor else { return false }
+        return editor.hasMarkedText()
+    }
+
     /// Shows the panel on the display with the pointer and gives it the keyboard.
     func show() {
         generation += 1

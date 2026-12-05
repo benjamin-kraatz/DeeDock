@@ -6,7 +6,7 @@ extension LookoutPanelModel {
     // MARK: Keys
 
     /// What the key monitor needs to route a key (`LookoutPanelKeyRouter`).
-    func keyContext(fieldHasSelection: Bool) -> LookoutPanelKeyRouter.Context {
+    func keyContext(fieldHasSelection: Bool, fieldIsComposing: Bool = false) -> LookoutPanelKeyRouter.Context {
         let selection: LookoutPanelKeyRouter.Selection? = switch selectedItem {
         case .clip(let clip, _)?: .clip(isPicture: clip.kind == .picture)
         case .name?, .lookout?: .file
@@ -14,6 +14,7 @@ extension LookoutPanelModel {
         }
         return LookoutPanelKeyRouter.Context(sheetShown: showsOptInSheet, hasChip: chip != nil,
                                              fieldIsEmpty: query.isEmpty, fieldHasSelection: fieldHasSelection,
+                                             fieldIsComposing: fieldIsComposing,
                                              selection: selection)
     }
 
@@ -55,9 +56,11 @@ extension LookoutPanelModel {
     func paste(_ clip: ClipSummary) {
         let position = analyticsPosition(of: .clip(clip.id))
         let session = host?.session
+        let stillWanted = writeGuard()
         Task {
-            guard let changeCount = await clipboard.writeToPasteboard(clip.id) else {
-                showToast(String(localized: .lookoutPanelToastCopyFailed))
+            guard let changeCount = await clipboard.writeToPasteboard(clip.id, if: stillWanted) else {
+                // Abandoned on purpose (panel gone, something newer copied): nothing to say.
+                if stillWanted() { showToast(String(localized: .lookoutPanelToastCopyFailed)) }
                 return
             }
             if let session, host?.canPaste == true {
@@ -74,9 +77,10 @@ extension LookoutPanelModel {
     func copy(_ item: LookoutPanelItem) {
         let position = analyticsPosition(of: item.id)
         if let clip = item.clip {
+            let stillWanted = writeGuard()
             Task {
-                guard await clipboard.writeToPasteboard(clip.id) != nil else {
-                    showToast(String(localized: .lookoutPanelToastCopyFailed))
+                guard await clipboard.writeToPasteboard(clip.id, if: stillWanted) != nil else {
+                    if stillWanted() { showToast(String(localized: .lookoutPanelToastCopyFailed)) }
                     return
                 }
                 track(.copy, position)
@@ -87,6 +91,18 @@ extension LookoutPanelModel {
             guard clipboard.writeToPasteboard(objects: [file.url as NSURL]) != nil else { return }
             track(.copy, position)
             showToast(String(localized: .lookoutPanelToastFileCopied))
+        }
+    }
+
+    /// Whether a clip write started now should still happen once the clip is read: the panel is still open in this
+    /// session and nothing changed the pasteboard meanwhile. Reading a clip takes an await; if the person dismissed
+    /// the panel and copied something else in the meantime, writing would replace their newer copy.
+    private func writeGuard() -> () -> Bool {
+        let session = host?.session
+        let changeCount = clipboard.pasteboard?.changeCount
+        return { [weak self] in
+            guard let self, let session, host?.isOpen(in: session) == true else { return false }
+            return clipboard.pasteboard?.changeCount == changeCount
         }
     }
 

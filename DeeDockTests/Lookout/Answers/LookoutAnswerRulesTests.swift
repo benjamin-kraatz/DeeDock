@@ -60,6 +60,8 @@ struct LookoutAnswerRulesTests {
         let meeting = ["Thursday 14:00 on the 30th"]
         #expect(LookoutAnswerCheck.valueAppears("Donnerstag um 14:00", in: meeting))
         #expect(!LookoutAnswerCheck.valueAppears("14:30", in: meeting))
+        // Values match whole tokens, never part of a longer number.
+        #expect(!LookoutAnswerCheck.valueAppears("€27.80", in: ["TOTAL €127.80"]))
         // The quote counts in any cited source; without a bold value only the quote is checked.
         if case .answered(let plain) = verify(sources: [1, 2], quote: "10969 Berlin", answer: "In Berlin.") {
             #expect(plain.quoteSource == 1)

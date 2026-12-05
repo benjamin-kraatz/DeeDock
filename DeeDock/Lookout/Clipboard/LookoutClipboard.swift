@@ -214,6 +214,9 @@ final class LookoutClipboard {
     /// Turns Clipboard on or off. Turning it off stops capture and deletes every clip and picture.
     func setEnabled(_ enabled: Bool) async {
         guard enabled != settings.isEnabled else { return }
+        // Owed from this moment: saved before "off" is, and before any await, so a quit anywhere in between still
+        // deletes the clips at the next launch.
+        if !enabled { pendingWipe = true }
         var new = settings
         new.isEnabled = enabled
         // A fresh start is never paused.
@@ -327,6 +330,8 @@ final class LookoutClipboard {
 
     /// "Delete All Clips": every clip goes, Clipboard stays on.
     func deleteAll() async {
+        // Saved before any await, like turning off, so a quit during the deletion retries it at the next launch.
+        pendingWipe = true
         await removeEverything(keepRunning: settings.isEnabled)
     }
 
@@ -334,16 +339,18 @@ final class LookoutClipboard {
     /// in flight is cancelled and waited for first, so nothing writes into the folder as it's deleted; the store is
     /// closed by the wipe itself rather than by a separate task that could land after the restart's `open()`.
     ///
-    /// `pendingWipe` is saved before the folder goes and cleared only after, so a failure leaves it set: the store
-    /// stays closed, Settings offers "Try Again", and the next launch retries.
+    /// `pendingWipe` is saved before the folder goes (by the callers, before their first await) and cleared only
+    /// after, so a failure or a quit leaves it set: the store stays closed, Settings offers "Try Again", and the next
+    /// launch retries.
     private func removeEverything(keepRunning: Bool) async {
         let lifecycle = lifecycleTask, capture = captureTask, wipe = wipeTask
         cancelWork()
         isRunning = false
         await lifecycle?.value
         await capture?.value
-        // A retry in flight was cancelled above, so it doesn't start Clipboard again when it ends.
+        // A retry in flight was cancelled above, so it neither clears `pendingWipe` nor starts Clipboard again.
         await wipe?.value
+        // The callers set it before their first await already; set again so this path never deletes without it.
         pendingWipe = true
         let deleted = await deleteFolder()
         skipped = SkipCounts()

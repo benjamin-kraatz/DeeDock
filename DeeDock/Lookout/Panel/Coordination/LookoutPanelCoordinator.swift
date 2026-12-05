@@ -149,7 +149,8 @@ final class LookoutPanelCoordinator: LookoutPanelHost {
     // MARK: Events
 
     private func handleKeyDown(_ event: NSEvent) -> Bool {
-        let context = model.keyContext(fieldHasSelection: controller?.fieldHasSelection ?? false)
+        let context = model.keyContext(fieldHasSelection: controller?.fieldHasSelection ?? false,
+                                       fieldIsComposing: controller?.fieldIsComposing ?? false)
         guard let command = LookoutPanelKeyRouter.command(keyCode: event.keyCode, modifiers: event.modifierFlags,
                                                           context: context) else { return false }
         if !model.perform(command), command == .pasteAnswer { NSSound.beep() }
@@ -179,8 +180,10 @@ final class LookoutPanelCoordinator: LookoutPanelHost {
     /// The write happened asynchronously, so the session may have ended meanwhile (a click outside, Escape): then
     /// nothing is pasted. During the wait, ⌘V is cancelled if another app comes to the front, and checked once more
     /// right before sending (`sendPendingPaste`).
+    func isOpen(in session: Int) -> Bool { session == self.session && sessionIsOpen }
+
     func closeAndPaste(session: Int, changeCount: Int) {
-        guard session == self.session, sessionIsOpen else { return }
+        guard isOpen(in: session) else { return }
         let target = targetApplication
         close()
         guard let target, !target.isTerminated else { return }

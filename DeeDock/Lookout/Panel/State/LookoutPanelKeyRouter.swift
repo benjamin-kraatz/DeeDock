@@ -43,6 +43,9 @@ nonisolated enum LookoutPanelKeyRouter {
         var fieldIsEmpty = true
         /// The search field has selected text: ⌘C copies it rather than the row.
         var fieldHasSelection = false
+        /// An input method is composing in the search field (marked text, as with Japanese or Chinese input): the
+        /// keys it uses to pick, commit or cancel go to it untouched (`compositionKeys`).
+        var fieldIsComposing = false
         /// What the selected row is; nil when nothing is.
         var selection: Selection?
     }
@@ -52,7 +55,14 @@ nonisolated enum LookoutPanelKeyRouter {
         case file
     }
 
+    /// The keys an input method needs while it composes: ↩ commits, Esc cancels, ⇥ and the arrows move between
+    /// candidates, ⌫ and ⌦ edit the marked text. The panel's own meaning for them waits until composing ends.
+    static let compositionKeys: Set<Int> = [kVK_Return, kVK_ANSI_KeypadEnter, kVK_Escape, kVK_Tab, kVK_UpArrow,
+                                            kVK_DownArrow, kVK_LeftArrow, kVK_RightArrow, kVK_Delete,
+                                            kVK_ForwardDelete]
+
     static func command(keyCode: UInt16, modifiers: NSEvent.ModifierFlags, context: Context) -> LookoutPanelCommand? {
+        if context.fieldIsComposing, compositionKeys.contains(Int(keyCode)) { return nil }
         let flags = modifiers.intersection([.command, .option, .control, .shift])
         // ⌃ keeps its text-field meaning (⌃P moves the caret up), so only ⌘ without ⌃ makes a shortcut.
         let command = flags.contains(.command) && !flags.contains(.control)

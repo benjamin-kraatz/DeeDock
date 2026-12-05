@@ -24,8 +24,9 @@ nonisolated struct LookoutCheckedAnswer: Equatable, Sendable {
 ///
 /// An answer passes when the model said it can answer, cites at least one source it was given, its quote (an exact
 /// span the model copied) is found in a cited source, and every **bold** value is backed by a cited source
-/// (`valueAppears`). Text is compared after `normalized(_:)`; bold values after `compact(_:)`, so "27,80 €" matches
-/// "EUR 27,80". Matching a bold value is a cheap guard against a value the model made up, not proof.
+/// (`valueAppears`). Text is compared after `normalized(_:)`; bold values token by token (`tokens(_:)`), so "27,80 €"
+/// matches "EUR 27,80" but "€27.80" doesn't match "€127.80". Matching a bold value is a cheap guard against a value
+/// the model made up, not proof.
 nonisolated enum LookoutAnswerCheck {
     nonisolated enum Verdict: Equatable, Sendable {
         case answered(LookoutCheckedAnswer)
@@ -55,29 +56,59 @@ nonisolated enum LookoutAnswerCheck {
 
     /// Whether a bold `value` is backed by one of `citedTexts` (the cited sources as the model read them).
     ///
-    /// First the whole value, `compact`ed, must appear in one cited text. Failing that, a value with digits passes
-    /// when its digit runs appear in one cited text as the same runs, in the same order, one right after the other:
-    /// the answer is in the question's language, so "Donnerstag um 14:00" from a source saying "Thursday 14:00" must
-    /// pass. Runs scattered over a source don't count, so "14:30" fails against "14:00 on the 30th", and a made-up
-    /// number still fails. A value without digits must appear whole.
+    /// Matching is token-bounded, never a substring test: "€27.80" must not pass against "€127.80". Both sides are
+    /// `normalized` and cut into `tokens` (runs of letters and runs of digits, everything else separating them), and
+    /// the value's tokens must follow each other, in order, somewhere in one cited text, so "27,80 €" matches "TOTAL
+    /// EUR 27,80".
+    ///
+    /// Failing that, a value with digits passes when its digit runs alone do so in one cited text: the answer is in
+    /// the question's language, so "Donnerstag um 14:00" from a source saying "Thursday 14:00" must pass. Runs
+    /// scattered over a source don't count, so "14:30" fails against "14:00 on the 30th". A value without digits must
+    /// match on its words.
     static func valueAppears(_ value: String, in citedTexts: [String]) -> Bool {
-        let whole = compact(value)
-        guard !whole.isEmpty else { return true }
-        if citedTexts.contains(where: { compact($0).contains(whole) }) { return true }
-        let runs = digitRuns(normalized(value))
-        guard !runs.isEmpty else { return false }
-        return citedTexts.contains { text in
-            let sourceRuns = digitRuns(normalized(text))
-            guard sourceRuns.count >= runs.count else { return false }
-            return (0...(sourceRuns.count - runs.count)).contains { start in
-                Array(sourceRuns[start..<(start + runs.count)]) == runs
-            }
-        }
+        let valueTokens = tokens(normalized(value))
+        guard !valueTokens.isEmpty else { return true }
+        let sourceTokens = citedTexts.map { tokens(normalized($0)) }
+        if sourceTokens.contains(where: { containsRun(valueTokens, in: $0) }) { return true }
+        let digits = valueTokens.filter(isDigitRun)
+        guard !digits.isEmpty else { return false }
+        return sourceTokens.contains { containsRun(digits, in: $0.filter(isDigitRun)) }
     }
 
-    /// The runs of digits in `text`, in order: "14:00 on the 30th" gives ["14", "00", "30"].
-    private static func digitRuns(_ text: String) -> [Substring] {
-        text.split(whereSeparator: { !$0.isNumber })
+    /// `text` cut into runs of letters and runs of digits, in order; anything else (spaces, punctuation, currency
+    /// signs) only separates them, and a letter next to a digit starts a new run. "€127.80" gives ["127", "80"],
+    /// "14:00 on the 30th" gives ["14", "00", "on", "the", "30", "th"].
+    static func tokens(_ text: String) -> [Substring] {
+        var result: [Substring] = []
+        var start: String.Index?
+        var startIsDigit = false
+        for index in text.indices {
+            let character = text[index]
+            let isDigit = character.isNumber
+            let isPart = isDigit || character.isLetter
+            if let current = start, !isPart || isDigit != startIsDigit {
+                result.append(text[current..<index])
+                start = nil
+            }
+            if isPart, start == nil {
+                start = index
+                startIsDigit = isDigit
+            }
+        }
+        if let start { result.append(text[start...]) }
+        return result
+    }
+
+    private static func isDigitRun(_ token: Substring) -> Bool {
+        token.first?.isNumber == true
+    }
+
+    /// Whether `run` appears in `tokens` as a contiguous sub-sequence.
+    private static func containsRun(_ run: [Substring], in tokens: [Substring]) -> Bool {
+        guard !run.isEmpty, tokens.count >= run.count else { return false }
+        return (0...(tokens.count - run.count)).contains { start in
+            tokens[start..<(start + run.count)].elementsEqual(run)
+        }
     }
 
     /// The position in `cited` of the first source that contains `quote`, or nil when none does or the quote is too
@@ -104,12 +135,6 @@ nonisolated enum LookoutAnswerCheck {
             folded = folded.replacingOccurrences(of: fancy, with: plain)
         }
         return folded.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
-    }
-
-    /// `normalized(_:)` with only letters and digits left: values compare across spacing, punctuation and currency
-    /// signs.
-    static func compact(_ text: String) -> String {
-        String(normalized(text).unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) }.map(Character.init))
     }
 
     /// Quotation marks and ellipses the model may put around a quote.

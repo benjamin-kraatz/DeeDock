@@ -10,6 +10,8 @@ protocol LookoutPanelHost: AnyObject {
     var canPaste: Bool { get }
     /// The panel's current session: a new number each time it opens. A paste carries the session it started in.
     var session: Int { get }
+    /// Whether the panel is still open in `session`: false once it started closing, or after it opened again.
+    func isOpen(in session: Int) -> Bool
     /// Closes the panel, brings the app that was in front back if DOKK took its place, and sends it ⌘V. The pasteboard
     /// already holds what to paste; `changeCount` is its change count right after DOKK wrote it.
     ///

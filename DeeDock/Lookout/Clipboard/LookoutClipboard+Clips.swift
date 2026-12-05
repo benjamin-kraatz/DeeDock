@@ -111,10 +111,13 @@ extension LookoutClipboard {
     /// A picture goes out as PNG and TIFF, so apps that read only one of them can paste it; text and file names as
     /// plain text.
     ///
+    /// - Parameter stillWanted: Asked after the clip was read, right before the pasteboard is cleared: reading takes a
+    ///   moment, and by then the panel may be gone or the person may have copied something newer, which a stale
+    ///   write must not replace. False writes nothing.
     /// - Returns: The pasteboard's change count right after DOKK's write (a paste checks it's still there before
-    ///   sending ⌘V); nil when the clip is gone or its picture can't be read.
+    ///   sending ⌘V); nil when the clip is gone, its picture can't be read, or `stillWanted` said no.
     @discardableResult
-    func writeToPasteboard(_ id: ClipID) async -> Int? {
+    func writeToPasteboard(_ id: ClipID, if stillWanted: () -> Bool = { true }) async -> Int? {
         guard let pasteboard, let detail = await detail(id) else { return nil }
         let item = NSPasteboardItem()
         switch detail.summary.kind {
@@ -125,6 +128,7 @@ extension LookoutClipboard {
             item.setData(png, forType: .png)
             if let tiff = NSImage(data: png)?.tiffRepresentation { item.setData(tiff, forType: .tiff) }
         }
+        guard stillWanted() else { return nil }
         pasteboard.clearContents()
         guard pasteboard.writeObjects([item]) else { return nil }
         watcher?.acknowledgeCurrentChange()
