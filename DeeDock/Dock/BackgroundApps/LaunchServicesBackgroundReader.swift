@@ -46,9 +46,11 @@ nonisolated enum LaunchServicesBackgroundReader {
     /// Parses every record `source` lists into background applications, merged by bundle.
     ///
     /// Only records of the Foreground application type are included, as in the system Dock;
-    /// background-only agents and menu bar apps have no tile there either. An application is
-    /// reported only when at least one remaining process belongs to the current user and is
-    /// still alive. Such an app can be watched and stopped, so DOKK never shows a background
+    /// background-only agents and menu bar apps have no tile there either. An app's processes are
+    /// the non-foreground members of its coalition, the members of related coalitions left by
+    /// earlier launches, and its non-foreground child applications, never the process of a live
+    /// foreground app. An application is reported only when at least one remaining process
+    /// belongs to the current user and is still alive. Such an app can be watched and stopped, so DOKK never shows a background
     /// state it cannot end.
     ///
     /// A record that vanished between the listing and its reply is skipped: its app finished
@@ -59,8 +61,21 @@ nonisolated enum LaunchServicesBackgroundReader {
         guard let records = source.records() else { return .failure(.unexpectedResult) }
         var applications: [URL: BackgroundApplication] = [:]
         do {
+            // Most records are ordinary running apps, so ask every record for the deciding keys
+            // first. The live foreground apps among them are never part of a background app.
+            var candidates: [AnyObject] = []
+            var foregroundPIDs: Set<pid_t> = []
             for record in records {
-                guard let application = try application(for: record, in: source) else { continue }
+                guard let state = try state(of: record, in: source) else { continue }
+                if state.isBackground, state.isForeground {
+                    candidates.append(record)
+                } else if !state.isBackground, state.isForeground, let pid = state.pid {
+                    foregroundPIDs.insert(pid)
+                }
+            }
+            for record in candidates {
+                guard let application = try application(for: record, in: source,
+                                                        excluding: foregroundPIDs) else { continue }
                 // Quitting a relaunched app while the first instance's helpers still run leaves two
                 // records for one bundle. The Dock has one tile for it, and Stop ends both sets.
                 if let existing = applications[application.bundleURL] {
@@ -84,20 +99,35 @@ nonisolated enum LaunchServicesBackgroundReader {
     /// Resolved once per launch. A failure keeps the reader off until DOKK relaunches.
     private static let interface = Interface.resolve()
 
-    private static func application(for record: AnyObject,
-                                    in source: some BackgroundRecordSource) throws(Unavailability) -> BackgroundApplication? {
+    /// The deciding facts of one record, or `nil` for a record that vanished.
+    private struct RecordState {
+        let isBackground: Bool
+        let isForeground: Bool
+        let pid: pid_t?
+    }
+
+    private static func state(of record: AnyObject,
+                              in source: some BackgroundRecordSource) throws(Unavailability) -> RecordState? {
         let keys = source.keys
         // Every value a reply contains is type-checked before any of them decides whether the
         // record counts. A filter that ran first would skip the record and hide a malformed
         // value behind it, such as a malformed type next to a false background flag.
-        //
-        // Most records are ordinary running apps, so ask for the two deciding keys first.
-        guard let state = try values(source.information(record, [keys.background, keys.type])) else { return nil }
+        guard let state = try values(source.information(record, [keys.background, keys.type, keys.pid])) else {
+            return nil
+        }
         let isBackground = try flag(state, keys.background)
         let type = try value(state, keys.type, as: String.self)
-        guard isBackground == true, type == keys.foregroundType,
-              let details = try values(source.information(record, [keys.bundlePath, keys.displayName,
+        var pid: pid_t?
+        if let number = try value(state, keys.pid, as: NSNumber.self) { pid = try processID(number) }
+        return RecordState(isBackground: isBackground == true, isForeground: type == keys.foregroundType, pid: pid)
+    }
+
+    private static func application(for record: AnyObject, in source: some BackgroundRecordSource,
+                                    excluding foregroundPIDs: Set<pid_t>) throws(Unavailability) -> BackgroundApplication? {
+        let keys = source.keys
+        guard let details = try values(source.information(record, [keys.bundlePath, keys.displayName,
                                                                    keys.bundleIdentifier, keys.coalitionPIDs,
+                                                                   keys.relatedCoalitionPIDs,
                                                                    keys.childApplications])) else { return nil }
         let path = try value(details, keys.bundlePath, as: String.self)
         let displayName = try value(details, keys.displayName, as: String.self)
@@ -109,6 +139,15 @@ nonisolated enum LaunchServicesBackgroundReader {
         for number in try value(details, keys.coalitionPIDs, as: [NSNumber].self) ?? [] {
             pids.append(try processID(number))
         }
+        // Helpers that outlived an earlier launch stay in that launch's coalition, which Launch
+        // Services lists as related to this record. Electron apps such as Cursor leave all their
+        // remaining helpers there, so without these the flag is set while the coalition list is
+        // empty, and the app would only appear while a stray helper joined its own coalition.
+        // Related coalitions are not filtered to non-foreground members by Launch Services, so
+        // live foreground apps are removed below.
+        for number in try value(details, keys.relatedCoalitionPIDs, as: [NSNumber].self) ?? [] {
+            pids.append(try processID(number))
+        }
         for child in try value(details, keys.childApplications, as: [AnyObject].self) ?? [] {
             if let reply = try values(source.information(child, [keys.pid])),
                let number = try value(reply, keys.pid, as: NSNumber.self) {
@@ -116,7 +155,8 @@ nonisolated enum LaunchServicesBackgroundReader {
             }
         }
         guard let path, !path.isEmpty else { return nil }
-        let processes = Set(pids.compactMap(BackgroundProcess.init(pid:))).sorted { $0.pid < $1.pid }
+        let processes = Set(pids.filter { !foregroundPIDs.contains($0) }.compactMap(BackgroundProcess.init(pid:)))
+            .sorted { $0.pid < $1.pid }
         guard !processes.isEmpty else { return nil }
 
         let url = URL(fileURLWithPath: path, isDirectory: true).standardizedFileURL
@@ -213,6 +253,7 @@ nonisolated enum LaunchServicesBackgroundReader {
                   let displayName = key(image, "_kLSDisplayNameKey"),
                   let pid = key(image, "_kLSPIDKey"),
                   let coalitionPIDs = key(image, "_kLSApplicationCoalitionNonForegroundApplicationPIDsKey"),
+                  let relatedCoalitionPIDs = key(image, "_kLSApplicationRelatedApplicationCoalitionPIDsArrayKey"),
                   let children = key(image, "_kLSApplicationNonForegroundChildApplicationASNsArrayKey")
             else { return .failure(.missingInterface) }
             return .success(Interface(
@@ -222,7 +263,8 @@ nonisolated enum LaunchServicesBackgroundReader {
                 keys: BackgroundRecordKeys(
                     background: background, type: type, foregroundType: foreground, bundlePath: bundlePath,
                     displayName: displayName, bundleIdentifier: kCFBundleIdentifierKey as String, pid: pid,
-                    coalitionPIDs: coalitionPIDs, childApplications: children)))
+                    coalitionPIDs: coalitionPIDs, relatedCoalitionPIDs: relatedCoalitionPIDs,
+                    childApplications: children)))
         }
 
         /// Reads an exported `CFStringRef` constant.
@@ -267,5 +309,7 @@ nonisolated struct BackgroundRecordKeys: Sendable {
     let bundleIdentifier: String
     let pid: String
     let coalitionPIDs: String
+    /// Processes in coalitions of earlier launches of the app, foreground apps included.
+    let relatedCoalitionPIDs: String
     let childApplications: String
 }
