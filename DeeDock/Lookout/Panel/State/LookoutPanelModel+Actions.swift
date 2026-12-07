@@ -176,7 +176,9 @@ extension LookoutPanelModel {
         guard let file = item.fileItem else { return }
         track(.open, analyticsPosition(of: item.id))
         host?.closePanel()
-        HubFileOperations.open([file.url])
+        // Asynchronous: `NSWorkspace.open(_:)` waits for Launch Services on the main thread (about a quarter second
+        // in a recording), which stalls the panel's close animation.
+        NSWorkspace.shared.open(file.url, configuration: NSWorkspace.OpenConfiguration()) { _, _ in }
     }
 
     /// ⌘R on a file: shows it in Finder and closes the panel.

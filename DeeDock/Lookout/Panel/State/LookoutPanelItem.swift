@@ -41,7 +41,17 @@ nonisolated enum LookoutPanelItem: Identifiable, Equatable, Sendable {
     }
 
     /// The file's path, standardized so a name result and a Lookout hit for the same file agree; nil for a clip.
-    var filePath: String? { fileItem.map { Self.standardPath($0.url) } }
+    ///
+    /// Read for every row whenever the list is compared or drawn (it's the row's `id`), so a Lookout hit's path is
+    /// standardized from its own path, without building its `HubFileItem`: that looks up the file's type and its
+    /// localized description, and took more of the main thread than drawing the rows did.
+    var filePath: String? {
+        switch self {
+        case .clip: nil
+        case .name(let item): Self.standardPath(item.url)
+        case .lookout(let hit): Self.standardPath(URL(filePath: hit.path, directoryHint: .notDirectory))
+        }
+    }
 
     var isClip: Bool { clip != nil }
 
