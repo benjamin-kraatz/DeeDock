@@ -474,7 +474,7 @@ When what you type reads like a question, such as "where was the flat?" or "wann
 
 Apple's on-device model reads the top results and writes one or two sentences in the language of the question, with the key value in bold. It reads a clip in full, and for a file the passage around the match, such as the page of a PDF, not only the line the result shows. Numbered chips under the answer name its sources; click one to select that result. **Copy** copies the bold value, and **Paste in …** or ⌥Return pastes it into the app you were in.
 
-The panel shows an answer only when it can check it: the passage the model quoted must be in a source it cites, and the bold value must be there too. Otherwise it says "No answer in your clips and files. Results below." Answers need Apple Intelligence. Without it, the panel says so once and stays a search panel. The question and the results never leave this Mac.
+The panel shows an answer only when it can check it: the passage the model quoted must be in a source it cites, word for word or with at most a changed word here and there, and the bold value must be there too. Otherwise it says "No answer in your clips and files. Results below." Answers need Apple Intelligence. Without it, the panel says so once and stays a search panel. The question and the results never leave this Mac.
 
 ### Lookout settings
 

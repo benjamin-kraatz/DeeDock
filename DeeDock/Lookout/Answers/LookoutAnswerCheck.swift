@@ -22,8 +22,8 @@ nonisolated struct LookoutCheckedAnswer: Equatable, Sendable {
 /// Checks an answer against the sources it claims before the card shows it (DEE-174). The on-device model is small;
 /// an answer is only shown when the app can confirm it came from the person's own clips and files.
 ///
-/// An answer passes when the model said it can answer, cites at least one source it was given, its quote (an exact
-/// span the model copied) is found in a cited source, and every **bold** value is backed by a cited source
+/// An answer passes when the model said it can answer, cites at least one source it was given, its quote (a span the
+/// model copied, `quoteSource`) is found in a cited source, and every **bold** value is backed by a cited source
 /// (`valueAppears`). Text is compared after `normalized(_:)`; bold values token by token (`tokens(_:)`), so "27,80 €"
 /// matches "EUR 27,80" but "€27.80" doesn't match "€127.80". Matching a bold value is a cheap guard against a value
 /// the model made up, not proof.
@@ -59,7 +59,14 @@ nonisolated enum LookoutAnswerCheck {
         let cited = validSources(draft.sources ?? [], count: sources.count)
         if cited.isEmpty { return "cites no source it read" }
         if quoteSource(draft.quote ?? "", cited: cited, sources: sources) == nil {
-            return (draft.quote ?? "").isEmpty ? "no quote" : "quote not in cited sources \(cited)"
+            let quote = draft.quote ?? ""
+            guard !quote.isEmpty else { return "no quote" }
+            // How close the quote came, in counts only: a near miss and a paraphrase need different fixes.
+            let quoteTokens = tokens(normalized(trimmingQuoteMarks(quote)))
+            let best = cited.map { quoteMatch(quoteTokens, in: tokens(normalized(sources[$0 - 1]))) }
+                .max { $0.covered < $1.covered } ?? (0, 0)
+            return "quote not in cited sources \(cited) (\(quoteTokens.count) words, \(best.covered) found in order, "
+                + "longest run \(best.longest))"
         }
         return "bold value not in cited sources \(cited)"
     }
@@ -127,15 +134,62 @@ nonisolated enum LookoutAnswerCheck {
     /// The quote matches when its words and numbers (`tokens`) follow each other in the source, whatever stands
     /// between them: the model drops a Markdown or code file's formatting when it copies a span (`ORG`/`OTH` becomes
     /// ORG/OTH, **Frist** becomes Frist), and that's still the source's text.
+    ///
+    /// A quote of at least `tolerantQuoteWords` words also matches when nearly all of it is the source's text:
+    /// `quoteCoverage` of its words found in order (`quoteMatch`). The model copies a long span but often changes a
+    /// word on the way (an ending, a word it fixes or drops), and that's still a span it read, not one it made up.
     static func quoteSource(_ quote: String, cited: [Int], sources: [String]) -> Int? {
         let quote = normalized(trimmingQuoteMarks(quote))
         guard quote.count >= minimumQuoteLength else { return nil }
         let quoteTokens = tokens(quote)
+        let needed = Int((Double(quoteTokens.count) * quoteCoverage).rounded(.up))
         return cited.firstIndex { number in
             guard sources.indices.contains(number - 1) else { return false }
             let source = normalized(sources[number - 1])
-            return source.contains(quote) || containsRun(quoteTokens, in: tokens(source))
+            if source.contains(quote) { return true }
+            let sourceTokens = tokens(source)
+            if containsRun(quoteTokens, in: sourceTokens) { return true }
+            return quoteTokens.count >= tolerantQuoteWords
+                && quoteMatch(quoteTokens, in: sourceTokens).covered >= needed
         }
+    }
+
+    /// A quote needs at least this many words before a changed word is forgiven; a shorter one must match exactly.
+    static let tolerantQuoteWords = 6
+    /// The share of a long quote's words that must be the source's text (`quoteMatch`).
+    static let quoteCoverage = 0.8
+    /// The shortest run of words that counts toward `quoteMatch`: single common words ("die", "and") prove nothing.
+    static let minimumQuoteRun = 3
+
+    /// How much of `quote` `source` holds: `covered` counts the quote's tokens found in runs of at least
+    /// `minimumQuoteRun` that follow each other in the source, the runs in the quote's order and moving forward
+    /// through the source; `longest` is the longest such run. Greedy, from the quote's start: the longest run at
+    /// each position is taken, else the word is skipped. Quotes and excerpts are short, so it's cheap.
+    static func quoteMatch(_ quote: [Substring], in source: [Substring]) -> (covered: Int, longest: Int) {
+        var covered = 0, longest = 0
+        var position = 0, from = 0
+        while position < quote.count {
+            var best = 0, bestStart = 0
+            var start = from
+            while start < source.count {
+                var length = 0
+                while position + length < quote.count, start + length < source.count,
+                      quote[position + length] == source[start + length] {
+                    length += 1
+                }
+                if length > best { (best, bestStart) = (length, start) }
+                start += 1
+            }
+            if best >= minimumQuoteRun {
+                covered += best
+                longest = max(longest, best)
+                position += best
+                from = bestStart + best
+            } else {
+                position += 1
+            }
+        }
+        return (covered, longest)
     }
 
     /// `numbers` within 1…`count`, first occurrence kept.

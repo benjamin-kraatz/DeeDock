@@ -60,6 +60,13 @@ struct LookoutAnswerRulesTests {
         let markdown = ["## Nächste Schritte\nNächste Schritte sind klarere `ORG`/`OTH`-Richtlinien."]
         #expect(LookoutAnswerCheck.quoteSource("klarere ORG/OTH-Richtlinien", cited: [1], sources: markdown) == 0)
         #expect(LookoutAnswerCheck.quoteSource("klarere ORG-Richtlinien", cited: [1], sources: markdown) == nil)
+        // A long quote with a word the model changed is still the source's text; a paraphrase isn't.
+        let paper = ["mit 0,738 Micro-F1 nahezu vollständig erhalten bleibt. Nächste Schritte sind klarere ORG/OTH-"
+            + "Richtlinien für Technologieplattformen, mehr TIME- und LOC-Chatbeispiele sowie die Prüfung"]
+        #expect(LookoutAnswerCheck.quoteSource("Nächste Schritte sind klarere ORG/OTH-Richtlinien für "
+            + "Technologieplattformen, mehr TIME- und LOC-Chatbeispiele und die Prüfung", cited: [1], sources: paper) == 0)
+        #expect(LookoutAnswerCheck.quoteSource("Als Nächstes braucht es bessere Regeln für Plattformen und mehr "
+            + "Beispiele aus Chats", cited: [1], sources: paper) == nil)
         // The digit runs must follow each other in one source, not be picked from anywhere in it.
         let meeting = ["Thursday 14:00 on the 30th"]
         #expect(LookoutAnswerCheck.valueAppears("Donnerstag um 14:00", in: meeting))
