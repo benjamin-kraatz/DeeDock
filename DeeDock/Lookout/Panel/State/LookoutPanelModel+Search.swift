@@ -21,6 +21,7 @@ extension LookoutPanelModel {
         selectedID = nil
         expandedFolds = []
         guard !isPreview else { return }
+        perf.queryDidChange()
         syncLookoutAvailability()
         let text = trimmedQuery
         switch chip {

@@ -59,6 +59,19 @@ struct LookoutPanelContentTests {
         #expect(off.counts?[.all] == 2)
     }
 
+    @Test("Names stop at eight rows; a file past them found by meaning still lists there")
+    func namesAreCapped() {
+        var input = LookoutPanelContent.Input()
+        input.isEmptyQuery = false
+        input.names = (0..<200).map { file("/tmp/Name \($0).pdf") }
+        input.meaningStrong = [hit("/tmp/Name 20.pdf")]
+
+        let content = LookoutPanelContent.assemble(input)
+        #expect(content.sections.first { $0.kind == .names }?.strong.count == LookoutPanelContent.nameCount)
+        #expect(content.sections.first { $0.kind == .meaning }?.strong.count == 1)
+        #expect(content.counts?[.files] == LookoutPanelContent.nameCount + 1)
+    }
+
     @Test("Keys: the sheet takes ↩ and Esc, ⌫ removes a chip only in an empty field, ⌘C leaves selected text alone")
     func keys() {
         typealias Router = LookoutPanelKeyRouter

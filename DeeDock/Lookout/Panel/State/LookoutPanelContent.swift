@@ -56,6 +56,10 @@ nonisolated struct LookoutPanelContent: Equatable, Sendable {
 
     /// How many rows "Recent clips" lists.
     static let recentCount = 6
+    /// The most rows "Files · names" lists. Spotlight finds up to 200 names (`HubFileSearch.limit`); the panel shows
+    /// the best few, as a launcher does, and the Hub's Files tab lists them all. Every row is a live view, so a long
+    /// list costs on every keystroke and every move of the selection.
+    static let nameCount = 8
 
     /// The sections, in list order. A section in the list always has its header, even with no rows ("No clips
     /// match."), except "Files · names", which shows only when it has rows.
@@ -90,7 +94,8 @@ nonisolated struct LookoutPanelContent: Equatable, Sendable {
 
         let clipStrong = input.clips.strong.map { LookoutPanelItem.clip($0.clip, match: $0.match) }.filter(keep)
         let clipWeak = input.clips.weak.map { LookoutPanelItem.clip($0.clip, match: $0.match) }.filter(keep)
-        let names = input.hasChip ? [] : input.names.map(LookoutPanelItem.name).filter(keep)
+        let allNames = input.hasChip ? [] : input.names.map(LookoutPanelItem.name)
+        let names = Array(allNames.filter(keep).prefix(nameCount))
         // A file both found by name and by meaning shows once, among the names.
         let namePaths = Set(names.compactMap(\.filePath))
         let notNamed: (LookoutPanelItem) -> Bool = { item in item.filePath.map { !namePaths.contains($0) } ?? true }
@@ -100,7 +105,8 @@ nonisolated struct LookoutPanelContent: Equatable, Sendable {
         let clipCount = input.clipboard.isOn ? clipStrong.count + clipWeak.count : 0
         let fileCount = names.count + meaningStrong.count + meaningWeak.count
         let pictureCount = (input.clipboard.isOn ? (clipStrong + clipWeak).filter(\.isPicture).count : 0)
-            + (names + meaningStrong + meaningWeak).filter(\.isPicture).count
+            + allNames.filter(\.isPicture).prefix(nameCount).count
+            + (meaningStrong + meaningWeak).filter(\.isPicture).count
         content.counts = [.all: clipCount + fileCount, .clipboard: clipCount, .files: fileCount,
                           .pictures: pictureCount]
 

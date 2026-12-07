@@ -14,7 +14,8 @@ import SwiftUI
 /// It closes on Escape, a click outside, focus moving to another window, or after an action that leaves (paste,
 /// open, reveal). It stays open while the app picker of its opt-in sheet is up.
 ///
-/// Ownership: the shortcut lives from `start()` to `stop()`; the controller's monitors and the workspace observer
+/// Ownership: the shortcut lives from `start()` to `stop()`, and so does the window, made a few seconds after `start()`
+/// (`prewarmTask`) so the first open doesn't wait for it; the controller's monitors and the workspace observer
 /// for the accessibility display options exist only while the panel is open. A paste waiting to send ⌘V
 /// (`pendingPaste`) owns its timer task and an app-activation observer; it ends when it sends, when another app comes
 /// to the front, when the panel opens again, or at `stop()`.
@@ -43,6 +44,10 @@ final class LookoutPanelCoordinator: LookoutPanelHost {
     /// The panel is open in `session`; false from the moment it starts closing.
     @ObservationIgnored private var sessionIsOpen = false
     @ObservationIgnored private var pendingPaste: PendingPaste?
+    /// Makes the window and lays out its views a little after launch, so the first open doesn't pay for them.
+    @ObservationIgnored private var prewarmTask: Task<Void, Never>?
+    /// How long after `start()` the panel's window is made: after launch work, well before anyone opens it.
+    private static let prewarmDelay: Duration = .seconds(3)
 
     /// A ⌘V on its way: who it's for and what it must find, checked right before sending.
     private struct PendingPaste {
@@ -71,11 +76,18 @@ final class LookoutPanelCoordinator: LookoutPanelHost {
         guard !HostEnvironment.isTestHost, !HostEnvironment.isPreview else { return }
         isRunning = true
         configureShortcut()
+        prewarmTask = Task { [weak self] in
+            try? await Task.sleep(for: Self.prewarmDelay)
+            guard !Task.isCancelled, let self, isRunning, controller == nil else { return }
+            makeController().prewarm()
+        }
     }
 
     /// Closes the panel, releases the shortcut and removes the window.
     func stop() {
         isRunning = false
+        prewarmTask?.cancel()
+        prewarmTask = nil
         cancelPendingPaste()
         close(animated: false)
         shortcut.stop()
@@ -112,6 +124,7 @@ final class LookoutPanelCoordinator: LookoutPanelHost {
         cancelPendingPaste()
         session += 1
         sessionIsOpen = true
+        model.perf.sessionWillOpen(source: source.rawValue, firstOpen: controller == nil)
         let controller = controller ?? makeController()
         let own = ProcessInfo.processInfo.processIdentifier
         let front = NSWorkspace.shared.frontmostApplication
@@ -120,6 +133,7 @@ final class LookoutPanelCoordinator: LookoutPanelHost {
         observeDisplayOptions()
         model.panelWillOpen(frontAppName: targetApplication?.localizedName)
         controller.show()
+        if let view = controller.contentView { model.perf.sessionDidShow(in: view, model: model) }
         let clipboard: AnalyticsLookoutPanelClipboard = switch model.clipboardState {
         case .off: .off
         case .on: .on
@@ -135,6 +149,8 @@ final class LookoutPanelCoordinator: LookoutPanelHost {
         controller.setLowered(false)
         stopObservingDisplayOptions()
         controller.close(animated: animated) { [weak self] in
+            // Before the model clears the query, so clearing it isn't measured as a change.
+            self?.model.perf.sessionDidEnd()
             self?.model.panelDidClose()
         }
     }

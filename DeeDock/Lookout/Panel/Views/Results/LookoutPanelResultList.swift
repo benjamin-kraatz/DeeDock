@@ -17,8 +17,12 @@ struct LookoutPanelResultList: View {
     @Namespace private var highlight
 
     var body: some View {
+        let _ = LookoutPanelPerf.countBody(.list)
         let content = model.content
         let reduceMotion = model.reduceMotion
+        // Read once here and handed to the sections, so a row never asks the model whether it's the selected one.
+        let selectedID = model.selectedItem?.id
+        let terms = model.highlightTerms
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
@@ -27,8 +31,8 @@ struct LookoutPanelResultList: View {
                         LookoutPanelClipboardPromo { model.showsOptInSheet = true }
                     }
                     ForEach(content.sections) { section in
-                        LookoutPanelSectionView(model: model, section: section, skippedPrivate: content.skippedPrivate,
-                                                highlight: highlight)
+                        LookoutPanelSectionView(model: model, section: section, selectedID: selectedID, terms: terms,
+                                                skippedPrivate: content.skippedPrivate, highlight: highlight)
                     }
                     if content.showsSuggestions {
                         LookoutPanelSuggestions(run: model.runSuggestion)
@@ -40,14 +44,17 @@ struct LookoutPanelResultList: View {
                 .animation(model.phase == .shown ? LookoutPanelMotion.slide(reduceMotion: reduceMotion) : nil,
                            value: model.clipboard.recent.map(\.id))
                 .transaction(value: Self.signature(content)) { $0.animation = nil }
-                .animation(LookoutPanelMotion.selection(reduceMotion: reduceMotion), value: model.selectedItem?.id)
+                .animation(LookoutPanelMotion.selection(reduceMotion: reduceMotion), value: selectedID)
             }
             .scrollIndicators(.never)
-            .onChange(of: model.selectedItem?.id) { _, id in
+            .onChange(of: selectedID) { _, id in
                 guard let id else { return }
                 proxy.scrollTo(id)
             }
-            .onChange(of: content.sections.map { $0.strong.map(\.id) }) { model.resultsDidChange() }
+            .onChange(of: content.sections.map { $0.strong.map(\.id) }) {
+                model.perf.listDidChange()
+                model.resultsDidChange()
+            }
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(.lookoutPanelResultsLabel))

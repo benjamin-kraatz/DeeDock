@@ -16,6 +16,7 @@ struct LookoutPanelRow<Content: View>: View {
     @State private var hovered = false
 
     var body: some View {
+        let _ = LookoutPanelPerf.countBody(.row)
         let style = LookoutPanelStyle(scheme)
         let shape = RoundedRectangle(cornerRadius: LookoutPanelStyle.rowCornerRadius, style: .continuous)
         HStack(spacing: 11) { content }

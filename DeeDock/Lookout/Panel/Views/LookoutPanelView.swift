@@ -7,6 +7,7 @@ struct LookoutPanelView: View {
     let model: LookoutPanelModel
 
     var body: some View {
+        let _ = LookoutPanelPerf.countBody(.root)
         let content = model.content
         VStack(spacing: 0) {
             LookoutPanelQueryRow(model: model)

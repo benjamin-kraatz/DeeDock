@@ -7,10 +7,15 @@ import SwiftUI
 struct LookoutPanelSectionView: View {
     let model: LookoutPanelModel
     let section: LookoutPanelSection
+    /// The selected row's identity, read once by the list.
+    let selectedID: LookoutPanelItemID?
+    /// The words to mark in the rows.
+    let terms: [String]
     let skippedPrivate: Int
     let highlight: Namespace.ID
 
     var body: some View {
+        let _ = LookoutPanelPerf.countBody(.section)
         let expanded = model.expandedFolds.contains(section.kind)
         VStack(alignment: .leading, spacing: 0) {
             LookoutPanelSectionHeader(kind: section.kind, count: section.kind == .recent ? nil : section.strong.count,
@@ -40,24 +45,26 @@ struct LookoutPanelSectionView: View {
     }
 
     @ViewBuilder private func row(_ item: LookoutPanelItem) -> some View {
-        let isSelected = model.selectedItem?.id == item.id
+        let isSelected = selectedID == item.id
         switch item {
         case .clip(let clip, let match):
             LookoutPanelRow(isSelected: isSelected, highlight: highlight,
                             accessibilityLabel: LookoutPanelClipText.accessibilityLabel(clip),
                             actions: clipActions(item, clip), select: { model.select(item) },
                             activate: { model.runPrimary(item) }) {
-                LookoutPanelClipRowContent(clip: clip, match: match, terms: model.highlightTerms,
+                LookoutPanelClipRowContent(clip: clip, match: match, terms: terms,
                                            isAdding: model.clipboard.isAddingClip && !clip.hasVector
                                                && model.freshClipIDs.contains(clip.id),
                                            reduceMotion: model.reduceMotion)
+                    .equatable()
             }
             .id(item.id)
         case .name, .lookout:
             LookoutPanelRow(isSelected: isSelected, highlight: highlight,
                             accessibilityLabel: fileLabel(item), actions: fileActions(item),
                             select: { model.select(item) }, activate: { model.runPrimary(item) }) {
-                LookoutPanelFileRowContent(item: item, terms: model.highlightTerms)
+                LookoutPanelFileRowContent(item: item, terms: terms)
+                    .equatable()
             }
             .id(item.id)
         }

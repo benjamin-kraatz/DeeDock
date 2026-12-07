@@ -36,7 +36,7 @@ struct LookoutPanelFileRowContent: View {
         if item.isPicture {
             LookoutPanelFilePicture(file: file, style: .row)
         } else {
-            HubFilesItemIcon(item: file, size: 30)
+            LookoutPanelFileIcon(file: file, size: 30)
                 .frame(width: 32, height: 32)
         }
     }
@@ -51,5 +51,13 @@ struct LookoutPanelFileRowContent: View {
         } else {
             Text(verbatim: location)
         }
+    }
+}
+
+/// Equal when it would draw the same, so a row's content isn't drawn again when only the selection or the hover
+/// moved (`.equatable()` in `LookoutPanelSectionView`).
+extension LookoutPanelFileRowContent: Equatable {
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.item == rhs.item && lhs.terms == rhs.terms
     }
 }

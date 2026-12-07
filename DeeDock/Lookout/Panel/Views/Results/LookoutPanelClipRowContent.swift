@@ -62,3 +62,13 @@ struct LookoutPanelClipRowContent: View {
 
     private var isCode: Bool { clip.kind == .text && LookoutPanelClipText.looksLikeCode(clip.preview) }
 }
+
+/// Equal when it would draw the same, so a row's content isn't drawn again when only the selection or the hover
+/// moved (`.equatable()` in `LookoutPanelSectionView`): the title's marks, the regular expressions in `isCode` and
+/// `ViewThatFits`' second layout are the costly parts of a row.
+extension LookoutPanelClipRowContent: Equatable {
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.clip == rhs.clip && lhs.match == rhs.match && lhs.terms == rhs.terms && lhs.isAdding == rhs.isAdding
+            && lhs.reduceMotion == rhs.reduceMotion
+    }
+}

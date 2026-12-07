@@ -8,6 +8,7 @@ struct LookoutPanelPreviewPane: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
+        let _ = LookoutPanelPerf.countBody(.preview)
         let selection = model.selectedItem
         Group {
             switch selection {

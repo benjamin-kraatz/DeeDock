@@ -106,6 +106,30 @@ final class LookoutPanelModel {
     /// The clips in `clipboard.recent` when the panel opened, to tell new copies from old.
     @ObservationIgnored private var knownRecentIDs: Set<ClipID> = []
     @ObservationIgnored let appPicker = ClipboardAppPicker()
+    /// Times the panel's open, typing and frames, and logs a summary when it closes (`LookoutPanelPerf`).
+    @ObservationIgnored let perf = LookoutPanelPerf()
+
+    // MARK: Caches
+
+    /// `content` as last built, with what it was built from.
+    private struct ContentCache {
+        let input: LookoutPanelContent.Input
+        let chipID: LookoutPanelItemID?
+        let content: LookoutPanelContent
+        let generation: Int
+    }
+
+    /// `rows` for one `content` and set of open folds, with each row's position by its identity.
+    private struct RowIndex {
+        let generation: Int
+        let expanded: Set<LookoutPanelSection.Kind>
+        let rows: [LookoutPanelItem]
+        let positions: [LookoutPanelItemID: Int]
+    }
+
+    @ObservationIgnored private var contentCache: ContentCache?
+    @ObservationIgnored private var contentGeneration = 0
+    @ObservationIgnored private var rowsCache: RowIndex?
 
     // MARK: Preview data
 
@@ -157,6 +181,10 @@ final class LookoutPanelModel {
     var highlightTerms: [String] { clipResults.terms.isEmpty ? meaning.terms : clipResults.terms }
 
     /// The list as it is now.
+    ///
+    /// Read many times per redraw (the list, each section, the preview, the hints, the key router), so it's built
+    /// once per change of what it reads and kept (`contentCache`). Reading the inputs still registers them with
+    /// Observation, so views redraw when any of them changes.
     var content: LookoutPanelContent {
         let meaning = meaning
         var input = LookoutPanelContent.Input()
@@ -170,24 +198,44 @@ final class LookoutPanelModel {
         input.meaningStrong = meaning.strong
         input.meaningWeak = meaning.weak
         input.skippedPrivate = clipboard.skipped.markedPrivate
+        let chipID = chip?.itemID
+        if let cache = contentCache, cache.input == input, cache.chipID == chipID { return cache.content }
         var content = LookoutPanelContent.assemble(input)
         // The item searched with never lists itself.
-        if let chipID = chip?.itemID {
+        if let chipID {
             for index in content.sections.indices {
                 content.sections[index].strong.removeAll { $0.id == chipID }
                 content.sections[index].weak.removeAll { $0.id == chipID }
             }
         }
+        contentGeneration += 1
+        contentCache = ContentCache(input: input, chipID: chipID, content: content, generation: contentGeneration)
         return content
     }
 
+    /// The selectable rows in list order, with where each one is, kept while `content` and the folds stay the same.
+    /// A file row's identity is string work on its path, so it's worked out once here rather than for every row
+    /// each time a view asks whether its row is selected.
+    private var rowIndex: RowIndex {
+        _ = content
+        let expanded = expandedFolds
+        if let rowsCache, rowsCache.generation == contentGeneration, rowsCache.expanded == expanded { return rowsCache }
+        let rows = contentCache?.content.rows(expanded: expanded) ?? []
+        var positions: [LookoutPanelItemID: Int] = [:]
+        for (offset, row) in rows.enumerated() where positions[row.id] == nil { positions[row.id] = offset }
+        let index = RowIndex(generation: contentGeneration, expanded: expanded, rows: rows, positions: positions)
+        rowsCache = index
+        return index
+    }
+
     /// The selectable rows in list order.
-    var rows: [LookoutPanelItem] { content.rows(expanded: expandedFolds) }
+    var rows: [LookoutPanelItem] { rowIndex.rows }
 
     /// The selected row: `selectedID` while it's listed, else the first row.
     var selectedItem: LookoutPanelItem? {
-        let rows = rows
-        return rows.first { $0.id == selectedID } ?? rows.first
+        let index = rowIndex
+        if let selectedID, let position = index.positions[selectedID] { return index.rows[position] }
+        return index.rows.first
     }
 
     /// Lookout's file search can't run: not set up, or off.
@@ -201,10 +249,10 @@ final class LookoutPanelModel {
 
     /// ↑/↓: moves the selection by `delta` rows, stopping at the ends.
     func moveSelection(by delta: Int) {
-        let rows = rows
-        guard !rows.isEmpty else { return }
-        let current = rows.firstIndex { $0.id == selectedItem?.id } ?? 0
-        selectedID = rows[min(max(current + delta, 0), rows.count - 1)].id
+        let index = rowIndex
+        guard !index.rows.isEmpty else { return }
+        let current = selectedID.flatMap { index.positions[$0] } ?? 0
+        selectedID = index.rows[min(max(current + delta, 0), index.rows.count - 1)].id
     }
 
     /// Opens or closes a section's "Weaker … matches". Closing it while a weaker row is selected moves the selection

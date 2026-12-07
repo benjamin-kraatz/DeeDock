@@ -430,7 +430,7 @@ Press ⌫ in the empty search field, or click ✕ on the chip, to go back to the
 Press ⌥⇧⌘L in any app, or choose **Open Lookout** in DOKK's menu bar menu, to open the Lookout panel, a search field over the app you're in. It opens on the display with the pointer. Typing goes to the panel, and the app stays in front, so pasting a result lands where you were. Escape or a click outside closes it. The panel searches three things at once, in this order:
 
 - **Clipboard**: what you copied, when Clipboard is on (see below).
-- **Files · names**: Spotlight's name matches.
+- **Files · names**: Spotlight's best eight name matches. The Hub's Files tab lists them all.
 - **Files · by meaning**: Lookout's matches, when Lookout is set up. Otherwise the section offers to set it up.
 
 Results that fit less clearly fold under **Weaker clip matches** and **Weaker matches**. The scope bar filters by **All**, **Clipboard**, **Files**, or **Pictures**; Tab and ⇧Tab move between them. With an empty field, the panel shows your recent clips and a few example searches.

@@ -45,6 +45,16 @@ final class LookoutPanelController {
 
     var isKey: Bool { window.isKeyWindow }
 
+    /// The hosting view, for the display link that times the panel's frames (`LookoutPanelPerf`).
+    var contentView: NSView? { window.contentView }
+
+    /// Lays out the panel's views once while the window is off screen, so SwiftUI has built them before the first
+    /// `show` and opening only updates them.
+    func prewarm() {
+        guard !isVisible else { return }
+        window.contentView?.layoutSubtreeIfNeeded()
+    }
+
     /// The search field's text is partly selected, so ⌘C copies it rather than the row.
     var fieldHasSelection: Bool {
         guard let editor = window.firstResponder as? NSTextView, editor.isFieldEditor else { return false }

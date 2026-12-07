@@ -20,6 +20,7 @@ Validation on 2026-12-05: `xcodebuild -scheme DeeDock -configuration Debug -deri
 - Clicks from the panel don't feed Lookout's click log.
 - A copy is credited to the app that was in front when the pasteboard changed, checked at every app switch. An excluded app that writes to the pasteboard in the instant it comes to the front could still be credited to the app before it.
 - Paste checks the target app, the panel session and the pasteboard right before ⌘V, but not the window: clicking another window of the same app in the 220 ms before ⌘V pastes there.
+- **Files · names** lists Spotlight's best eight matches. Each row is a live view, and the 200 names Spotlight returns made every keystroke and every arrow press slow.
 
 ### Required hands-on acceptance
 
@@ -40,6 +41,7 @@ None of these scenarios has been exercised.
 - [ ] Another app holding the chosen combination (Raycast on ⌥Space, say): Settings shows the conflict line naming it; picking another preset clears it.
 - [ ] Spaces, a full-screen app, a second display with a negative origin, and sleep/wake with the panel open.
 - [ ] With the debug menu's sending on: the four events carry no text, app name, or path.
+- [ ] Responsiveness: open the panel, type a few searches, arrow through results and close it. Then read the summary line with `log show --last 10m --style compact --predicate 'category == "LookoutPanel"'`. It gives first frame after opening, the time from a keystroke to the next frame, when each search's results arrived, how many times the list changed per keystroke, dropped frames and stalls of 50 ms or more, and how often views redrew. Typing and arrows should cause no stalls.
 
 ## DEE-161 Drop to Place
 
