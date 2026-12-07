@@ -3,8 +3,8 @@ import Foundation
 /// The instructions and prompt for one answer (DEE-174): the question and the numbered sources, cut to a budget that
 /// keeps the whole request well inside the on-device model's context window.
 ///
-/// Budget: at most `characterBudget` characters of source text over at most `sourceLimit` sources, each at most
-/// `charactersPerSource`: about 1,500 tokens even for German (roughly 3 characters a token), so with the instructions,
+/// Budget: at most `characterBudget` characters of source text over at most `sourceLimit` sources, the first at most
+/// `charactersForFirstSource` and the others at most `charactersPerSource`: about 1,500 tokens even for German (roughly 3 characters a token), so with the instructions,
 /// the question and the answer the request stays far below the context window. A long source is cut around the first
 /// word of the question it contains, so a date deep in a lease still reaches the model.
 nonisolated struct LookoutAnswerPrompt: Equatable, Sendable {
@@ -19,6 +19,9 @@ nonisolated struct LookoutAnswerPrompt: Equatable, Sendable {
 
     static let sourceLimit = 8
     static let charactersPerSource = 600
+    /// The top result gets more room: it's usually the one the answer is in, and a list ("the next steps") or a
+    /// clause runs longer than a date.
+    static let charactersForFirstSource = 1_200
     static let characterBudget = 4_500
     /// The longest answer the model may write, in tokens: two sentences, a quote and the source numbers.
     static let maximumResponseTokens = 320
@@ -35,8 +38,8 @@ nonisolated struct LookoutAnswerPrompt: Equatable, Sendable {
         self.language = language
         var remaining = Self.characterBudget
         var excerpts: [String] = []
-        for source in sources.prefix(Self.sourceLimit) {
-            let limit = min(Self.charactersPerSource, remaining)
+        for (index, source) in sources.prefix(Self.sourceLimit).enumerated() {
+            let limit = min(index == 0 ? Self.charactersForFirstSource : Self.charactersPerSource, remaining)
             guard limit >= 80 else { break }
             let excerpt = Self.excerpt(of: source.text, around: question, focus: source.focus, limit: limit)
             excerpts.append(excerpt)

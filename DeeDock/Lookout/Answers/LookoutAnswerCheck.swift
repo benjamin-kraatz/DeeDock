@@ -123,11 +123,18 @@ nonisolated enum LookoutAnswerCheck {
 
     /// The position in `cited` of the first source that contains `quote`, or nil when none does or the quote is too
     /// short. Runs as soon as the model finished the quote, before any answer text shows.
+    ///
+    /// The quote matches when its words and numbers (`tokens`) follow each other in the source, whatever stands
+    /// between them: the model drops a Markdown or code file's formatting when it copies a span (`ORG`/`OTH` becomes
+    /// ORG/OTH, **Frist** becomes Frist), and that's still the source's text.
     static func quoteSource(_ quote: String, cited: [Int], sources: [String]) -> Int? {
         let quote = normalized(trimmingQuoteMarks(quote))
         guard quote.count >= minimumQuoteLength else { return nil }
+        let quoteTokens = tokens(quote)
         return cited.firstIndex { number in
-            sources.indices.contains(number - 1) && normalized(sources[number - 1]).contains(quote)
+            guard sources.indices.contains(number - 1) else { return false }
+            let source = normalized(sources[number - 1])
+            return source.contains(quote) || containsRun(quoteTokens, in: tokens(source))
         }
     }
 
