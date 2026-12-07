@@ -27,6 +27,9 @@ struct LookoutPanelAnswerBody: View {
                 Text(attributed(cursor: nil))
             }
         }
+        // New words show at once; only the card's height animates (`LookoutPanelAnswerMotion.layout`). A fading or
+        // morphing text on every update would blur the words as they arrive.
+        .contentTransition(.identity)
         .font(.system(size: 15.5))
         .lineSpacing(3)
         .foregroundStyle(.primary)

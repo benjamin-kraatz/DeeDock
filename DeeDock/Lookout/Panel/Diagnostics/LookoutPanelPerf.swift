@@ -14,7 +14,8 @@ import QuartzCore
 ///   the main thread was busy, so frames were dropped. Gaps of 50 ms or more count as stalls.
 /// - **Redraws:** how often the root, the list, the sections, the rows and the preview evaluated their bodies.
 /// - **Stall causes:** what happened last before each stall (the panel opening or closing, a change of the words,
-///   a search publishing, the list changing, the selection moving), so the summary says which of them is slow.
+///   a search publishing, the list changing, the selection moving, the answer card changing: `answer.reading`,
+///   `answer.streaming`, `answer.answered`), so the summary says which of them is slow.
 ///
 /// The summary is a `notice` in the unified log (subsystem: the app's bundle ID, category `LookoutPanel`), so it's
 /// kept and can be read after the fact:

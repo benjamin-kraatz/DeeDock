@@ -28,8 +28,12 @@ final class LookoutPanelAnswers {
     /// The longest the model may take, from reading to the last word; later it's "No answer".
     nonisolated static let timeout: Duration = .seconds(6)
 
-    /// What the card shows.
+    /// What the card shows. Set through `show(_:)`, which animates the list around the card and tags the timing log;
+    /// previews set it directly.
     var phase: LookoutPanelAnswerPhase = .idle
+    /// The shortest time between two updates of the arriving words: each one lays out the card and moves every row
+    /// below it, so the words arrive in small groups rather than token by token.
+    nonisolated static let streamInterval: Duration = .milliseconds(80)
     /// The question's language: the answer's, and the card's words.
     var language: LookoutAnswerLanguage = .english
 
@@ -44,6 +48,10 @@ final class LookoutPanelAnswers {
     @ObservationIgnored private var toldUnavailable = false
     /// The clips the running answer may read, then the ones the shown answer cites; empty otherwise.
     @ObservationIgnored private var watchedClips: Set<ClipID> = []
+    /// When the arriving words last showed, the newest words not shown yet, and the update waiting to show them.
+    @ObservationIgnored private var lastStream: ContinuousClock.Instant?
+    @ObservationIgnored private var pendingStream: LookoutAnswerText?
+    @ObservationIgnored private var streamFlush: Task<Void, Never>?
 
     /// Where the current question stands, apart from what the card shows.
     private enum Stage {
@@ -146,7 +154,7 @@ final class LookoutPanelAnswers {
         stage = .none
         question = nil
         watchedClips = []
-        phase = .idle
+        show(.idle)
     }
 
     /// A clip the run reads or the answer cites went away: back to idle, keeping the question, so the next results
@@ -157,7 +165,59 @@ final class LookoutPanelAnswers {
         task = nil
         watchedClips = []
         stage = question == nil ? .none : .waiting
-        phase = .idle
+        show(.idle)
+    }
+
+    // MARK: Showing
+
+    /// Shows `new` in the slot. The card's height changes with it (it comes, grows with the answer, or gives way to
+    /// a quiet line), so the change is animated: the rows below glide rather than jump. Under Reduce Motion they move
+    /// at once.
+    private func show(_ new: LookoutPanelAnswerPhase) {
+        if case .streaming = new {} else {
+            streamFlush?.cancel()
+            streamFlush = nil
+            pendingStream = nil
+            lastStream = nil
+        }
+        guard new != phase else { return }
+        model?.perf.note("answer." + Self.logName(new))
+        withAnimation(LookoutPanelAnswerMotion.layout(reduceMotion: model?.reduceMotion ?? false)) { phase = new }
+    }
+
+    /// Shows the arriving words at most every `streamInterval`; words that come sooner wait for the next update.
+    private func stream(_ text: LookoutAnswerText, generation: Int) {
+        let now = ContinuousClock.now
+        if let last = lastStream, now - last < Self.streamInterval {
+            pendingStream = text
+            guard streamFlush == nil else { return }
+            let wait = Self.streamInterval - (now - last)
+            streamFlush = Task { [weak self] in
+                try? await Task.sleep(for: wait)
+                guard let self, !Task.isCancelled, self.generation == generation else { return }
+                streamFlush = nil
+                if let pending = pendingStream {
+                    pendingStream = nil
+                    lastStream = .now
+                    show(.streaming(pending))
+                }
+            }
+            return
+        }
+        pendingStream = nil
+        lastStream = now
+        show(.streaming(text))
+    }
+
+    private static func logName(_ phase: LookoutPanelAnswerPhase) -> String {
+        switch phase {
+        case .idle: "idle"
+        case .reading: "reading"
+        case .streaming: "streaming"
+        case .answered: "answered"
+        case .noAnswer: "none"
+        case .unavailable: "unavailable"
+        }
     }
 
     private func schedule(_ question: String) {
@@ -176,7 +236,7 @@ final class LookoutPanelAnswers {
             stage = .running
             if !toldUnavailable {
                 toldUnavailable = true
-                phase = .unavailable
+                show(.unavailable)
                 Analytics.track(.lookoutAnswerShown(outcome: .unavailable, sourceCount: 0))
             }
             return
@@ -198,7 +258,7 @@ final class LookoutPanelAnswers {
         // The budget may leave the last results out; only the ones read can be cited.
         let read = Array(sources.prefix(prompt.excerpts.count))
         watchedClips = Self.clipIDs(read)
-        phase = .reading(sourceCount: read.count)
+        show(.reading(sourceCount: read.count))
 
         let streams = !model.reduceMotion
         let progress = RunProgress()
@@ -230,7 +290,7 @@ final class LookoutPanelAnswers {
                     return false
                 }
             }
-            if streams { phase = .streaming(LookoutAnswerText(markdown: answer)) }
+            if streams { stream(LookoutAnswerText(markdown: answer), generation: generation) }
             return true
         }
         guard !Task.isCancelled, self.generation == generation else { return }
@@ -243,7 +303,7 @@ final class LookoutPanelAnswers {
                                                 quoteSource: checked.quoteSource + 1)
                 watchedClips = Self.clipIDs(answer.sources)
                 log("answered from sources \(checked.sources)")
-                phase = .answered(answer)
+                show(.answered(answer))
                 announce(answer)
                 Analytics.track(.lookoutAnswerShown(outcome: .answered, sourceCount: read.count))
             case .noAnswer:
@@ -271,7 +331,7 @@ final class LookoutPanelAnswers {
     /// No card: the quiet "No answer" line.
     private func finish(_ outcome: AnalyticsLookoutAnswerOutcome, sourceCount: Int) {
         watchedClips = []
-        phase = .noAnswer
+        show(.noAnswer)
         Analytics.track(.lookoutAnswerShown(outcome: outcome, sourceCount: sourceCount))
     }
 

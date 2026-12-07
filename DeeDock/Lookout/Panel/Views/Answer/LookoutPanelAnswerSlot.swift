@@ -58,6 +58,12 @@ enum LookoutPanelAnswerMotion {
         reduceMotion ? .opacity : .offset(y: -8).combined(with: .opacity)
     }
 
+    /// The slot changing what it shows or the answer growing, and the rows below it moving to make room. None under
+    /// Reduce Motion: the rows move at once.
+    static func layout(reduceMotion: Bool) -> Animation? {
+        reduceMotion ? nil : .smooth(duration: 0.24)
+    }
+
     /// Reading to answer, inside the card.
     static func content(reduceMotion: Bool) -> Animation {
         .easeOut(duration: reduceMotion ? 0.2 : 0.25)
