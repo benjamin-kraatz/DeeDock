@@ -22,9 +22,10 @@ There is no public API for this state in the macOS 27 SDK. `NSWorkspace.runningA
   - `_kLSApplicationTypeKey`, compared against `_kLSApplicationForegroundTypeKey`.
   - `_kLSBundlePathKey`, `_kLSDisplayNameKey`, and `kCFBundleIdentifierKey`.
   - `_kLSApplicationCoalitionNonForegroundApplicationPIDsKey`, the coalition members that are not foreground apps.
+  - `_kLSApplicationRelatedApplicationCoalitionPIDsArrayKey`, the members of related coalitions. Helpers that outlive an earlier launch of the app stay in that launch's coalition, and Launch Services counts them toward the record. Electron apps such as Cursor leave all their remaining helpers there, so the background flag is set while the record's own coalition list is empty. Before DOKK read this key, such an app had no tile, and appeared only while a stray helper briefly joined its own coalition.
   - `_kLSApplicationNonForegroundChildApplicationASNsArrayKey`, whose entries are read again for `_kLSPIDKey`.
 
-The reader asks for the flag and the type first, because most records are ordinary running apps. Two exited records for one bundle, which happens when a relaunched app quits while the first instance's helpers still run, merge into one tile, and Stop ends both sets of processes.
+The reader asks every record for the flag, the type, and `_kLSPIDKey` first, because most records are ordinary running apps. Launch Services does not filter related coalitions to non-foreground members, so the PIDs of live Foreground records are removed from every background app's processes. Two exited records for one bundle, which happens when a relaunched app quits while the first instance's helpers still run, merge into one tile, and Stop ends both sets of processes.
 
 ## Fail-closed rules
 
@@ -53,7 +54,7 @@ When an app quits, the termination notification arrives before DOKK has read the
 
 - Each pass re-reads Launch Services and signals only the processes that belong to the app at that moment, so a helper started after the first pass is included.
 - Only processes owned by the current user, other than launchd and DOKK itself.
-- Only non-foreground coalition members and non-foreground child applications. A foreground app that shares the coalition has its own tile and is never touched.
+- Only non-foreground coalition members, related-coalition members that are not a live foreground app, and non-foreground child applications. A foreground app that shares a coalition has its own tile and is never touched. Right before signalling, each pass also drops the PID of every regular app `NSWorkspace` lists.
 - Each process is identified by its kernel audit token, which carries a per-instance version as well as the PID. Signals go through `proc_signal_with_audittoken`, and the kernel delivers them only while that exact instance is alive. The check happens in the kernel, at delivery, so no window remains between checking and signalling. The kernel reuses PIDs, so a PID alone could name an unrelated process by then.
 - Each pass reads Launch Services twice and signals only identities that both reads list. A read captures an identity just after Launch Services lists the PID. If the PID was reused in between, the captured identity belongs to a process outside the app's coalition, which the second read does not list.
 - Opening the app cancels a pending stop for good, even if the app quits again before the grace period ends, because the helpers it leaves then are not the ones the user asked to stop. While a regular instance runs, neither pass sends anything, because the new instance may use the same helpers.

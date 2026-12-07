@@ -38,6 +38,22 @@ struct LaunchServicesBackgroundReaderTests {
         #expect(Set(applications.first?.processes ?? []) == [first.identity, second.identity])
     }
 
+    @Test("Helpers left in related coalitions count, but a live foreground app among them never does")
+    func relatedCoalitions() async throws {
+        let helper = try await BackgroundProcessFixture.start(.plain)
+        defer { helper.end() }
+        let foreground = try await BackgroundProcessFixture.start(.plain)
+        defer { foreground.end() }
+        let source = FakeRecordSource([
+            .application(related: [helper.pid, foreground.pid]),
+            .running(pid: foreground.pid),
+        ])
+
+        let applications = try LaunchServicesBackgroundReader.read(from: source).get()
+        #expect(applications.count == 1)
+        #expect(applications.first?.processes == [helper.identity])
+    }
+
     @Test("Vanished records, records not in background, other app types, and dead processes are skipped")
     func skipped() async throws {
         let child = try await BackgroundProcessFixture.start(.plain)
@@ -73,7 +89,7 @@ struct LaunchServicesBackgroundReaderTests {
     /// One way a single record's reply can differ from the verified shape.
     nonisolated enum Malformation: CaseIterable, CustomTestStringConvertible, Sendable {
         case stateNotDictionary, flagNotNumber, typeNotString, detailsNotDictionary, pathNotString
-        case nameNotString, identifierNotString, pidsNotNumbers, childrenNotArray
+        case nameNotString, identifierNotString, pidsNotNumbers, relatedNotNumbers, childrenNotArray
         case childReplyNotDictionary, childPIDNotNumber
         case flagIsNumber, pidOutOfRange, pidFraction, pidIsBoolean, childPIDOutOfRange
         // A malformed value next to one that would skip the record must still be caught.
@@ -94,6 +110,7 @@ struct LaunchServicesBackgroundReaderTests {
             case .nameNotString: .application(overrides: ["name": NSNumber(value: 1)])
             case .identifierNotString: .application(overrides: ["id": ["fixture"]])
             case .pidsNotNumbers: .application(overrides: ["pids": "12"])
+            case .relatedNotNumbers: .application(overrides: ["related": ["12"]])
             case .childrenNotArray: .application(overrides: ["children": "none"])
             case .childReplyNotDictionary:
                 .application(children: [FakeRecord(state: .vanished, details: .vanished, pid: .malformed)])
@@ -135,12 +152,19 @@ nonisolated final class FakeRecord {
     }
 
     /// A Foreground record of `/Applications/Fixture.app` running in background.
-    static func application(flag: Any = true, type: Any = "Foreground", pids: [pid_t] = [],
+    static func application(flag: Any = true, type: Any = "Foreground", pids: [pid_t] = [], related: [pid_t] = [],
                             children: [FakeRecord] = [], overrides: [String: Any] = [:]) -> FakeRecord {
         var details: [String: Any] = ["path": "/Applications/Fixture.app", "name": "Fixture", "id": "fixture",
-                                      "pids": pids.map { NSNumber(value: $0) }, "children": children]
+                                      "pids": pids.map { NSNumber(value: $0) },
+                                      "related": related.map { NSNumber(value: $0) }, "children": children]
         details.merge(overrides) { _, override in override }
         return FakeRecord(state: .values(["background": flag, "type": type]), details: .values(details))
+    }
+
+    /// A regular app that is running, with its main process.
+    static func running(pid: pid_t) -> FakeRecord {
+        FakeRecord(state: .values(["background": false, "type": "Foreground", "pid": NSNumber(value: pid)]),
+                   details: .malformed)
     }
 
     /// A non-foreground child application with one process.
@@ -153,7 +177,8 @@ nonisolated final class FakeRecord {
 nonisolated struct FakeRecordSource: BackgroundRecordSource {
     let keys = BackgroundRecordKeys(background: "background", type: "type", foregroundType: "Foreground",
                                     bundlePath: "path", displayName: "name", bundleIdentifier: "id", pid: "pid",
-                                    coalitionPIDs: "pids", childApplications: "children")
+                                    coalitionPIDs: "pids", relatedCoalitionPIDs: "related",
+                                    childApplications: "children")
     let list: [FakeRecord]?
 
     init(_ list: [FakeRecord]?) { self.list = list }
@@ -162,8 +187,11 @@ nonisolated struct FakeRecordSource: BackgroundRecordSource {
 
     func information(_ record: AnyObject, _ requested: [String]) -> BackgroundRecordReply {
         guard let record = record as? FakeRecord else { return .malformed }
-        if requested.contains(keys.background) { return record.state }
-        if requested == [keys.pid] { return record.pid }
-        return record.details
+        let reply = if requested.contains(keys.background) { record.state }
+            else if requested == [keys.pid] { record.pid } else { record.details }
+        // Answers only what was asked for, as Launch Services does, so a key the reader stops
+        // requesting goes missing here too.
+        guard case .values(let values) = reply else { return reply }
+        return .values(values.filter { requested.contains($0.key) })
     }
 }
