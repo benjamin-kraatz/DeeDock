@@ -398,6 +398,14 @@ final class LookoutEngine {
         return await reader.fileVectors(paths)
     }
 
+    /// The text of each of `segmentIDs` as it's written: the passages behind Lookout hits, for the panel's answers.
+    ///
+    /// - Returns: Empty while Lookout doesn't run.
+    func passageTexts(segmentIDs: [Int64]) async -> [Int64: String] {
+        guard isRunning, !segmentIDs.isEmpty else { return [:] }
+        return await reader.passageTexts(segmentIDs: segmentIDs)
+    }
+
     // MARK: Events
 
     private func received(_ newStatus: LookoutIndexStatus) {

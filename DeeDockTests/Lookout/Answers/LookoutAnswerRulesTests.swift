@@ -70,4 +70,16 @@ struct LookoutAnswerRulesTests {
             Issue.record("Expected an answer without a bold value")
         }
     }
+
+    @Test("A long passage is cut around the hit's snippet, even when a question word comes earlier")
+    func passageWindow() {
+        let filler = String(repeating: "Bitte beachten Sie die folgenden Hinweise zu Ihrem Antrag. ", count: 30)
+        let passage = "Welche Unterlagen fehlen? " + filler
+            + "Reichen Sie den ausgefüllten Antwortvordruck bitte bis 12.11.2026 bei Ihrem Amt ein. " + filler
+        let excerpt = LookoutAnswerPrompt.excerpt(of: passage, around: "welche frist habe ich",
+                                                  focus: "…ausgefüllten Antwortvordruck bitte bis 12.11.2026 bei…",
+                                                  limit: 600)
+        #expect(excerpt.contains("bis 12.11.2026"))
+        #expect(excerpt.count <= 602)
+    }
 }

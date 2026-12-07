@@ -472,7 +472,7 @@ Clips are stored with Lookout's index on this Mac and are never logged or sent a
 
 When what you type reads like a question, such as "where was the flat?" or "wann geht mein Flug?", the panel answers it above the results once you stop typing. It starts with a question word, ends with a question mark, or is four words or longer. The results show as usual meanwhile, and the answer never holds them up.
 
-Apple's on-device model reads the top results, clips and files, and writes one or two sentences in the language of the question, with the key value in bold. Numbered chips under the answer name its sources; click one to select that result. **Copy** copies the bold value, and **Paste in …** or ⌥Return pastes it into the app you were in.
+Apple's on-device model reads the top results and writes one or two sentences in the language of the question, with the key value in bold. It reads a clip in full, and for a file the passage around the match, such as the page of a PDF, not only the line the result shows. Numbered chips under the answer name its sources; click one to select that result. **Copy** copies the bold value, and **Paste in …** or ⌥Return pastes it into the app you were in.
 
 The panel shows an answer only when it can check it: the passage the model quoted must be in a source it cites, and the bold value must be there too. Otherwise it says "No answer in your clips and files. Results below." Answers need Apple Intelligence. Without it, the panel says so once and stays a search panel. The question and the results never leave this Mac.
 

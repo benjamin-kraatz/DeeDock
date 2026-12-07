@@ -1,5 +1,6 @@
 import AppKit
 import Observation
+import OSLog
 import SwiftUI
 
 /// The Lookout panel's answer card (DEE-174): when the typed words read as a question, Apple's on-device model reads
@@ -191,7 +192,9 @@ final class LookoutPanelAnswers {
         }
         stage = .running
         let prompt = LookoutAnswerPrompt(question: question, language: language,
-                                         sources: sources.map { .init(label: Self.label(for: $0), text: $0.text) })
+                                         sources: sources.map {
+                                             .init(label: Self.label(for: $0), text: $0.text, focus: $0.focus)
+                                         })
         // The budget may leave the last results out; only the ones read can be cited.
         let read = Array(sources.prefix(prompt.excerpts.count))
         watchedClips = Self.clipIDs(read)
@@ -199,6 +202,15 @@ final class LookoutPanelAnswers {
 
         let streams = !model.reduceMotion
         let progress = RunProgress()
+        let started = ContinuousClock.now
+        let characters = prompt.excerpts.reduce(0) { $0 + $1.count }
+        let log = { (outcome: String) in
+            let seconds = (ContinuousClock.now - started).formatted(.units(allowed: [.seconds, .milliseconds]))
+            LookoutPanelPerf.logger.notice("""
+                Lookout answer: \(outcome, privacy: .public); read \(read.count) sources, \
+                \(characters) characters; \(seconds, privacy: .public)
+                """)
+        }
         let result = await answerer.answer(prompt, timeout: Self.timeout) { [weak self] draft in
             guard let self, self.generation == generation else { return false }
             if draft.answerable == false {
@@ -214,6 +226,7 @@ final class LookoutPanelAnswers {
                 guard LookoutAnswerCheck.quoteSource(draft.quote ?? "", cited: cited, sources: prompt.excerpts) != nil
                 else {
                     progress.stop = .failedCheck
+                    progress.reason = LookoutAnswerCheck.failureReason(draft, sources: prompt.excerpts)
                     return false
                 }
             }
@@ -229,19 +242,26 @@ final class LookoutPanelAnswers {
                 let answer = LookoutPanelAnswer(text: checked.text, sources: checked.sources.map { read[$0 - 1] },
                                                 quoteSource: checked.quoteSource + 1)
                 watchedClips = Self.clipIDs(answer.sources)
+                log("answered from sources \(checked.sources)")
                 phase = .answered(answer)
                 announce(answer)
                 Analytics.track(.lookoutAnswerShown(outcome: .answered, sourceCount: read.count))
             case .noAnswer:
+                log(draft.answerable == true ? "the model wrote no answer" : "the model said the sources don't hold it")
                 finish(.noAnswer, sourceCount: read.count)
             case .failedCheck:
+                log("failed the check: " + LookoutAnswerCheck.failureReason(draft, sources: prompt.excerpts))
                 finish(.failedCheck, sourceCount: read.count)
             }
         case .stopped:
+            log(progress.stop == .failedCheck ? "failed the check while streaming: \(progress.reason ?? "")"
+                : "the model said the sources don't hold it")
             finish(progress.stop ?? .noAnswer, sourceCount: read.count)
         case .timedOut:
+            log("timed out")
             finish(.timedOut, sourceCount: read.count)
         case .failed:
+            log("the model failed")
             finish(.noAnswer, sourceCount: read.count)
         case .cancelled:
             break
@@ -284,4 +304,6 @@ final class LookoutPanelAnswers {
 private final class RunProgress {
     var quoteChecked = false
     var stop: AnalyticsLookoutAnswerOutcome?
+    /// Why the check stopped the run, for the log.
+    var reason: String?
 }

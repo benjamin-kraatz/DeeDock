@@ -54,6 +54,16 @@ nonisolated enum LookoutAnswerCheck {
         return .answered(LookoutCheckedAnswer(text: text, sources: cited, quoteSource: quoteSource))
     }
 
+    /// Why `verify` found `draft` failing, in a few words for the log. Never the draft's or a source's text.
+    static func failureReason(_ draft: LookoutAnswerDraft, sources: [String]) -> String {
+        let cited = validSources(draft.sources ?? [], count: sources.count)
+        if cited.isEmpty { return "cites no source it read" }
+        if quoteSource(draft.quote ?? "", cited: cited, sources: sources) == nil {
+            return (draft.quote ?? "").isEmpty ? "no quote" : "quote not in cited sources \(cited)"
+        }
+        return "bold value not in cited sources \(cited)"
+    }
+
     /// Whether a bold `value` is backed by one of `citedTexts` (the cited sources as the model read them).
     ///
     /// Matching is token-bounded, never a substring test: "€27.80" must not pass against "€127.80". Both sides are

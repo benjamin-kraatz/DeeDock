@@ -16,6 +16,10 @@ nonisolated struct LookoutPanelAnswerSource: Identifiable, Equatable, Sendable {
     /// The app a clip was copied from, never translated; nil for a file or when unknown.
     let appName: String?
     /// The text the answer may use and its quote must be found in: a text clip's stored text, a picture clip's text
-    /// read in it, a file's snippet or stored excerpt. Never empty.
+    /// read in it, the passage a Lookout hit was found in (a PDF page, a chunk of a document), else its snippet or
+    /// stored excerpt. Never empty.
     let text: String
+    /// Where in `text` the match is: a Lookout hit's snippet, so a long passage is cut around it for the model
+    /// (`LookoutAnswerPrompt.excerpt`). Nil when there's none, or `text` is the snippet itself.
+    var focus: String? = nil
 }

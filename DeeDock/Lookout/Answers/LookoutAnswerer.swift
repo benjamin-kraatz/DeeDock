@@ -1,5 +1,6 @@
 import Foundation
 import FoundationModels
+import OSLog
 
 /// How an answer run ended.
 nonisolated enum LookoutAnswerRun: Equatable, Sendable {
@@ -118,6 +119,9 @@ struct LookoutOnDeviceAnswerer: LookoutAnswering {
     /// Reports the call without content, detached so a cancelled run still reports.
     private static func observe(started: Date, limit: Int, error: Error?, timedOut: Bool) {
         let code: AIObservability.ErrorCode? = timedOut ? .timeout : error.map { AIObservability.ErrorCode($0) }
+        if let code, !timedOut {
+            LookoutPanelPerf.logger.notice("Lookout answer: the model failed: \(code.rawValue, privacy: .public)")
+        }
         Task.detached {
             await AIObservability.capture(trace: AIObservability.makeTrace(), name: "lookout_answer", input: "",
                                           startedAt: started, maximumResponseTokens: limit, stream: true,

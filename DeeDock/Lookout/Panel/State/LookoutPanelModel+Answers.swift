@@ -12,10 +12,17 @@ extension LookoutPanelModel {
     }
 
     /// The strong results in list order (Clipboard, names, by meaning), at most `limit`, with the text each holds.
-    /// Clips are read in full from the store; files give their snippet or stored excerpt. Rows without text are left
-    /// out. The scope filter applies, as the list shows it.
+    /// Clips are read in full from the store. A Lookout hit gives the passage it was found in, read from the index,
+    /// with its snippet as the place to cut around; the snippet alone (or the stored excerpt) when the passage can't
+    /// be read. A one-line snippet often leaves out the answer: asked "welche Frist?", the line around "Frist" may
+    /// not hold the date. Rows without text are left out. The scope filter applies, as the list shows it.
     func answerSources(limit: Int) async -> [LookoutPanelAnswerSource] {
         let strong = content.sections.flatMap(\.strong)
+        let segmentIDs = strong.prefix(limit * 2).compactMap { item -> Int64? in
+            if case .lookout(let hit) = item { return hit.segmentID }
+            return nil
+        }
+        let passages = await engine.passageTexts(segmentIDs: segmentIDs)
         var sources: [LookoutPanelAnswerSource] = []
         for item in strong {
             guard sources.count < limit, !Task.isCancelled else { break }
@@ -35,10 +42,13 @@ extension LookoutPanelModel {
                 sources.append(LookoutPanelAnswerSource(id: item.id, kind: .file, title: file.name, appName: nil,
                                                         text: file.name))
             case .lookout(let hit):
-                let text = hit.snippet.map { LookoutSnippet(marked: $0).text } ?? hit.excerpt ?? ""
+                let snippet = hit.snippet.map { LookoutSnippet(marked: $0).text } ?? hit.excerpt
+                let passage = hit.segmentID.flatMap { passages[$0] }
+                let text = passage ?? snippet ?? ""
                 guard !text.isEmpty else { continue }
                 sources.append(LookoutPanelAnswerSource(id: item.id, kind: .file, title: hit.fileItem.name,
-                                                        appName: nil, text: text))
+                                                        appName: nil, text: text,
+                                                        focus: passage == nil ? nil : snippet))
             }
         }
         return sources

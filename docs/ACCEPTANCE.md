@@ -41,6 +41,7 @@ None of these scenarios has been exercised.
 - [ ] Another app holding the chosen combination (Raycast on ⌥Space, say): Settings shows the conflict line naming it; picking another preset clears it.
 - [ ] Spaces, a full-screen app, a second display with a negative origin, and sleep/wake with the panel open.
 - [ ] With the debug menu's sending on: the four events carry no text, app name, or path.
+- [ ] Answers from files: ask "welche Frist habe ich?" over a PDF letter with a reply date on the page. The answer gives the date in bold. Every answer run logs one line, `Lookout answer: …`, saying whether it answered or why not (the model said no, quote or value not in the cited sources, the model failed, timed out), with no content.
 - [ ] Responsiveness: open the panel, type a few searches, arrow through results and close it. Then read the summary line with `log show --last 10m --style compact --predicate 'category == "LookoutPanel"'`. It gives first frame after opening, the time from a keystroke to the next frame, when each search's results arrived, how many times the list changed per keystroke, dropped frames and stalls of 50 ms or more, and how often views redrew. Typing and arrows should cause no stalls.
 
 ## DEE-161 Drop to Place

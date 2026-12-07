@@ -13,6 +13,8 @@ nonisolated struct LookoutAnswerPrompt: Equatable, Sendable {
         /// What it is, for the model: "Clip copied from Maps", "File \"Lease.pdf\"".
         let label: String
         let text: String
+        /// A span of `text` the window should hold (a Lookout hit's snippet); nil to cut around the question's words.
+        var focus: String? = nil
     }
 
     static let sourceLimit = 8
@@ -36,7 +38,7 @@ nonisolated struct LookoutAnswerPrompt: Equatable, Sendable {
         for source in sources.prefix(Self.sourceLimit) {
             let limit = min(Self.charactersPerSource, remaining)
             guard limit >= 80 else { break }
-            let excerpt = Self.excerpt(of: source.text, around: question, limit: limit)
+            let excerpt = Self.excerpt(of: source.text, around: question, focus: source.focus, limit: limit)
             excerpts.append(excerpt)
             remaining -= excerpt.count
         }
@@ -59,25 +61,44 @@ nonisolated struct LookoutAnswerPrompt: Equatable, Sendable {
             """
     }
 
-    /// At most `limit` characters of `text`, whitespace collapsed: the start, or a window around the first word of
-    /// `question` (four letters or more) that only appears later on.
-    static func excerpt(of text: String, around question: String, limit: Int) -> String {
+    /// At most `limit` characters of `text`, whitespace collapsed: a window that starts a quarter of the way before
+    /// `focus` when `text` holds it; else the start, or a window around the first word of `question` (four letters
+    /// or more) that only appears later on.
+    static func excerpt(of text: String, around question: String, focus: String? = nil, limit: Int) -> String {
         let flat = text.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
         guard flat.count > limit else { return flat }
-        let folded = flat.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
-        let words = question.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+        let folded = fold(flat)
+        let words = fold(question)
             .split(whereSeparator: { !$0.isLetter && !$0.isNumber })
             .filter { $0.count >= 4 }
         // Folding keeps the length of these strings in characters for the scripts Lookout searches, so an offset in
         // `folded` is an offset in `flat`; a mismatch falls back to the start.
         var start = 0
-        if folded.count == flat.count,
-           let hit = words.compactMap({ folded.range(of: String($0)) }).min(by: { $0.lowerBound < $1.lowerBound }) {
-            let offset = folded.distance(from: folded.startIndex, to: hit.lowerBound)
-            if offset > limit * 2 / 3 { start = min(offset - limit / 3, flat.count - limit) }
+        if folded.count == flat.count {
+            if let offset = focusOffset(focus, in: folded) {
+                start = max(0, min(offset - limit / 4, flat.count - limit))
+            } else if let hit = words.compactMap({ folded.range(of: String($0)) })
+                .min(by: { $0.lowerBound < $1.lowerBound }) {
+                let offset = folded.distance(from: folded.startIndex, to: hit.lowerBound)
+                if offset > limit * 2 / 3 { start = min(offset - limit / 3, flat.count - limit) }
+            }
         }
         let from = flat.index(flat.startIndex, offsetBy: start)
         let to = flat.index(from, offsetBy: limit)
         return (start > 0 ? "…" : "") + String(flat[from..<to]) + (to < flat.endIndex ? "…" : "")
+    }
+
+    private static func fold(_ text: String) -> String {
+        text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+    }
+
+    /// Where `focus` starts in `folded` (a folded, whitespace-collapsed text), in characters. A snippet's first and
+    /// last words may be cut, so it's looked up by the words after its first, at most five of them.
+    private static func focusOffset(_ focus: String?, in folded: String) -> Int? {
+        guard let focus else { return nil }
+        let words = fold(focus).split(whereSeparator: { $0.isWhitespace || $0 == "…" })
+        let probe = (words.count > 3 ? words.dropFirst() : words[...]).prefix(5).joined(separator: " ")
+        guard probe.count >= 8, let range = folded.range(of: probe) else { return nil }
+        return folded.distance(from: folded.startIndex, to: range.lowerBound)
     }
 }
