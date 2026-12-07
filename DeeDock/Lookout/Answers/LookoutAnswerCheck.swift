@@ -145,9 +145,7 @@ nonisolated enum LookoutAnswerCheck {
         let needed = Int((Double(quoteTokens.count) * quoteCoverage).rounded(.up))
         return cited.firstIndex { number in
             guard sources.indices.contains(number - 1) else { return false }
-            let source = normalized(sources[number - 1])
-            if source.contains(quote) { return true }
-            let sourceTokens = tokens(source)
+            let sourceTokens = tokens(normalized(sources[number - 1]))
             if containsRun(quoteTokens, in: sourceTokens) { return true }
             return quoteTokens.count >= tolerantQuoteWords
                 && quoteMatch(quoteTokens, in: sourceTokens).covered >= needed
@@ -161,35 +159,32 @@ nonisolated enum LookoutAnswerCheck {
     /// The shortest run of words that counts toward `quoteMatch`: single common words ("die", "and") prove nothing.
     static let minimumQuoteRun = 3
 
-    /// How much of `quote` `source` holds: `covered` counts the quote's tokens found in runs of at least
-    /// `minimumQuoteRun` that follow each other in the source, the runs in the quote's order and moving forward
-    /// through the source; `longest` is the longest such run. Greedy, from the quote's start: the longest run at
-    /// each position is taken, else the word is skipped. Quotes and excerpts are short, so it's cheap.
+    /// How much of `quote` `source` holds: `covered` is the most of the quote's tokens that runs of at least
+    /// `minimumQuoteRun` tokens can cover, the runs following each other in the same order in the quote and in the
+    /// source; `longest` is the longest run the two share. Dynamic programming over both token lists, so a short
+    /// run late in the source never hides two earlier ones; quotes and excerpts are a few hundred tokens at most.
     static func quoteMatch(_ quote: [Substring], in source: [Substring]) -> (covered: Int, longest: Int) {
-        var covered = 0, longest = 0
-        var position = 0, from = 0
-        while position < quote.count {
-            var best = 0, bestStart = 0
-            var start = from
-            while start < source.count {
-                var length = 0
-                while position + length < quote.count, start + length < source.count,
-                      quote[position + length] == source[start + length] {
-                    length += 1
+        let rows = quote.count + 1, columns = source.count + 1
+        // run[i][j]: how many tokens match from quote[i] and source[j] on. best[i][j]: the most of quote[i...] that
+        // runs within source[j...] cover.
+        var run = [Int](repeating: 0, count: rows * columns)
+        var best = [Int](repeating: 0, count: rows * columns)
+        var longest = 0
+        for i in stride(from: quote.count - 1, through: 0, by: -1) {
+            for j in stride(from: source.count - 1, through: 0, by: -1) {
+                let here = i * columns + j
+                if quote[i] == source[j] { run[here] = run[here + columns + 1] + 1 }
+                longest = max(longest, run[here])
+                var value = max(best[here + columns], best[here + 1])
+                if run[here] >= minimumQuoteRun {
+                    for length in minimumQuoteRun...run[here] {
+                        value = max(value, length + best[(i + length) * columns + j + length])
+                    }
                 }
-                if length > best { (best, bestStart) = (length, start) }
-                start += 1
-            }
-            if best >= minimumQuoteRun {
-                covered += best
-                longest = max(longest, best)
-                position += best
-                from = bestStart + best
-            } else {
-                position += 1
+                best[here] = value
             }
         }
-        return (covered, longest)
+        return (best[0], longest)
     }
 
     /// `numbers` within 1…`count`, first occurrence kept.

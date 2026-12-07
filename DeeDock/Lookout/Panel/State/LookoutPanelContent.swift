@@ -104,9 +104,13 @@ nonisolated struct LookoutPanelContent: Equatable, Sendable {
 
         let clipCount = input.clipboard.isOn ? clipStrong.count + clipWeak.count : 0
         let fileCount = names.count + meaningStrong.count + meaningWeak.count
+        // What the Pictures scope lists: its own eight picture names, and the meaning hits it doesn't name. Counted
+        // from the input, not from the sections above, which dedupe against the first eight names of any kind.
+        let pictureNamePaths = Set(allNames.filter(\.isPicture).prefix(nameCount).compactMap(\.filePath))
+        let pictureMeaning = (input.meaningStrong + input.meaningWeak).map(LookoutPanelItem.lookout)
+            .filter { $0.isPicture && $0.filePath.map { !pictureNamePaths.contains($0) } ?? true }
         let pictureCount = (input.clipboard.isOn ? (clipStrong + clipWeak).filter(\.isPicture).count : 0)
-            + allNames.filter(\.isPicture).prefix(nameCount).count
-            + (meaningStrong + meaningWeak).filter(\.isPicture).count
+            + pictureNamePaths.count + pictureMeaning.count
         content.counts = [.all: clipCount + fileCount, .clipboard: clipCount, .files: fileCount,
                           .pictures: pictureCount]
 

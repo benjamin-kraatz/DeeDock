@@ -18,11 +18,11 @@ extension LookoutPanelModel {
     /// not hold the date. Rows without text are left out. The scope filter applies, as the list shows it.
     func answerSources(limit: Int) async -> [LookoutPanelAnswerSource] {
         let strong = content.sections.flatMap(\.strong)
-        let segmentIDs = strong.prefix(limit * 2).compactMap { item -> Int64? in
-            if case .lookout(let hit) = item { return hit.segmentID }
-            return nil
+        var segments: [Int64: String] = [:]
+        for case .lookout(let hit) in strong.prefix(limit * 2) {
+            if let id = hit.segmentID { segments[id] = hit.path }
         }
-        let passages = await engine.passageTexts(segmentIDs: segmentIDs)
+        let passages = await engine.passageTexts(segments: segments)
         var sources: [LookoutPanelAnswerSource] = []
         for item in strong {
             guard sources.count < limit, !Task.isCancelled else { break }

@@ -2,6 +2,7 @@ import AppKit
 import Carbon.HIToolbox
 import Foundation
 import Testing
+import UniformTypeIdentifiers
 @testable import DeeDock
 
 /// The Lookout panel's list assembly and key map: what shows in which section, and which key does what.
@@ -15,9 +16,9 @@ struct LookoutPanelContentTests {
                            thumbnailURL: nil, hasVector: true)
     }
 
-    private func file(_ path: String) -> HubFileItem {
+    private func file(_ path: String, type: UTType = .pdf) -> HubFileItem {
         HubFileItem(url: URL(filePath: path), name: URL(filePath: path).lastPathComponent, isDirectory: false,
-                    isPackage: false, isHidden: false, contentType: .pdf, byteSize: 1, modified: nil, created: nil,
+                    isPackage: false, isHidden: false, contentType: type, byteSize: 1, modified: nil, created: nil,
                     volumeIdentifier: nil, kindDescription: "PDF")
     }
 
@@ -70,6 +71,22 @@ struct LookoutPanelContentTests {
         #expect(content.sections.first { $0.kind == .names }?.strong.count == LookoutPanelContent.nameCount)
         #expect(content.sections.first { $0.kind == .meaning }?.strong.count == 1)
         #expect(content.counts?[.files] == LookoutPanelContent.nameCount + 1)
+    }
+
+    @Test("The Pictures count matches what the Pictures scope lists")
+    func picturesCountMatchesItsScope() {
+        var input = LookoutPanelContent.Input()
+        input.isEmptyQuery = false
+        // Eight documents come first, so the picture is outside All's names but among the Pictures scope's.
+        input.names = (0..<8).map { file("/tmp/Doc \($0).pdf") } + [file("/tmp/Photo.jpg", type: .jpeg)]
+        input.meaningStrong = [hit("/tmp/Photo.jpg", kind: .image)]
+
+        let all = LookoutPanelContent.assemble(input)
+        input.scope = .pictures
+        let pictures = LookoutPanelContent.assemble(input)
+        let listed = pictures.sections.reduce(0) { $0 + $1.strong.count + $1.weak.count }
+        #expect(all.counts?[.pictures] == listed)
+        #expect(listed == 1)
     }
 
     @Test("Keys: the sheet takes ↩ and Esc, ⌫ removes a chip only in an empty field, ⌘C leaves selected text alone")

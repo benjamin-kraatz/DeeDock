@@ -41,8 +41,11 @@ struct LookoutPanelClipPicture: View {
 
     private func load() async {
         guard let url else { image = nil; return }
-        guard let decoded = await Self.decode(url, maxPixels: maxPixels), !Task.isCancelled else { return }
-        image = NSImage(cgImage: decoded, size: NSSize(width: decoded.width, height: decoded.height))
+        // The previous picture stays while this one decodes, so switching clips doesn't flash the placeholder; one
+        // that can't be decoded clears it rather than leaving the last clip's picture under this clip.
+        let decoded = await Self.decode(url, maxPixels: maxPixels)
+        guard !Task.isCancelled else { return }
+        image = decoded.map { NSImage(cgImage: $0, size: NSSize(width: $0.width, height: $0.height)) }
     }
 
     /// Reads and decodes the picture at `url`, scaled down so its longer side is at most `maxPixels`. Decoded here,

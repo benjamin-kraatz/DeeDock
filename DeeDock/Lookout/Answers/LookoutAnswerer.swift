@@ -120,7 +120,8 @@ struct LookoutOnDeviceAnswerer: LookoutAnswering {
     private static func observe(started: Date, limit: Int, error: Error?, timedOut: Bool) {
         let code: AIObservability.ErrorCode? = timedOut ? .timeout : error.map { AIObservability.ErrorCode($0) }
         if let code, !timedOut {
-            LookoutPanelPerf.logger.notice("Lookout answer: the model failed: \(code.rawValue, privacy: .public)")
+            // The run's own outcome line ("Lookout answer: the model failed") comes from the panel; this adds why.
+            LookoutPanelPerf.logger.notice("Lookout model error: \(code.rawValue, privacy: .public)")
         }
         Task.detached {
             await AIObservability.capture(trace: AIObservability.makeTrace(), name: "lookout_answer", input: "",

@@ -67,6 +67,11 @@ struct LookoutAnswerRulesTests {
             + "Technologieplattformen, mehr TIME- und LOC-Chatbeispiele und die Prüfung", cited: [1], sources: paper) == 0)
         #expect(LookoutAnswerCheck.quoteSource("Als Nächstes braucht es bessere Regeln für Plattformen und mehr "
             + "Beispiele aus Chats", cited: [1], sources: paper) == nil)
+        // A quote matches whole words, never part of one; and a later repeat of a phrase doesn't hide earlier runs.
+        #expect(LookoutAnswerCheck.quoteSource("May", cited: [1], sources: ["Maybe tomorrow"]) == nil)
+        #expect(LookoutAnswerCheck.quoteSource("The office opens promptly every weekday morning", cited: [1], sources: [
+            "The office opens early every weekday morning. Later the office opens promptly on request.",
+        ]) == 0)
         // The digit runs must follow each other in one source, not be picked from anywhere in it.
         let meeting = ["Thursday 14:00 on the 30th"]
         #expect(LookoutAnswerCheck.valueAppears("Donnerstag um 14:00", in: meeting))

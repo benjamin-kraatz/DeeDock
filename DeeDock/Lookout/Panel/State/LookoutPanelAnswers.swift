@@ -303,7 +303,10 @@ final class LookoutPanelAnswers {
             if streams, !values.isEmpty { stream(text, generation: generation) }
             return true
         }
-        guard !Task.isCancelled, self.generation == generation else { return }
+        guard !Task.isCancelled, self.generation == generation else {
+            log("dropped: a newer question or closing the panel replaced it")
+            return
+        }
 
         switch result {
         case .finished(let draft):

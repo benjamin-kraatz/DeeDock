@@ -84,10 +84,10 @@ actor LookoutIndexReader: LookoutIndexSearching {
         }
     }
 
-    func passageTexts(segmentIDs: [Int64]) -> [Int64: String] {
-        guard let searcher = try? openIfNeeded(), !segmentIDs.isEmpty else { return [:] }
+    func passageTexts(segments: [Int64: String]) -> [Int64: String] {
+        guard let searcher = try? openIfNeeded(), !segments.isEmpty else { return [:] }
         do {
-            return try searcher.passageTexts(segmentIDs: segmentIDs)
+            return try searcher.passageTexts(segments: segments)
         } catch {
             LookoutLog.logger.error("Can't read Lookout passages: \(String(describing: error), privacy: .public)")
             return [:]

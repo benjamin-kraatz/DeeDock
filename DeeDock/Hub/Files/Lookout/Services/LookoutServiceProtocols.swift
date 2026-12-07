@@ -168,9 +168,9 @@ nonisolated protocol LookoutIndexSearching: Sendable {
     /// Each of `paths`' whole-file vector (`Searcher.fileVectors`), keyed by the caller's spelling of the path. Files
     /// the index doesn't hold, or holds without a vector, are left out; so is everything while there's no index.
     func fileVectors(_ paths: [String]) async -> [String: LookoutFileVector]
-    /// The text of each of `segmentIDs` as it's written (`Searcher.passageTexts`), for answers. Empty while there's
-    /// no index, or when it can't be read.
-    func passageTexts(segmentIDs: [Int64]) async -> [Int64: String]
+    /// The text of each of `segments` (segment ID → the hit's file path) as it's written (`Searcher.passageTexts`),
+    /// for answers. Empty while there's no index, or when it can't be read.
+    func passageTexts(segments: [Int64: String]) async -> [Int64: String]
 }
 
 extension LookoutIndexSearching {
@@ -179,7 +179,7 @@ extension LookoutIndexSearching {
     func similarSource(path: String, segmentID: Int64?) async -> LookoutSimilarSource? { nil }
     func indexedPaths(_ paths: [String]) async -> Set<String> { [] }
     func fileVectors(_ paths: [String]) async -> [String: LookoutFileVector] { [:] }
-    func passageTexts(segmentIDs: [Int64]) async -> [Int64: String] { [:] }
+    func passageTexts(segments: [Int64: String]) async -> [Int64: String] { [:] }
 }
 
 /// What the monitor reports.

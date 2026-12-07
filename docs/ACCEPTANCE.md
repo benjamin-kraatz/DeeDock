@@ -20,11 +20,12 @@ Validation on 2026-12-05: `xcodebuild -scheme DeeDock -configuration Debug -deri
 - Clicks from the panel don't feed Lookout's click log.
 - A copy is credited to the app that was in front when the pasteboard changed, checked at every app switch. An excluded app that writes to the pasteboard in the instant it comes to the front could still be credited to the app before it.
 - Paste checks the target app, the panel session and the pasteboard right before ⌘V, but not the window: clicking another window of the same app in the 220 ms before ⌘V pastes there.
+- About a dozen stalls of 50–130 ms per panel session remain, most while nothing in the panel changes. Release `sample` runs put about 29% of the main thread in the dock's Winter and Holidays overlays (DEE-176), which share the thread with the panel.
 - **Files · names** lists Spotlight's best eight matches. Each row is a live view, and the 200 names Spotlight returns made every keystroke and every arrow press slow.
 
 ### Required hands-on acceptance
 
-None of these scenarios has been exercised.
+Benn used the panel on a Debug and a Release build on 2026-12-07: opening it with ⌥⇧⌘L, searching files, asking questions over files in German, and reading the timing log after each session. The items ticked below were exercised; the rest have not been.
 
 - [ ] ⌥⇧⌘L in another app: the panel springs open on the display with the pointer, typing goes to it, and the app stays frontmost. Escape and a click outside close it. With Reduce Motion it only fades; with Reduce Transparency it's solid.
 - [ ] Clipboard off: the Clipboard section shows the promo; **Turn On…** opens the sheet; retention and excluded apps save; **Turn On** starts capture.
@@ -41,7 +42,7 @@ None of these scenarios has been exercised.
 - [ ] Another app holding the chosen combination (Raycast on ⌥Space, say): Settings shows the conflict line naming it; picking another preset clears it.
 - [ ] Spaces, a full-screen app, a second display with a negative origin, and sleep/wake with the panel open.
 - [ ] With the debug menu's sending on: the four events carry no text, app name, or path.
-- [ ] Answers from files: ask "welche Frist habe ich?" over a PDF letter with a reply date on the page. The answer gives the date in bold. Every answer run logs one line, `Lookout answer: …`, saying whether it answered or why not (the model said no, quote or value not in the cited sources, the model failed, timed out), with no content.
+- [x] Answers from files: ask "welche Frist habe ich?" over a PDF letter with a reply date on the page. The answer gives the date in bold. Every answer run logs one line, `Lookout answer: …`, saying whether it answered or why not (the model said no, quote or value not in the cited sources, the model failed, timed out), with no content.
 - [ ] A question no single source states, such as "wie viele DZWEI Bilder gibt es": the card reads, then gives way to the quiet line without showing words first.
 - [ ] Responsiveness: open the panel, type a few searches, arrow through results and close it. Then read the summary line with `log show --last 10m --style compact --predicate 'category == "LookoutPanel"'`. It gives first frame after opening, the time from a keystroke to the next frame, when each search's results arrived, how many times the list changed per keystroke, dropped frames and stalls of 50 ms or more, and how often views redrew. Typing and arrows should cause no stalls.
 
