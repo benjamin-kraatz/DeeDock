@@ -60,9 +60,11 @@ nonisolated struct LookoutAnswerPrompt: Equatable, Sendable {
             Otherwise set answerable to true; list the numbers of the sources the answer comes from, the most \
             important first; copy into quote, character for character, a short span from the first of those sources \
             that contains the answer; then write the answer.
-            The answer is one or two short sentences in \(language.modelName), the language of the question. Wrap the \
-            single key value (an address, number, date, time, name or code) in **double asterisks**, copied as the \
-            source writes it. Use no other formatting and no source numbers in the answer.
+            The answer is one or two short sentences in \(language.modelName), the language of the question, saying \
+            only what the question asks: leave out other facts and numbers from the source. When the answer is a \
+            single key value (an address, number, date, time, name or code), wrap it in **double asterisks**, copied \
+            as the source writes it. An answer that lists steps, reasons or ideas has no key value: leave it without. \
+            Use no other formatting and no source numbers in the answer.
             """
     }
 

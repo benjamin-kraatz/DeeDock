@@ -42,7 +42,7 @@ nonisolated struct LookoutGeneratedAnswer {
     var sources: [Int]
     @Guide(description: "A short span copied character for character from the first cited source that contains the answer. Empty when not answerable.")
     var quote: String
-    @Guide(description: "One or two short sentences answering the question, with the key value in **double asterisks**. Empty when not answerable.")
+    @Guide(description: "One or two short sentences answering only the question. A single key value goes in **double asterisks**; a list of steps or ideas has none. Empty when not answerable.")
     var answer: String
 }
 
