@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// The panel's left column (the mockup's `.res`): the answer slot, the Clipboard promo while Clipboard is off, the
-/// sections, and the suggestions under an empty query. The selection highlight glides between rows (one matched
-/// geometry), and the list scrolls just enough to keep the selected row in view.
+/// sections, and the suggestions under an empty query, in one lazy stack. The selection highlight glides between rows
+/// (one matched geometry), and the list scrolls just enough to keep the selected row in view.
 ///
 /// ## What animates
 /// Three rules decide the list's animation, the innermost winning:
@@ -25,7 +25,10 @@ struct LookoutPanelResultList: View {
         let terms = model.highlightTerms
         ScrollViewReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
+                // Lazy, so a search with forty results builds the dozen rows in view, not all of them, each time the
+                // results or the selection change. The sections' rows are this stack's own children
+                // (`LookoutPanelSectionView` adds no stack of its own), so the laziness reaches each row.
+                LazyVStack(alignment: .leading, spacing: 0) {
                     LookoutPanelAnswerSlot(model: model)
                     if content.showsClipboardPromo {
                         LookoutPanelClipboardPromo { model.showsOptInSheet = true }

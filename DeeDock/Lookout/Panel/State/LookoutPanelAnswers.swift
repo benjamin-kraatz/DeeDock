@@ -278,7 +278,9 @@ final class LookoutPanelAnswers {
                 return false
             }
             // Fields arrive in order, so once the answer starts the sources and the quote are complete: the quote is
-            // checked before any answer text shows.
+            // checked before any answer text shows, and the words wait until the first bold value is complete and
+            // backed by a cited source. A value the model worked out itself (a count, a sum) fails there, so the card
+            // goes back to the quiet line before any words show rather than halfway through the sentence.
             guard let answer = draft.answer else { return true }
             if !progress.quoteChecked {
                 progress.quoteChecked = true
@@ -289,8 +291,16 @@ final class LookoutPanelAnswers {
                     progress.reason = LookoutAnswerCheck.failureReason(draft, sources: prompt.excerpts)
                     return false
                 }
+                progress.citedTexts = cited.map { prompt.excerpts[$0 - 1] }
             }
-            if streams { stream(LookoutAnswerText(markdown: answer), generation: generation) }
+            let text = LookoutAnswerText(markdown: answer)
+            let values = text.boldValues
+            guard values.allSatisfy({ LookoutAnswerCheck.valueAppears($0, in: progress.citedTexts) }) else {
+                progress.stop = .failedCheck
+                progress.reason = "bold value not in cited sources"
+                return false
+            }
+            if streams, !values.isEmpty { stream(text, generation: generation) }
             return true
         }
         guard !Task.isCancelled, self.generation == generation else { return }
@@ -366,4 +376,6 @@ private final class RunProgress {
     var stop: AnalyticsLookoutAnswerOutcome?
     /// Why the check stopped the run, for the log.
     var reason: String?
+    /// The texts of the sources the model cited, once its quote checked out.
+    var citedTexts: [String] = []
 }

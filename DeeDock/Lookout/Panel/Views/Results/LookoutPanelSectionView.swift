@@ -17,7 +17,9 @@ struct LookoutPanelSectionView: View {
     var body: some View {
         let _ = LookoutPanelPerf.countBody(.section)
         let expanded = model.expandedFolds.contains(section.kind)
-        VStack(alignment: .leading, spacing: 0) {
+        // No stack: the header, the rows and the fold are children of the list's lazy stack, so rows out of view
+        // aren't built.
+        Group {
             LookoutPanelSectionHeader(kind: section.kind, count: section.kind == .recent ? nil : section.strong.count,
                                       isPaused: model.clipboardState == .paused)
             ForEach(section.strong) { item in
