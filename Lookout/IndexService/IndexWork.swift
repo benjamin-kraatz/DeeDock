@@ -249,6 +249,7 @@ final class IndexWork: @unchecked Sendable {
                 .map(Date.init(timeIntervalSince1970:))
             status.update { $0.upToDateAt = upToDate }
             try indexer?.checkModel()
+            try store.rereadChangedFormats()
             // Folders taken out of the app leave the index; folders that are only missing right now keep their files.
             if try store.prune(keepingUnder: roots.map(\.path)) > 0 {
                 status.update { $0.vectorsChangedAt = Date() }

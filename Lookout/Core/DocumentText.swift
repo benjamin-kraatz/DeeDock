@@ -167,6 +167,7 @@ nonisolated enum DocumentText {
         body = body.replacingOccurrences(of: #"(?m)(?<!\\)%.*$"#, with: "", options: .regularExpression)
         if let start = body.range(of: #"\begin{document}"#) { body = String(body[start.upperBound...]) }
         if let end = body.range(of: #"\end{document}"#) { body = String(body[..<end.lowerBound]) }
+        body = latexLetters(body)
         let dropped = latexDroppedArguments.sorted().joined(separator: "|")
         body = body.replacingOccurrences(of: #"\\(?:"# + dropped + #")(?![A-Za-z])\*?(?:\[[^\]]*\])*(?:\{[^{}]*\})*"#,
                                          with: " ", options: .regularExpression)
@@ -186,5 +187,57 @@ nonisolated enum DocumentText {
         return body.replacingOccurrences(of: #"[ \t]+"#, with: " ", options: .regularExpression)
             .replacingOccurrences(of: #" *\n[ \n]*"#, with: "\n", options: .regularExpression)
             .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// The combining mark of each LaTeX accent command: `\"a` is ä, `\'e` é, `\c{c}` ç, `\v{s}` š.
+    private static let latexAccents: [Character: Character] = [
+        "\"": "\u{0308}", "'": "\u{0301}", "`": "\u{0300}", "^": "\u{0302}", "~": "\u{0303}", "=": "\u{0304}",
+        ".": "\u{0307}", "c": "\u{0327}", "v": "\u{030C}", "u": "\u{0306}", "H": "\u{030B}", "r": "\u{030A}",
+        "k": "\u{0328}",
+    ]
+
+    /// LaTeX's letter commands without an accent: `\ss` is ß, `\o` ø.
+    private static let latexSpecialLetters: [String: String] = [
+        "ss": "ß", "SS": "SS", "o": "ø", "O": "Ø", "ae": "æ", "AE": "Æ", "oe": "œ", "OE": "Œ", "aa": "å", "AA": "Å",
+        "l": "ł", "L": "Ł", "i": "ı", "j": "ȷ",
+    ]
+
+    /// Accented and special letters written as commands, made the letters they stand for, before commands are
+    /// stripped. Without this `N\"achste` would read as "N achste", which neither a search for "Nächste" nor an
+    /// answer quoting it can match. Covers `\"a`, `\"{a}`, `{\"a}`, `\c{c}`, `\c c`, `\'{\i}` and `\ss{}`.
+    private static func latexLetters(_ text: String) -> String {
+        guard text.contains("\\") else { return text }
+        // A symbol accent takes the next letter directly or in braces; a letter accent needs braces or a space. Never
+        // after a backslash: `\\"Zitat"` is a line break and a quotation mark.
+        let accented = try! NSRegularExpression(
+            pattern: #"(?<!\\)\\(?:(["'`^~=.])\s*|([cvuHrk])(?:\s+|(?=\{)))(?:\{\s*(\\[ij]|[A-Za-z])\s*\}|(\\[ij](?![A-Za-z])|[A-Za-z]))"#)
+        var result = replace(accented, in: text) { match, text in
+            let accent = (Range(match.range(at: 1), in: text) ?? Range(match.range(at: 2), in: text))
+                .flatMap { latexAccents[text[$0].first!] }
+            let letter = (Range(match.range(at: 3), in: text) ?? Range(match.range(at: 4), in: text)).map { text[$0] }
+            guard let accent, let letter else { return nil }
+            let base = letter.hasPrefix("\\") ? String(letter.dropFirst()) : String(letter)
+            return (base + String(accent)).precomposedStringWithCanonicalMapping
+        }
+        let special = try! NSRegularExpression(
+            pattern: #"(?<!\\)\\(ss|SS|ae|AE|oe|OE|aa|AA|[oOlLij])(?![A-Za-z])(?:\{\})?"#)
+        result = replace(special, in: result) { match, text in
+            Range(match.range(at: 1), in: text).flatMap { latexSpecialLetters[String(text[$0])] }
+        }
+        return result
+    }
+
+    /// `text` with each match of `pattern` replaced by what `replacement` returns, or left as it is when that's nil.
+    private static func replace(_ pattern: NSRegularExpression, in text: String,
+                                with replacement: (NSTextCheckingResult, String) -> String?) -> String {
+        var result = ""
+        var last = text.startIndex
+        for match in pattern.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
+            guard let range = Range(match.range, in: text), let new = replacement(match, text) else { continue }
+            result += text[last..<range.lowerBound]
+            result += new
+            last = range.upperBound
+        }
+        return result + text[last...]
     }
 }

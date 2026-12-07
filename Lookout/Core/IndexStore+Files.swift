@@ -65,6 +65,33 @@ nonisolated extension IndexStore {
                    [.int(id)])
     }
 
+    /// File types `DocumentText` reads better since an earlier version of these rules, by the version that changed
+    /// them: 1 made LaTeX's accent commands letters (`N\\"achste` is "Nächste").
+    static let textRuleChanges: [(version: Int, extensions: Set<String>)] = [(1, ["tex", "latex"])]
+
+    /// Queues again, once, the files whose type `textRuleChanges` lists after the version this index was read with
+    /// (`meta` key `text_rules`), so text read the old way doesn't linger until the file changes. A new index has
+    /// nothing to queue and only records the version. Returns how many files were queued.
+    @discardableResult
+    func rereadChangedFormats() throws -> Int {
+        let current = Self.textRuleChanges.map(\.version).max() ?? 0
+        let read = try meta("text_rules").flatMap(Int.init) ?? 0
+        guard read < current else { return 0 }
+        let extensions = Self.textRuleChanges.filter { $0.version > read }.reduce(into: Set<String>()) {
+            $0.formUnion($1.extensions)
+        }
+        var ids: [Int64] = []
+        try db.query("SELECT id, path FROM files WHERE state != 'pending'") { row in
+            let name = (row.text(1) ?? "") as NSString
+            if extensions.contains(name.pathExtension.lowercased()) { ids.append(row.int(0)) }
+        }
+        try db.transaction {
+            for id in ids { try requeue(id) }
+            try setMeta("text_rules", String(current))
+        }
+        return ids.count
+    }
+
     /// Same inode, size and date at a new path: a move or rename. Only the path (and its keyword row) changes; nothing
     /// is re-embedded. (Screenshot tools move screenshots into project folders all the time.)
     func move(_ id: Int64, to path: String) throws {
