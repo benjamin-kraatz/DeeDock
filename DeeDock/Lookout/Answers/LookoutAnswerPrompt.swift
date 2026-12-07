@@ -99,13 +99,25 @@ nonisolated struct LookoutAnswerPrompt: Equatable, Sendable {
         text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
     }
 
-    /// Where `focus` starts in `folded` (a folded, whitespace-collapsed text), in characters. A snippet's first and
-    /// last words may be cut, so it's looked up by the words after its first, at most five of them.
+    /// Where `focus` starts in `folded` (a folded, whitespace-collapsed text), in characters.
     private static func focusOffset(_ focus: String?, in folded: String) -> Int? {
-        guard let focus else { return nil }
+        guard let focus, let probe = probe(focus), let range = folded.range(of: probe) else { return nil }
+        return folded.distance(from: folded.startIndex, to: range.lowerBound)
+    }
+
+    /// Whether `text` holds `focus` (a hit's snippet) where `excerpt` would look for it; true when the snippet is too
+    /// short to tell. A passage that doesn't was rewritten since the search (the file was read again), so it isn't
+    /// the text the hit matched.
+    static func holds(_ text: String, focus: String) -> Bool {
+        guard let probe = probe(focus) else { return true }
+        return fold(text.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")).contains(probe)
+    }
+
+    /// What `focus` is looked up by: a snippet's first and last words may be cut, so the words after its first, at
+    /// most five of them, folded; nil when that's under eight characters.
+    private static func probe(_ focus: String) -> String? {
         let words = fold(focus).split(whereSeparator: { $0.isWhitespace || $0 == "…" })
         let probe = (words.count > 3 ? words.dropFirst() : words[...]).prefix(5).joined(separator: " ")
-        guard probe.count >= 8, let range = folded.range(of: probe) else { return nil }
-        return folded.distance(from: folded.startIndex, to: range.lowerBound)
+        return probe.count >= 8 ? probe : nil
     }
 }

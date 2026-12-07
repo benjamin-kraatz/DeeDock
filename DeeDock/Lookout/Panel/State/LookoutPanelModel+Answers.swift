@@ -43,7 +43,9 @@ extension LookoutPanelModel {
                                                         text: file.name))
             case .lookout(let hit):
                 let snippet = hit.snippet.map { LookoutSnippet(marked: $0).text } ?? hit.excerpt
-                let passage = hit.segmentID.flatMap { passages[$0] }
+                var passage = hit.segmentID.flatMap { passages[$0] }
+                // Read again since the search, the segment's ID may now hold another page of the same file.
+                if let found = passage, let snippet, !LookoutAnswerPrompt.holds(found, focus: snippet) { passage = nil }
                 let text = passage ?? snippet ?? ""
                 guard !text.isEmpty else { continue }
                 sources.append(LookoutPanelAnswerSource(id: item.id, kind: .file, title: hit.fileItem.name,

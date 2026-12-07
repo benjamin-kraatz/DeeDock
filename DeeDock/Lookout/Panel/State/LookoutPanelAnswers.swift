@@ -304,7 +304,7 @@ final class LookoutPanelAnswers {
             return true
         }
         guard !Task.isCancelled, self.generation == generation else {
-            log("dropped: a newer question or closing the panel replaced it")
+            log("dropped before it finished: a newer question, the panel closing, or a source clip going away")
             return
         }
 
