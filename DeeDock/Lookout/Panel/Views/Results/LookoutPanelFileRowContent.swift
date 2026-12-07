@@ -8,26 +8,30 @@ struct LookoutPanelFileRowContent: View {
     let terms: [String]
 
     var body: some View {
-        if let file = item.fileItem {
-            thumbnail(file)
-            VStack(alignment: .leading, spacing: 1) {
-                LookoutPanelMarkedText(text: file.name, terms: terms)
-                    .font(.system(size: 13))
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                detail(file)
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(.tertiary)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            if let modified = file.modified {
-                Text(verbatim: LookoutPanelClipText.when(modified))
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(.tertiary)
-                    .lineLimit(1)
-                    .frame(minWidth: 70, alignment: .trailing)
+        // One HStack of its own: `.equatable()` wraps this view, and a wrapped view with several children would
+        // lay them out in a column instead of along the row.
+        HStack(spacing: 11) {
+            if let file = item.fileItem {
+                thumbnail(file)
+                VStack(alignment: .leading, spacing: 1) {
+                    LookoutPanelMarkedText(text: file.name, terms: terms)
+                        .font(.system(size: 13))
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    detail(file)
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(.tertiary)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if let modified = file.modified {
+                    Text(verbatim: LookoutPanelClipText.when(modified))
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(.tertiary)
+                        .lineLimit(1)
+                        .frame(minWidth: 70, alignment: .trailing)
+                }
             }
         }
     }

@@ -48,6 +48,7 @@ struct LookoutPanelResultList: View {
             }
             .scrollIndicators(.never)
             .onChange(of: selectedID) { _, id in
+                model.perf.note("selection")
                 guard let id else { return }
                 proxy.scrollTo(id)
             }

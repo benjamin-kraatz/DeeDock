@@ -145,6 +145,7 @@ final class LookoutPanelCoordinator: LookoutPanelHost {
     func close(animated: Bool = true) {
         guard let controller, controller.isVisible else { return }
         sessionIsOpen = false
+        model.perf.note("close")
         holds = 0
         controller.setLowered(false)
         stopObservingDisplayOptions()

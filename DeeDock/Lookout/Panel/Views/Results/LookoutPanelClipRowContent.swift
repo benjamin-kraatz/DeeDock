@@ -11,40 +11,44 @@ struct LookoutPanelClipRowContent: View {
     let reduceMotion: Bool
 
     var body: some View {
-        Group {
-            if clip.kind == .picture {
-                LookoutPanelClipPicture(url: clip.thumbnailURL)
-                    .frame(width: 44, height: 32)
-            } else {
-                LookoutPanelClipIcon(clip: clip)
+        // One HStack of its own: `.equatable()` wraps this view, and a wrapped view with several children would
+        // lay them out in a column instead of along the row.
+        HStack(spacing: 11) {
+            Group {
+                if clip.kind == .picture {
+                    LookoutPanelClipPicture(url: clip.thumbnailURL)
+                        .frame(width: 44, height: 32)
+                } else {
+                    LookoutPanelClipIcon(clip: clip)
+                }
             }
-        }
-        VStack(alignment: .leading, spacing: 1) {
-            LookoutPanelMarkedText(text: LookoutPanelClipText.title(clip), terms: terms)
-                .font(isCode ? .system(size: 12, design: .monospaced) : .system(size: 13))
+            VStack(alignment: .leading, spacing: 1) {
+                LookoutPanelMarkedText(text: LookoutPanelClipText.title(clip), terms: terms)
+                    .font(isCode ? .system(size: 12, design: .monospaced) : .system(size: 13))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                // The tags keep their size; on a narrow panel they give way so "Text · Maps" stays readable.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 6) {
+                        detail.fixedSize()
+                        tags
+                    }
+                    HStack(spacing: 6) {
+                        detail
+                        if clip.isPinned { LookoutPanelTag(kind: .pinned) }
+                        if isAdding { LookoutPanelTag(kind: .adding, reduceMotion: reduceMotion) }
+                    }
+                }
+                .font(.system(size: 11.5))
+                .foregroundStyle(.tertiary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Text(verbatim: LookoutPanelClipText.when(clip.copiedAt))
+                .font(.system(size: 11.5))
+                .foregroundStyle(.tertiary)
                 .lineLimit(1)
-                .truncationMode(.tail)
-            // The tags keep their size; on a narrow panel they give way so "Text · Maps" stays readable.
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 6) {
-                    detail.fixedSize()
-                    tags
-                }
-                HStack(spacing: 6) {
-                    detail
-                    if clip.isPinned { LookoutPanelTag(kind: .pinned) }
-                    if isAdding { LookoutPanelTag(kind: .adding, reduceMotion: reduceMotion) }
-                }
-            }
-            .font(.system(size: 11.5))
-            .foregroundStyle(.tertiary)
+                .frame(minWidth: 70, alignment: .trailing)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        Text(verbatim: LookoutPanelClipText.when(clip.copiedAt))
-            .font(.system(size: 11.5))
-            .foregroundStyle(.tertiary)
-            .lineLimit(1)
-            .frame(minWidth: 70, alignment: .trailing)
     }
 
     private var detail: some View {

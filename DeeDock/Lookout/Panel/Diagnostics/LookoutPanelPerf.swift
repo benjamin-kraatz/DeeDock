@@ -13,6 +13,8 @@ import QuartzCore
 /// - **Frames:** a display link runs while the panel is open; a gap between two callbacks longer than a frame means
 ///   the main thread was busy, so frames were dropped. Gaps of 50 ms or more count as stalls.
 /// - **Redraws:** how often the root, the list, the sections, the rows and the preview evaluated their bodies.
+/// - **Stall causes:** what happened last before each stall (the panel opening or closing, a change of the words,
+///   a search publishing, the list changing, the selection moving), so the summary says which of them is slow.
 ///
 /// The summary is a `notice` in the unified log (subsystem: the app's bundle ID, category `LookoutPanel`), so it's
 /// kept and can be read after the fact:
@@ -70,6 +72,9 @@ final class LookoutPanelPerf {
         var listUpdates = 0
         var listUpdatesPerQuery: [Int] = []
         var bodies: [Body: Int] = [:]
+        /// The latest thing that happened, for blaming the next stall.
+        var lastEvent: String?
+        var stallCauses: [String: Int] = [:]
     }
 
     // MARK: Session
@@ -81,6 +86,7 @@ final class LookoutPanelPerf {
         let id = Self.signposter.makeSignpostID()
         var session = Session(source: source, firstOpen: firstOpen, openedAt: now)
         session.openSignpost = Self.signposter.beginInterval("Open", id: id)
+        session.lastEvent = "open"
         self.session = session
         Self.active = self
     }
@@ -124,6 +130,7 @@ final class LookoutPanelPerf {
         session.queries += 1
         session.queryAt = now
         session.arrived = []
+        session.lastEvent = "typing"
         if session.pendingChange == nil {
             let id = Self.signposter.makeSignpostID()
             session.pendingChange = (now, Self.signposter.beginInterval("Change", id: id))
@@ -134,6 +141,12 @@ final class LookoutPanelPerf {
     /// The list's rows changed (`LookoutPanelResultList`).
     func listDidChange() {
         session?.listUpdates += 1
+        note("list")
+    }
+
+    /// Something happened that the next stall may be blamed on: "selection", "close".
+    func note(_ event: String) {
+        session?.lastEvent = event
     }
 
     /// Counts a body evaluation of the open panel's views. Does nothing while no session runs.
@@ -158,10 +171,13 @@ final class LookoutPanelPerf {
             session.droppedFrames += max(0, Int((gap / period).rounded()) - 1)
             if gap >= Self.stallThreshold {
                 session.stalls.append(gap)
+                session.stallCauses[session.lastEvent ?? "idle", default: 0] += 1
                 Self.signposter.emitEvent("Stall", "\(Int(gap * 1000)) ms")
             }
         }
         session.lastTick = now
+        // A stall from here on is blamed on whatever happens next, not on what came before this frame.
+        session.lastEvent = nil
         if let pending = session.pendingChange {
             session.changeToFrame.append(now - pending.at)
             Self.signposter.endInterval("Change", pending.signpost)
@@ -191,7 +207,11 @@ final class LookoutPanelPerf {
     }
 
     private func resultsDidPublish(_ source: Source, at: CFTimeInterval) {
-        guard var session, let queryAt = session.queryAt, !session.arrived.contains(source) else { return }
+        guard var session else { return }
+        session.lastEvent = "results." + source.rawValue
+        self.session = session
+        // A search that published for an earlier change, after a newer one started, isn't this change's result.
+        guard let queryAt = session.queryAt, at >= queryAt, !session.arrived.contains(source) else { return }
         session.arrived.insert(source)
         session.firstResults[source, default: []].append(at - queryAt)
         Self.signposter.emitEvent("Results", "\(source.rawValue, privacy: .public)")
@@ -225,7 +245,9 @@ final class LookoutPanelPerf {
         }
         let stallTotal = session.stalls.reduce(0, +)
         parts.append("\(session.frames) frames, \(session.droppedFrames) dropped, \(session.stalls.count) stalls ≥ 50 ms"
-            + (session.stalls.isEmpty ? "" : " (longest \(ms(session.stalls.max() ?? 0)), total \(ms(stallTotal)))"))
+            + (session.stalls.isEmpty ? "" : " (longest \(ms(session.stalls.max() ?? 0)), total \(ms(stallTotal)), after "
+                + session.stallCauses.sorted { $0.value > $1.value }.map { "\($0.key) \($0.value)" }
+                    .joined(separator: ", ") + ")"))
         parts.append("bodies " + Body.allCases.map { "\($0.rawValue) \(session.bodies[$0, default: 0])" }
             .joined(separator: ", "))
         return "Lookout panel: " + parts.joined(separator: "; ")

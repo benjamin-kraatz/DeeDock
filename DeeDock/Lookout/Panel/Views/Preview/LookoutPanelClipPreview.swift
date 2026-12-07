@@ -23,7 +23,8 @@ struct LookoutPanelClipPreview: View {
             if clip.kind == .picture {
                 let size = LookoutPanelStyle.previewPictureSize(aspectRatio: aspectRatio,
                                                                 maxHeight: Self.pictureMaxHeight)
-                LookoutPanelClipPicture(url: clip.pictureURL ?? clip.thumbnailURL, fills: false, cornerRadius: 12)
+                LookoutPanelClipPicture(url: clip.pictureURL ?? clip.thumbnailURL, fills: false, cornerRadius: 12,
+                                        maxPixels: 720)
                     .frame(width: size.width, height: size.height)
                     .shadow(color: .black.opacity(0.2), radius: 9, y: 6)
                     .frame(maxWidth: .infinity)
