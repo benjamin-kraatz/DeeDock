@@ -145,7 +145,8 @@ struct DockSettingsView: View {
             }
         case .lookout:
             if let hub = coordinator?.hub {
-                LookoutSettingsPane(model: hub.lookoutSettings)
+                LookoutSettingsPane(model: hub.lookoutSettings, clipboard: hub.clipboard,
+                                    panelShortcutAvailable: hub.lookoutPanel.shortcutAvailable)
             }
         case .plugins:
             if let plugins = coordinator?.plugins {

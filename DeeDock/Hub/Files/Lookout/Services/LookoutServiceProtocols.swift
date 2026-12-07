@@ -85,6 +85,12 @@ nonisolated enum LookoutIndexConnectionEvent: Sendable, Equatable {
     ///
     /// - Throws: `LookoutEncoderError`, or `CancellationError` when the calling task is cancelled.
     func embed(picture: QueryPicture) async throws -> [Float]
+
+    /// The vectors of texts already framed as documents (`Prompts.document`), in order: 768 L2-normalized floats
+    /// each. Lookout's Clipboard embeds copied text this way, so clips sit where indexed files do. Never cached.
+    ///
+    /// - Throws: `LookoutEncoderError`, or `CancellationError` when the calling task is cancelled.
+    func embed(documents: [String]) async throws -> [[Float]]
 }
 
 extension LookoutQueryEncoding {
@@ -92,6 +98,8 @@ extension LookoutQueryEncoding {
     var isPictureReaderWarm: Bool { false }
     func warmUpPictureReader() async throws { throw LookoutEncoderError.unavailable }
     func embed(picture: QueryPicture) async throws -> [Float] { throw LookoutEncoderError.unavailable }
+    // Fakes of file search embed no documents.
+    func embed(documents: [String]) async throws -> [[Float]] { throw LookoutEncoderError.unavailable }
 }
 
 /// What `LookoutSearch` asks the index reader for.
@@ -160,6 +168,9 @@ nonisolated protocol LookoutIndexSearching: Sendable {
     /// Each of `paths`' whole-file vector (`Searcher.fileVectors`), keyed by the caller's spelling of the path. Files
     /// the index doesn't hold, or holds without a vector, are left out; so is everything while there's no index.
     func fileVectors(_ paths: [String]) async -> [String: LookoutFileVector]
+    /// The text of each of `segments` (segment ID → the hit's file path) as it's written (`Searcher.passageTexts`),
+    /// for answers. Empty while there's no index, or when it can't be read.
+    func passageTexts(segments: [Int64: String]) async -> [Int64: String]
 }
 
 extension LookoutIndexSearching {
@@ -168,6 +179,7 @@ extension LookoutIndexSearching {
     func similarSource(path: String, segmentID: Int64?) async -> LookoutSimilarSource? { nil }
     func indexedPaths(_ paths: [String]) async -> Set<String> { [] }
     func fileVectors(_ paths: [String]) async -> [String: LookoutFileVector] { [:] }
+    func passageTexts(segments: [Int64: String]) async -> [Int64: String] { [:] }
 }
 
 /// What the monitor reports.

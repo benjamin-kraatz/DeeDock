@@ -165,6 +165,11 @@ struct LookoutDocumentTypesTests {
         #expect(DocumentText.latex(tex) == "Results\nThe tide rose by 12% in one night .")
     }
 
+    @Test func latexAccentCommandsBecomeLetters() {
+        let tex = #"N\"achste Schritte f\"{u}r {\"O}l, gro\ss{} und Fa\c{c}ade, na\"{\i}ve.\\"Zitat"#
+        #expect(DocumentText.latex(tex) == "Nächste Schritte für Öl, groß und Façade, naïve.\n\"Zitat")
+    }
+
     @Test func aWebArchiveIsReadThroughItsMainResource() throws {
         let page = Data(("<html><head><title>x</title></head><body><p>Caf&eacute; <b>Sylt</b></p>"
             + "<script>x()</script></body></html>").utf8)

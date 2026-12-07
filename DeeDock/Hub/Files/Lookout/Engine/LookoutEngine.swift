@@ -65,6 +65,9 @@ final class LookoutEngine {
     @ObservationIgnored let paths: LookoutPaths
     /// The developer click log, when `~/.dokk/controller` turned it on at launch (`LookoutClickLog`); nil otherwise.
     @ObservationIgnored let clickLog: LookoutClickLog?
+    /// Called when the model files finished downloading (`modelDidArrive`): Lookout's Clipboard embeds the clips that
+    /// waited for it.
+    @ObservationIgnored var onModelArrived: (() -> Void)?
     @ObservationIgnored private let canRun: Bool
     @ObservationIgnored private var syncPacer: LookoutSyncPacer
     @ObservationIgnored private let releaseDelay: Duration
@@ -317,6 +320,7 @@ final class LookoutEngine {
     /// indexes what waits, so meaning search may start.
     func modelDidArrive() {
         warmQueryEncoder()
+        onModelArrived?()
         guard isRunning else { return }
         connection.syncNow()
         search.refresh()
@@ -366,6 +370,20 @@ final class LookoutEngine {
 
     // MARK: Other features
 
+    /// The query encoder, shared with Lookout's Clipboard, which embeds clips and clip searches through the same
+    /// service connection. `stop()` invalidates it; the next call opens a new connection.
+    var queryEncoder: any LookoutQueryEncoding { encoder }
+
+    /// A content search and a picture search of their own over this engine's index and encoder, for the Lookout panel
+    /// (DEE-174), so it never changes what the Hub's Files tab shows. The engine doesn't keep them in step: the caller
+    /// sets `isAvailable` (from `isRunning`) and `filter` (from `searchFilter`) before it searches.
+    func makeIndependentSearches() -> (search: LookoutSearch, pictureSearch: LookoutPictureSearch) {
+        (LookoutSearch(reader: reader, encoder: encoder), LookoutPictureSearch(reader: reader, encoder: encoder))
+    }
+
+    /// Which files the settings let searches show (`LookoutSearchFilter`), as the engine's own searches use it.
+    var searchFilter: LookoutSearchFilter? { search.filter }
+
     // Narrow, read-only accessors for features outside the Hub (Flix Pick's Threads). Each answers only while Lookout runs
     // (set up, on, and started) and returns nil or nothing otherwise, so a caller never starts Lookout or reads an
     // index the person turned off. None of them changes what the Hub shows.
@@ -378,6 +396,15 @@ final class LookoutEngine {
     func storedVectors(forPaths paths: [String]) async -> [String: LookoutFileVector] {
         guard isRunning, !paths.isEmpty else { return [:] }
         return await reader.fileVectors(paths)
+    }
+
+    /// The text of each of `segments` (segment ID → the hit's file path) as it's written: the passages behind Lookout
+    /// hits, for the panel's answers (`Searcher.passageTexts`).
+    ///
+    /// - Returns: Empty while Lookout doesn't run.
+    func passageTexts(segments: [Int64: String]) async -> [Int64: String] {
+        guard isRunning, !segments.isEmpty else { return [:] }
+        return await reader.passageTexts(segments: segments)
     }
 
     // MARK: Events

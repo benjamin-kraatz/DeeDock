@@ -57,6 +57,10 @@ extension AnalyticsEvent {
         case .lookoutSetupAbandoned: "lookout_setup_abandoned"
         case .lookoutModelDownload: "lookout_model_download"
         case .lookoutAccessResult: "lookout_access_result"
+        case .clipboardCaptureToggled: "clipboard_capture_toggled"
+        case .lookoutPanelOpened: "lookout_panel_opened"
+        case .lookoutPanelAction: "lookout_panel_action"
+        case .lookoutAnswerShown: "lookout_answer_shown"
         case .hubWindowActivated: "hub_window_activated"
         case .hubAppUninstall: "hub_app_uninstall"
         case .shelf: "shelf"
@@ -239,6 +243,14 @@ extension AnalyticsEvent {
             ["outcome": .init(outcome), "seconds": .init(seconds), "error": error.map(AnalyticsValue.init)]
         case let .lookoutAccessResult(outcome, context):
             ["outcome": .init(outcome), "context": .init(context)]
+        case let .clipboardCaptureToggled(enabled):
+            ["enabled": .init(enabled)]
+        case let .lookoutPanelOpened(source, clipboard):
+            ["source": .init(source), "clipboard": .init(clipboard)]
+        case let .lookoutPanelAction(action, section, rank):
+            ["action": .init(action), "section": section.map(AnalyticsValue.init), "rank": rank.map(AnalyticsValue.init)]
+        case let .lookoutAnswerShown(outcome, sourceCount):
+            ["outcome": .init(outcome), "source_count": .init(sourceCount)]
         case let .hubWindowActivated(minimized):
             ["minimized": .init(minimized)]
         case let .hubAppUninstall(outcome, source, dataCount, selectedCount, movedCount, protectedCount,

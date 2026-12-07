@@ -44,6 +44,26 @@ final class HubThumbnailCache {
         thumbnails.countLimit = 600
     }
 
+    /// The workspace icon for `url` when it's cached already; nil otherwise. Never touches the disk, so a view can
+    /// call it while it draws.
+    func cachedIcon(for url: URL) -> NSImage? {
+        icons.object(forKey: url as NSURL)
+    }
+
+    /// The workspace icon for `url`, read off the main actor the first time and cached like `icon(for:)`. For lists
+    /// that show many new files at once (the Lookout panel), where reading each icon on the main actor would hold up
+    /// the frame.
+    func loadIcon(for url: URL) async -> NSImage {
+        if let image = cachedIcon(for: url) { return image }
+        let image = await Self.workspaceIcon(url)
+        icons.setObject(image, forKey: url as NSURL)
+        return image
+    }
+
+    @concurrent nonisolated private static func workspaceIcon(_ url: URL) async -> NSImage {
+        NSWorkspace.shared.icon(forFile: url.path)
+    }
+
     /// The workspace icon for `url`. Cached per URL.
     func icon(for url: URL) -> NSImage {
         if let image = icons.object(forKey: url as NSURL) { return image }
