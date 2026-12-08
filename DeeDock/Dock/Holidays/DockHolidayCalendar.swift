@@ -12,8 +12,6 @@ nonisolated enum DockHolidayLightPattern: String, Codable, CaseIterable, Sendabl
 nonisolated struct DockHolidayEffects: Equatable, Sendable {
     /// Advent candles lit on the sprig, 0 when the sprig is not out.
     var candles = 0
-    /// The Nikolaus hat on the dock's leading corner.
-    var hat = false
     /// The Lichterkette draped along the snow.
     var lights = false
     /// Holo glints on the rim and the pointer's glitter trail.
@@ -26,7 +24,7 @@ nonisolated struct DockHolidayEffects: Equatable, Sendable {
     static let none = DockHolidayEffects()
 
     /// Whether anything draws on the dock itself. Fireworks draw in their own panel.
-    var drawsOnDock: Bool { candles > 0 || hat || lights || glitter || countdown }
+    var drawsOnDock: Bool { candles > 0 || lights || glitter || countdown }
 }
 
 /// Maps a local date to its holiday extras, like ``DockWinterSeason`` does for the snow.
@@ -34,7 +32,6 @@ nonisolated struct DockHolidayEffects: Equatable, Sendable {
 /// Days change at local midnight in `calendar`'s time zone. The schedule is the one locked in
 /// `docs/mockups/dokk-holidays.html`:
 /// - Advent candles from the first Advent Sunday to 23 Dec, one more lit each Advent Sunday.
-/// - The Nikolaus hat on 6 Dec.
 /// - The Lichterkette from 24 Dec to 6 Jan.
 /// - Glitter from 30 Dec to 1 Jan.
 /// - Launch fireworks on 31 Dec and 1 Jan, and the midnight countdown on 31 Dec.
@@ -58,7 +55,6 @@ nonisolated enum DockHolidayCalendar {
             effects.candles = litCandles(on: date, year: year, calendar: calendar)
         } else if month == 12 {
             effects.candles = day <= 23 ? litCandles(on: date, year: year, calendar: calendar) : 0
-            effects.hat = day == 6
             effects.lights = day >= 24
             effects.glitter = day >= 30
             effects.fireworks = day == 31

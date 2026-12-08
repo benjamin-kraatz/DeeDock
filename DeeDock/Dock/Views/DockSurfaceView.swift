@@ -74,11 +74,12 @@ struct DockSurfaceView: View {
             // DOKK Winter rests on the glass, so it follows the glass: gone while the launcher's
             // material stands in, and dimmed with the background's idle fade.
             if drawsBackground, interaction.winter.mode != .off, !slots.isEmpty, opacity.background > 0 {
+                // Its frames draw in AppKit layers, which run the glass's fade themselves.
                 DockWinterOverlay(settings: interaction.winter, layout: layout, sizes: sizes,
                                   cornerRadius: CGFloat(interaction.idleFade.settings.cornerRadius),
-                                  interaction: interaction, reduceMotion: reduceMotion)
-                    .opacity(opacity.background)
-                    .animation(interaction.idleFade.animation, value: opacity.background)
+                                  interaction: interaction, reduceMotion: reduceMotion,
+                                  opacity: opacity.background,
+                                  fadeDuration: interaction.idleFade.animation == nil ? 0 : interaction.idleFade.animationDuration)
             }
             if slots.isEmpty {
                 Text(.dockEmptyState)
@@ -202,9 +203,8 @@ struct DockSurfaceView: View {
                                        DockHolidayIcon(id: $0.id, tint: interaction.holidayTint(forSlot: $0.id, icon: $0.icon))
                                    },
                                    cornerRadius: CGFloat(interaction.idleFade.settings.cornerRadius),
-                                   interaction: interaction, reduceMotion: reduceMotion)
-                    .opacity(opacity.background)
-                    .animation(interaction.idleFade.animation, value: opacity.background)
+                                   interaction: interaction, reduceMotion: reduceMotion, opacity: opacity.background,
+                                   fadeDuration: interaction.idleFade.animation == nil ? 0 : interaction.idleFade.animationDuration)
             }
             DockCanvasOverlays(
                 slots: slots,

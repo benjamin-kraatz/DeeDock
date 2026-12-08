@@ -4,6 +4,8 @@ import SwiftUI
 /// outlet, pigtail, controller, plug, bulbs, sparks) and a glow pass in `.screen`, like the
 /// mockup's glow canvas layered over its body canvas.
 nonisolated extension DockHolidayLights {
+    private typealias RGBA = DockWinterGraphics.RGBA
+
     /// The four patterns a frame can show. ``DockHolidayLightPattern/cycle`` runs through them in turn.
     enum Mode: Int {
         case steady, twinkle, chase, glow
@@ -14,9 +16,9 @@ nonisolated extension DockHolidayLights {
         (255, 66, 66), (255, 205, 60), (60, 220, 110), (70, 150, 255), (255, 95, 215), (255, 140, 50),
     ].map { ($0.0 / 255, $0.1 / 255, $0.2 / 255) }
 
-    private static let cableColor = Color(red: 0.078, green: 0.157, blue: 0.102)          // #14281a
-    private static let cableSheen = Color(red: 0.47, green: 0.667, blue: 0.51).opacity(0.35)
-    private static let bulbSocketColor = Color(red: 0.114, green: 0.2, blue: 0.141)        // #1d3324
+    private static let cableColor = RGBA(0.078, 0.157, 0.102)          // #14281a
+    private static let cableSheen = RGBA(0.47, 0.667, 0.51).opacity(0.35)
+    private static let bulbSocketColor = RGBA(0.114, 0.2, 0.141)        // #1d3324
     private static let sparkColor: (CGFloat, CGFloat, CGFloat) = (1, 0.839, 0.588)
 
     // Shapes in their own coordinates, built once.
@@ -63,47 +65,47 @@ nonisolated extension DockHolidayLights {
     }
 
     /// Draws the cable, bulbs with their glow, the controller, the pigtail, the plug, and the outlet.
-    func draw(in context: inout GraphicsContext, frame: DockHolidayFrame, pattern: DockHolidayLightPattern) {
+    func draw(in canvas: DockHolidayCanvas, frame: DockHolidayFrame, pattern: DockHolidayLightPattern) {
         guard rope.count >= 2, pig.count == Style.pigLinks else { return }
         let mode = Self.mode(at: frame.time, pattern: pattern, animates: frame.animates)
-        let cableStroke = StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)
 
         // Cable: a dark green wire with a faint lighter strand along its top, read as two twisted strands.
         let cable = Self.smoothPath(rope)
-        context.stroke(cable, with: .color(Self.cableColor), style: cableStroke)
-        var sheen = context
-        sheen.translateBy(x: 0, y: -0.5)
-        sheen.stroke(cable, with: .color(Self.cableSheen), style: StrokeStyle(lineWidth: 0.6, lineCap: .round, lineJoin: .round))
+        canvas.stroke(cable, Self.cableColor, lineWidth: 2, cap: .round, join: .round)
+        canvas.with {
+            canvas.translate(0, -0.5)
+            canvas.stroke(cable, Self.cableSheen, lineWidth: 0.6, cap: .round, join: .round)
+        }
 
-        drawOutlet(in: &context)
-        context.stroke(Self.smoothPath(pig), with: .color(Self.cableColor),
-                       style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
+        drawOutlet(in: canvas)
+        canvas.stroke(Self.smoothPath(pig), Self.cableColor, lineWidth: 1.8, cap: .round, join: .round)
         let led = ledColor(mode)
         let controllerAngle = self.controllerAngle
-        drawController(in: &context, led: led, angle: controllerAngle)
-        drawPlug(in: &context)
+        drawController(in: canvas, led: led, angle: controllerAngle)
+        drawPlug(in: canvas)
 
         let bulbs = placeBulbs(frame: frame, mode: mode)
-        for bulb in bulbs { drawBulbBody(bulb, in: &context) }
-        drawSparks(in: &context, time: frame.time)
+        for bulb in bulbs { drawBulbBody(bulb, in: canvas) }
+        drawSparks(in: canvas, time: frame.time)
 
-        var glow = context
-        glow.blendMode = .screen
-        let last = Style.pigLinks - 1
-        if let drag, drag.index == last, !powered {
-            let d = Self.distance(pig[last].point, outlet)
-            if d < 34 {
-                glow.stroke(Path(ellipseIn: CGRect(x: outlet.x - 13, y: outlet.y - 13, width: 26, height: 26)),
-                            with: .color(Color(red: 1, green: 0.863, blue: 0.588).opacity(0.8 * (1 - d / 34))), lineWidth: 1.6)
+        canvas.with {
+            canvas.blend(.screen)
+            let last = Style.pigLinks - 1
+            if let drag, drag.index == last, !powered {
+                let d = Self.distance(pig[last].point, outlet)
+                if d < 34 {
+                    canvas.stroke(Path(ellipseIn: CGRect(x: outlet.x - 13, y: outlet.y - 13, width: 26, height: 26)),
+                                  RGBA(1, 0.863, 0.588).opacity(0.8 * (1 - d / 34)), lineWidth: 1.6)
+                }
             }
+            if powered {
+                let c = controllerCenter
+                let center = CGPoint(x: c.x - cos(controllerAngle) * 3, y: c.y - sin(controllerAngle) * 3)
+                canvas.fill(Path(ellipseIn: CGRect(x: center.x - 4, y: center.y - 4, width: 8, height: 8)),
+                            Self.color(led).opacity(0.5))
+            }
+            for bulb in bulbs { drawBulbGlow(bulb, in: canvas) }
         }
-        if powered {
-            let c = controllerCenter
-            let center = CGPoint(x: c.x - cos(controllerAngle) * 3, y: c.y - sin(controllerAngle) * 3)
-            glow.fill(Path(ellipseIn: CGRect(x: center.x - 4, y: center.y - 4, width: 8, height: 8)),
-                      with: .color(Self.color(led).opacity(0.5)))
-        }
-        for bulb in bulbs { drawBulbGlow(bulb, in: &glow) }
     }
 
     // MARK: Pattern
@@ -197,55 +199,53 @@ nonisolated extension DockHolidayLights {
         }
     }
 
-    private func drawBulbBody(_ bulb: Bulb, in context: inout GraphicsContext) {
+    private func drawBulbBody(_ bulb: Bulb, in canvas: DockHolidayCanvas) {
         let on = min(1, bulb.brightness)
         let (r, g, b) = bulb.color
-        var local = context
-        local.translateBy(x: bulb.x, y: bulb.y)
-        local.rotate(by: .radians(bulb.angle))
-        local.fill(Self.bulbSocket, with: .color(Self.bulbSocketColor))
-        let shade = 0.35 + 0.65 * on
-        local.fill(Self.bulbShape, with: .color(Color(red: r * shade, green: g * shade, blue: b * shade).opacity(0.6 + 0.4 * on)))
-        if on > 0.05 {
-            let hot = Gradient(stops: [.init(color: .white.opacity(0.9 * on), location: 0),
-                                       .init(color: Color(red: r, green: g, blue: b).opacity(0), location: 0.7)])
-            local.fill(Self.bulbShape, with: .radialGradient(hot, center: CGPoint(x: -0.6, y: -8.2), startRadius: 0, endRadius: 4.4))
+        canvas.with {
+            canvas.translate(bulb.x, bulb.y)
+            canvas.rotate(bulb.angle)
+            canvas.fill(Self.bulbSocket, Self.bulbSocketColor)
+            let shade = 0.35 + 0.65 * on
+            canvas.fill(Self.bulbShape, RGBA(r * shade, g * shade, b * shade).opacity(0.6 + 0.4 * on))
+            if on > 0.05 {
+                canvas.fill(Self.bulbShape, radial: [(RGBA.white.opacity(0.9 * on), 0), (RGBA(r, g, b).opacity(0), 0.7)],
+                            center: CGPoint(x: -0.6, y: -8.2), endRadius: 4.4)
+            }
         }
     }
 
     /// The bulb's halo: a soft radial glow centred on the glass, growing with brightness past 1.
-    private func drawBulbGlow(_ bulb: Bulb, in context: inout GraphicsContext) {
+    private func drawBulbGlow(_ bulb: Bulb, in canvas: DockHolidayCanvas) {
         let on = min(1, bulb.brightness)
         guard on > 0.03 else { return }
         let (r, g, b) = bulb.color
-        let color = Color(red: r, green: g, blue: b)
+        let color = RGBA(r, g, b)
         let cx = bulb.x + sin(bulb.angle) * 7.4, cy = bulb.y - cos(bulb.angle) * 7.4
         let radius = 15 + 9 * bulb.brightness
-        let halo = Gradient(stops: [.init(color: color.opacity(0.8 * on), location: 0),
-                                    .init(color: color.opacity(0.25 * on), location: 0.35),
-                                    .init(color: color.opacity(0), location: 1)])
-        context.fill(Path(CGRect(x: cx - radius, y: cy - radius, width: radius * 2, height: radius * 2)),
-                     with: .radialGradient(halo, center: CGPoint(x: cx, y: cy), startRadius: 0, endRadius: radius))
+        // Every stop scales with `on`, so one glow image per colour serves all brightnesses.
+        canvas.glow([(color.opacity(0.8), 0), (color.opacity(0.25), 0.35), (color.opacity(0), 1)],
+                    center: CGPoint(x: cx, y: cy), radius: radius, alpha: on)
     }
 
     // MARK: Power end
 
     /// A small white Schuko outlet beside the dock.
-    private func drawOutlet(in context: inout GraphicsContext) {
+    private func drawOutlet(in canvas: DockHolidayCanvas) {
         let so = outlet
-        context.drawLayer { layer in
-            layer.addFilter(.shadow(color: .black.opacity(0.35), radius: 2, x: 0, y: 1.5))
-            layer.fill(Path(roundedRect: CGRect(x: so.x - 11, y: so.y - 11, width: 22, height: 22), cornerRadius: 5.5),
-                       with: .color(Color(red: 0.925, green: 0.937, blue: 0.957)))
+        canvas.with {
+            canvas.shadow(RGBA.black.opacity(0.35), radius: 2, y: 1.5)
+            canvas.fill(Path(roundedRect: CGRect(x: so.x - 11, y: so.y - 11, width: 22, height: 22), cornerRadius: 5.5),
+                        RGBA(0.925, 0.937, 0.957))
         }
-        context.fill(Self.circle(so, 7.6), with: .color(Color(red: 0.831, green: 0.851, blue: 0.882)))
-        context.fill(Self.circle(so, 6.6), with: .color(Color(red: 0.765, green: 0.788, blue: 0.827)))
+        canvas.fill(Self.circle(so, 7.6), RGBA(0.831, 0.851, 0.882))
+        canvas.fill(Self.circle(so, 6.6), RGBA(0.765, 0.788, 0.827))
         var holes = Self.circle(CGPoint(x: so.x - 3.1, y: so.y), 1.15)
         holes.addPath(Self.circle(CGPoint(x: so.x + 3.1, y: so.y), 1.15))
-        context.fill(holes, with: .color(Color(red: 0.29, green: 0.314, blue: 0.353)))
+        canvas.fill(holes, RGBA(0.29, 0.314, 0.353))
         var clips = Path(CGRect(x: so.x - 0.6, y: so.y - 7.4, width: 1.2, height: 2))
         clips.addRect(CGRect(x: so.x - 0.6, y: so.y + 5.4, width: 1.2, height: 2))
-        context.fill(clips, with: .color(Color(red: 0.667, green: 0.698, blue: 0.741)))
+        canvas.fill(clips, RGBA(0.667, 0.698, 0.741))
     }
 
     /// The pigtail's direction at the controller, in radians.
@@ -255,15 +255,16 @@ nonisolated extension DockHolidayLights {
     }
 
     /// The inline controller. Its LED shows the current pattern and goes grey without power.
-    private func drawController(in context: inout GraphicsContext, led: (CGFloat, CGFloat, CGFloat), angle: CGFloat) {
+    private func drawController(in canvas: DockHolidayCanvas, led: (CGFloat, CGFloat, CGFloat), angle: CGFloat) {
         let center = controllerCenter
-        var local = context
-        local.translateBy(x: center.x, y: center.y)
-        local.rotate(by: .radians(angle))
-        local.fill(Self.controllerBody, with: .color(Color(red: 0.133, green: 0.149, blue: 0.173)))
-        local.stroke(Self.controllerBody, with: .color(.white.opacity(0.18)), lineWidth: 0.6)
-        local.fill(Self.controllerLED, with: .color(Self.color(led)))
-        local.fill(Self.controllerButton, with: .color(Color(red: 0.227, green: 0.247, blue: 0.282)))
+        canvas.with {
+            canvas.translate(center.x, center.y)
+            canvas.rotate(angle)
+            canvas.fill(Self.controllerBody, RGBA(0.133, 0.149, 0.173))
+            canvas.stroke(Self.controllerBody, RGBA.white.opacity(0.18), lineWidth: 0.6)
+            canvas.fill(Self.controllerLED, Self.color(led))
+            canvas.fill(Self.controllerButton, RGBA(0.227, 0.247, 0.282))
+        }
     }
 
     private func ledColor(_ mode: Mode) -> (CGFloat, CGFloat, CGFloat) {
@@ -278,46 +279,51 @@ nonisolated extension DockHolidayLights {
 
     /// The plug: a round face in the outlet while powered, otherwise a Schuko plug on the cable's
     /// end, pointing along it.
-    private func drawPlug(in context: inout GraphicsContext) {
+    private func drawPlug(in canvas: DockHolidayCanvas) {
         let last = Style.pigLinks - 1
         if powered {
             let so = outlet
-            let face = Gradient(colors: [.white, Color(red: 0.812, green: 0.835, blue: 0.871)])
-            context.drawLayer { layer in
-                layer.addFilter(.shadow(color: .black.opacity(0.3), radius: 1.5, x: 0, y: 1))
-                layer.fill(Self.circle(so, 6.2), with: .radialGradient(face, center: CGPoint(x: so.x - 1.5, y: so.y - 1.5),
-                                                                       startRadius: 1, endRadius: 8))
+            canvas.with {
+                canvas.shadow(RGBA.black.opacity(0.3), radius: 1.5, y: 1)
+                // A gradient fills through a clip, which would clip its shadow too; a layer casts it whole.
+                let reach = DockHolidayCanvas.shadowReach(radius: 1.5, y: 1)
+                canvas.layer(in: CGRect(x: so.x - 6.2, y: so.y - 6.2, width: 12.4, height: 12.4).insetBy(dx: -reach, dy: -reach)) {
+                    canvas.fill(Self.circle(so, 6.2), radial: DockHolidayCanvas.stops(.white, RGBA(0.812, 0.835, 0.871)),
+                                center: CGPoint(x: so.x - 1.5, y: so.y - 1.5), startRadius: 1, endRadius: 8)
+                }
             }
-            context.fill(Self.circle(so, 1.4), with: .color(Self.cableColor))
+            canvas.fill(Self.circle(so, 1.4), Self.cableColor)
             return
         }
         let e = pig[last], f = pig[last - 1]
         let transform = CGAffineTransform(translationX: e.x, y: e.y).rotated(by: atan2(e.y - f.y, e.x - f.x))
-        context.fill(Self.plugPins.applying(transform), with: .color(Color(red: 0.604, green: 0.635, blue: 0.678)))
+        canvas.fill(Self.plugPins.applying(transform), RGBA(0.604, 0.635, 0.678))
         let body = Self.plugBody.applying(transform)
-        let shine = Gradient(colors: [.white, Color(red: 0.788, green: 0.816, blue: 0.855)])
         let start = CGPoint(x: 0, y: -6).applying(transform), end = CGPoint(x: 0, y: 6).applying(transform)
-        context.drawLayer { layer in
-            layer.addFilter(.shadow(color: .black.opacity(0.35), radius: 1.5, x: 0, y: 1))
-            layer.fill(body, with: .linearGradient(shine, startPoint: start, endPoint: end))
+        canvas.with {
+            canvas.shadow(RGBA.black.opacity(0.35), radius: 1.5, y: 1)
+            let reach = DockHolidayCanvas.shadowReach(radius: 1.5, y: 1)
+            canvas.layer(in: body.boundingRect.insetBy(dx: -reach, dy: -reach)) {
+                canvas.fill(body, linear: DockHolidayCanvas.stops(.white, RGBA(0.788, 0.816, 0.855)), from: start, to: end)
+            }
         }
     }
 
     // MARK: Sparks
 
-    private func drawSparks(in context: inout GraphicsContext, time: Double) {
+    private func drawSparks(in canvas: DockHolidayCanvas, time: Double) {
         guard !sparks.isEmpty else { return }
         let (r, g, b) = Self.sparkColor
-        let color = Color(red: r, green: g, blue: b)
+        let color = RGBA(r, g, b)
         for spark in sparks {
             let flash = pow(abs(cos(CGFloat(time) * spark.speed + spark.phase)), 8)
             let alpha = (1 - spark.life / spark.max) * (0.35 + 0.65 * flash)
-            context.fill(Path(CGRect(x: spark.x - 0.5, y: spark.y - 0.5, width: 1, height: 1)), with: .color(color.opacity(alpha)))
+            canvas.fill(Path(CGRect(x: spark.x - 0.5, y: spark.y - 0.5, width: 1, height: 1)), color.opacity(alpha))
             guard flash > 0.8 else { continue }
             let size: CGFloat = 3.5
             let transform = CGAffineTransform(translationX: spark.x, y: spark.y).rotated(by: spark.phase).scaledBy(x: size, y: size)
-            context.fill(Self.star.applying(transform), with: .color(color.opacity(alpha)))
-            context.fill(Self.circle(CGPoint(x: spark.x, y: spark.y), max(0.5, size * 0.12)), with: .color(.white.opacity(alpha)))
+            canvas.fill(Self.star.applying(transform), color.opacity(alpha))
+            canvas.fill(Self.circle(CGPoint(x: spark.x, y: spark.y), max(0.5, size * 0.12)), RGBA.white.opacity(alpha))
         }
     }
 
@@ -360,7 +366,7 @@ nonisolated extension DockHolidayLights {
         Path(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2))
     }
 
-    private static func color(_ rgb: (CGFloat, CGFloat, CGFloat)) -> Color {
-        Color(red: rgb.0, green: rgb.1, blue: rgb.2)
+    private static func color(_ rgb: (CGFloat, CGFloat, CGFloat)) -> RGBA {
+        RGBA(rgb.0, rgb.1, rgb.2)
     }
 }

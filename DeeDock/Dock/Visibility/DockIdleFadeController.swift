@@ -21,6 +21,9 @@ final class DockIdleFadeController {
     private(set) var fraction: Double = 0
     /// Scoped to opacity so hover springs cannot change the configured fade timing.
     private(set) var animation: Animation?
+    /// Seconds of the current fade, 0 when it is immediate. ``animation`` eases in and out over
+    /// this, so AppKit layers that follow the fade, such as DOKK Winter's, can run the same curve.
+    @ObservationIgnored private(set) var animationDuration: Double = 0
     private(set) var settings = DockSettings.defaults
     private(set) var reduceTransparency = false
     @ObservationIgnored var refreshInput: (() -> Void)?
@@ -83,6 +86,7 @@ final class DockIdleFadeController {
 
     private func setFraction(_ value: Double, duration: Double) {
         animation = duration == 0 ? nil : .easeInOut(duration: duration)
+        animationDuration = duration
         guard fraction != value else { return }
         withAnimation(animation) { fraction = value }
     }
