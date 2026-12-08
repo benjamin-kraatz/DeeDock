@@ -179,52 +179,57 @@ struct DockHolidayGlitter {
 
     // MARK: Drawing
 
-    func draw(in context: inout GraphicsContext, frame: DockHolidayFrame) {
+    func draw(in canvas: DockHolidayCanvas, frame: DockHolidayFrame) {
+        typealias RGBA = DockWinterGraphics.RGBA
         let t = frame.time
         for spark in sparks {
             let flash = spark.flashes ? pow(abs(cos(CGFloat(t) * spark.speed + spark.phase)), 8) : 1
             let alpha = (1 - spark.life / spark.lifetime) * (spark.flashes ? 0.35 + 0.65 * flash : 1)
-            let color = Color(red: spark.color.r, green: spark.color.g, blue: spark.color.b).opacity(alpha)
-            context.fill(Path(CGRect(x: spark.x - spark.size / 2, y: spark.y - spark.size / 2, width: spark.size, height: spark.size)),
-                         with: .color(color))
-            if spark.flashes, flash > 0.8 { Self.star(in: &context, at: CGPoint(x: spark.x, y: spark.y), size: 3.5, alpha: alpha,
+            canvas.fill(Path(CGRect(x: spark.x - spark.size / 2, y: spark.y - spark.size / 2, width: spark.size, height: spark.size)),
+                        RGBA(spark.color.r, spark.color.g, spark.color.b).opacity(alpha))
+            if spark.flashes, flash > 0.8 { Self.star(in: canvas, at: CGPoint(x: spark.x, y: spark.y), size: 3.5, alpha: alpha,
                                                        rotation: spark.phase, color: spark.color) }
         }
         guard !glints.isEmpty else { return }
-        var stars = context
-        if !frame.dark { stars.addFilter(.shadow(color: Color(red: 0.47, green: 0.35, blue: 0.08).opacity(0.55), radius: 1)) }
-        var glow = context
-        glow.blendMode = .plusLighter
-        stars.drawLayer { layer in
-            for glint in glints {
-                let envelope = pow(sin(.pi * glint.life / glint.lifetime), 2)
-                Self.star(in: &layer, at: CGPoint(x: glint.x, y: glint.y), size: glint.size * envelope, alpha: envelope,
-                          rotation: glint.rotation + glint.life * 0.8, color: glint.color)
+        // Every glint's star fits a square of its size around it; the smaller star and core sit inside.
+        let stars = glints.reduce(CGRect.null) { $0.union(CGRect(x: $1.x - $1.size, y: $1.y - $1.size, width: $1.size * 2, height: $1.size * 2)) }
+        canvas.with {
+            if !frame.dark { canvas.shadow(RGBA(0.47, 0.35, 0.08).opacity(0.55), radius: 1) }
+            let reach = DockHolidayCanvas.shadowReach(radius: 1)
+            canvas.layer(in: stars.insetBy(dx: -reach, dy: -reach)) {
+                for glint in glints {
+                    let envelope = pow(sin(.pi * glint.life / glint.lifetime), 2)
+                    Self.star(in: canvas, at: CGPoint(x: glint.x, y: glint.y), size: glint.size * envelope, alpha: envelope,
+                              rotation: glint.rotation + glint.life * 0.8, color: glint.color)
+                }
             }
         }
-        for glint in glints {
-            let envelope = pow(sin(.pi * glint.life / glint.lifetime), 2)
-            let radius = glint.size * 2.2 * envelope
-            guard radius > 1 else { continue }
-            let color = Color(red: glint.color.r, green: glint.color.g, blue: glint.color.b)
-            glow.fill(Path(ellipseIn: CGRect(x: glint.x - radius, y: glint.y - radius, width: radius * 2, height: radius * 2)),
-                      with: .radialGradient(Gradient(colors: [color.opacity(0.5 * envelope), color.opacity(0)]),
-                                            center: CGPoint(x: glint.x, y: glint.y), startRadius: 0, endRadius: radius))
+        canvas.with {
+            canvas.blend(.plusLighter)
+            for glint in glints {
+                let envelope = pow(sin(.pi * glint.life / glint.lifetime), 2)
+                let radius = glint.size * 2.2 * envelope
+                guard radius > 1 else { continue }
+                let color = RGBA(glint.color.r, glint.color.g, glint.color.b)
+                // The gradient fades out at the disc's edge, so filling the disc or its square draws the same.
+                canvas.glow(DockHolidayCanvas.stops(color.opacity(0.5), color.opacity(0)), center: CGPoint(x: glint.x, y: glint.y),
+                            radius: radius, alpha: envelope)
+            }
         }
     }
 
     /// A four-point star with a smaller one turned 45° behind it and a white core, as the mockup draws.
-    static func star(in context: inout GraphicsContext, at point: CGPoint, size: CGFloat, alpha: CGFloat, rotation: CGFloat,
+    static func star(in canvas: DockHolidayCanvas, at point: CGPoint, size: CGFloat, alpha: CGFloat, rotation: CGFloat,
                      color: (r: CGFloat, g: CGFloat, b: CGFloat)) {
         guard size > 0.2, alpha > 0.01 else { return }
-        let fill = GraphicsContext.Shading.color(Color(red: color.r, green: color.g, blue: color.b).opacity(alpha))
+        let fill = DockWinterGraphics.RGBA(color.r, color.g, color.b).opacity(alpha)
         let big = CGAffineTransform(translationX: point.x, y: point.y).rotated(by: rotation).scaledBy(x: size, y: size)
-        context.fill(unitStar.applying(big), with: fill)
+        canvas.fill(unitStar.applying(big), fill)
         let small = CGAffineTransform(translationX: point.x, y: point.y).rotated(by: rotation + .pi / 4).scaledBy(x: size * 0.45, y: size * 0.45)
-        context.fill(unitStar.applying(small), with: fill)
+        canvas.fill(unitStar.applying(small), fill)
         let core = max(0.5, size * 0.12)
-        context.fill(Path(ellipseIn: CGRect(x: point.x - core, y: point.y - core, width: core * 2, height: core * 2)),
-                     with: .color(.white.opacity(alpha)))
+        canvas.fill(Path(ellipseIn: CGRect(x: point.x - core, y: point.y - core, width: core * 2, height: core * 2)),
+                    DockWinterGraphics.RGBA.white.opacity(alpha))
     }
 
     /// Four concave points of radius 1, built once.

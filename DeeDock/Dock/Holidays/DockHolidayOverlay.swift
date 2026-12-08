@@ -1,17 +1,17 @@
 import Combine
 import SwiftUI
 
-/// DOKK Holidays on one dock: Advent candles, the Nikolaus hat, the Lichterkette, holo glitter,
-/// and the midnight fuse. Sits above the icons, so the cable can lift over a magnified one, and
-/// covers the whole canvas. Only a bottom dock draws it.
+/// DOKK Holidays on one dock: Advent candles, the Lichterkette, holo glitter, and the midnight
+/// fuse. Sits above the icons, so the cable can lift over a magnified one, and covers the whole
+/// canvas. Only a bottom dock draws it.
 ///
-/// The view itself never takes clicks. The hat and the cable's controller, plug, and outlet
-/// publish their regions to ``DockInteraction/holidayHitRects``, and the panel turns presses there
-/// into ``DockInteraction/holidayGrab``.
+/// The view itself never takes clicks. The cable's controller, plug, and outlet publish their
+/// regions to ``DockInteraction/holidayHitRects``, and the panel turns presses there into
+/// ``DockInteraction/holidayGrab``.
 ///
-/// Frames run at 30 per second while something flickers or twinkles, at the display rate while
-/// the pointer is on the dock or the plug is held, and not at all once a hat-only scene settles.
-/// A hidden dock, Reduce Motion, and Low Power Mode draw one still frame.
+/// This view holds only what changes rarely: the day and Low Power Mode. The frames are drawn by
+/// ``DockHolidayLayerView``, outside the dock's SwiftUI graph, so a flicker or twinkle never
+/// updates the rest of the dock.
 struct DockHolidayOverlay: View {
     let settings: DockWinterSettings
     let layout: DockGeometry.Layout
@@ -22,9 +22,11 @@ struct DockHolidayOverlay: View {
     let cornerRadius: CGFloat
     let interaction: DockInteraction
     let reduceMotion: Bool
+    /// The glass's idle-fade opacity, which the parts follow.
+    var opacity: Double = 1
+    /// Seconds over which a change of `opacity` eases in and out; 0 applies it at once.
+    var fadeDuration: Double = 0
 
-    @Environment(\.colorScheme) private var colorScheme
-    @State private var simulation = DockHolidaySimulation()
     /// Low Power Mode, kept current from its notification; see ``DockWinterOverlay``.
     @State private var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
 
@@ -32,7 +34,10 @@ struct DockHolidayOverlay: View {
         // Wakes at each local midnight and at the countdown's start, so the day's parts change on their own.
         TimelineView(DockHolidaySchedule()) { day in
             if layout.edge == .bottom, DockHolidayCalendar.effects(on: day.date).drawsOnDock {
-                scene
+                DockHolidayLayer(settings: settings, layout: layout, sizes: sizes, tiles: tiles, cornerRadius: cornerRadius,
+                                 interaction: interaction, animates: !reduceMotion && !lowPower, opacity: opacity,
+                                 fadeDuration: fadeDuration)
+                    .frame(width: layout.canvasSize.width, height: layout.canvasSize.height)
                     // The last holiday day ended under a running dock: nothing may keep taking clicks.
                     .onDisappear { clearHitRects() }
             }
@@ -46,29 +51,6 @@ struct DockHolidayOverlay: View {
         .accessibilityHidden(true)
     }
 
-    private var scene: some View {
-        let animates = !reduceMotion && !lowPower
-        let effects = DockHolidayCalendar.effects(on: .now)
-        // Flames, bulbs, glints, and the fuse change every frame on their own; a lone hat rests.
-        let continuous = effects.candles > 0 || (effects.lights && simulation.lightsPowered) || effects.glitter
-            || countdownProgress(at: .now) != nil
-        let fast = interaction.pointerInside || simulation.isDragging
-        let paused = !interaction.exposesContent || (!animates && !simulation.isDragging)
-            || (!continuous && !fast && simulation.isSettled)
-        return TimelineView(.animation(minimumInterval: fast ? nil : 1.0 / 30, paused: paused)) { timeline in
-            let effects = DockHolidayCalendar.effects(on: timeline.date)
-            let frame = simulation.advance(to: timeline.date, effects: effects, countdown: countdownProgress(at: timeline.date),
-                                           layout: layout, targetSizes: sizes, tiles: tiles, cornerRadius: cornerRadius,
-                                           interaction: interaction, snowCap: snowCap(on: timeline.date),
-                                           animates: animates, dark: colorScheme == .dark)
-            let renderer = simulation.renderer(effects: effects, pattern: settings.lightPattern, frame: frame)
-            Canvas { context, _ in
-                var context = context
-                renderer.draw(in: &context)
-            }
-        }
-    }
-
     /// Drops the parts' click regions and has the panel route the pointer again at once, so a
     /// pointer resting where the outlet was does not keep its next click from reaching the window below.
     private func clearHitRects() {
@@ -76,19 +58,52 @@ struct DockHolidayOverlay: View {
         interaction.holidayHitRects = []
         interaction.geometryDidChange?()
     }
+}
 
-    /// Whether the winter cap is on the glass today, so parts rest on the snow.
-    private func snowCap(on date: Date) -> Bool {
-        DockWinterSeason.isActive(settings.mode, on: date)
+/// Hosts one dock's ``DockHolidayLayerView`` in the dock's canvas and hands it the dock's inputs.
+///
+/// SwiftUI calls `updateNSView` only when the dock's graph re-renders, such as on magnification or
+/// a settings change, never for a frame of flicker. The idle fade runs on the view's layer with
+/// the same ease-in-out curve and duration as the glass's.
+private struct DockHolidayLayer: NSViewRepresentable {
+    let settings: DockWinterSettings
+    let layout: DockGeometry.Layout
+    let sizes: [CGFloat]
+    let tiles: [DockHolidayIcon]
+    let cornerRadius: CGFloat
+    let interaction: DockInteraction
+    let animates: Bool
+    let opacity: Double
+    let fadeDuration: Double
+
+    func makeNSView(context: Context) -> DockHolidayLayerView {
+        let view = DockHolidayLayerView(configuration: configuration(in: context), interaction: interaction)
+        view.alphaValue = opacity
+        return view
     }
 
-    /// 0 to 1 through the countdown's ten seconds on 31 December, nil outside them.
-    private func countdownProgress(at date: Date) -> Double? {
-        guard DockHolidayCalendar.effects(on: date).countdown,
-              let countdown = DockHolidayCalendar.countdown(forYearOf: date) else { return nil }
-        let elapsed = date.timeIntervalSince(countdown.start)
-        guard elapsed >= 0, elapsed < DockHolidayCalendar.countdownLength else { return nil }
-        return elapsed / DockHolidayCalendar.countdownLength
+    func updateNSView(_ view: DockHolidayLayerView, context: Context) {
+        view.update(configuration(in: context))
+        guard view.alphaValue != CGFloat(opacity) else { return }
+        if fadeDuration > 0 {
+            NSAnimationContext.runAnimationGroup { animation in
+                animation.duration = fadeDuration
+                animation.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+                view.animator().alphaValue = opacity
+            }
+        } else {
+            view.alphaValue = opacity
+        }
+    }
+
+    static func dismantleNSView(_ view: DockHolidayLayerView, coordinator: ()) {
+        view.tearDown()
+    }
+
+    private func configuration(in context: Context) -> DockHolidayLayerView.Configuration {
+        DockHolidayLayerView.Configuration(settings: settings, layout: layout, sizes: sizes, tiles: tiles,
+                                           cornerRadius: cornerRadius, animates: animates,
+                                           dark: context.environment.colorScheme == .dark)
     }
 }
 

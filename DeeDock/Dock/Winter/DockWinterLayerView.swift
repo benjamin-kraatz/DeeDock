@@ -310,9 +310,10 @@ private final class DockWinterFrameTarget: NSObject {
     }
 }
 
-/// One of the winter layers: a layer-backed, flipped view that draws through `paint` with the
-/// canvas's top-left coordinates and repaints only when told to.
-private final class DockWinterPaintView: NSView {
+/// One layer of a seasonal overlay: a layer-backed, flipped view that draws through `paint` with
+/// the canvas's top-left coordinates and repaints only when told to. It never takes clicks.
+/// Winter stacks several; ``DockHolidayLayerView`` uses one.
+final class DockWinterPaintView: NSView {
     var paint: ((CGContext) -> Void)?
 
     override init(frame: NSRect) {

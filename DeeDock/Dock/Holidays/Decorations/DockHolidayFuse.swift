@@ -33,23 +33,23 @@ struct DockHolidayFuse {
         trail.removeAll { frame.time - $0.time > 1.6 }
     }
 
-    func draw(in context: inout GraphicsContext, frame: DockHolidayFrame) {
+    func draw(in canvas: DockHolidayCanvas, frame: DockHolidayFrame) {
+        typealias RGBA = DockWinterGraphics.RGBA
         guard let head else { return }
-        var glow = context
-        glow.blendMode = .plusLighter
-        for (previous, point) in zip(trail, trail.dropFirst()) {
-            let alpha = max(0, 1 - (frame.time - point.time) / 1.6)
-            var segment = Path()
-            segment.move(to: previous.point)
-            segment.addLine(to: point.point)
-            glow.stroke(segment, with: .color(Color(red: 1, green: 0.588, blue: 0.235).opacity(0.5 * alpha)),
-                        style: StrokeStyle(lineWidth: 2.4, lineCap: .round))
+        canvas.with {
+            canvas.blend(.plusLighter)
+            for (previous, point) in zip(trail, trail.dropFirst()) {
+                let alpha = max(0, 1 - (frame.time - point.time) / 1.6)
+                var segment = Path()
+                segment.move(to: previous.point)
+                segment.addLine(to: point.point)
+                canvas.stroke(segment, RGBA(1, 0.588, 0.235).opacity(0.5 * alpha), lineWidth: 2.4, cap: .round)
+            }
+            canvas.glow([
+                (RGBA(1, 0.941, 0.784), 0),
+                (RGBA(1, 0.667, 0.275).opacity(0.7), 0.3),
+                (RGBA(1, 0.471, 0.157).opacity(0), 1),
+            ], center: head, radius: 16)
         }
-        glow.fill(Path(ellipseIn: CGRect(x: head.x - 16, y: head.y - 16, width: 32, height: 32)),
-                  with: .radialGradient(Gradient(stops: [
-                      .init(color: Color(red: 1, green: 0.941, blue: 0.784), location: 0),
-                      .init(color: Color(red: 1, green: 0.667, blue: 0.275).opacity(0.7), location: 0.3),
-                      .init(color: Color(red: 1, green: 0.471, blue: 0.157).opacity(0), location: 1),
-                  ]), center: head, startRadius: 0, endRadius: 16))
     }
 }

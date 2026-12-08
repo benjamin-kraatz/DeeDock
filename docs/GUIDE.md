@@ -172,7 +172,6 @@ Holidays add a few things to the dock on certain days, on top of the snow:
 | Days | What shows |
 | --- | --- |
 | First Advent Sunday to 23 December | A fir sprig with four Advent candles at the trailing end of the dock. One more candle burns each Advent Sunday. A fast swipe past a flame blows it out, and it relights a few seconds later. |
-| 6 December | A Nikolaus hat on the dock's leading corner. Flick its pompom with the pointer, or click the hat to make it hop. |
 | 24 December to 6 January | String lights draped along the top of the dock. Each bulb takes the color of the icon below it, and magnified icons lift the cable. The cable ends in a plug beside the dock: pull the cable hard or drag the plug out of its outlet, and the lights go off. Drop the plug back in, and they light up from the plug. Click the switch on the cable to change the pattern. |
 | 30 December to 1 January | Holo glitter glints on the rim, and the pointer leaves a short glitter trail. |
 | 31 December and 1 January | Opening an app that was not running shoots a rocket over the screen from its tile, bursting in the app's color. |

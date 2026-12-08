@@ -203,9 +203,8 @@ struct DockSurfaceView: View {
                                        DockHolidayIcon(id: $0.id, tint: interaction.holidayTint(forSlot: $0.id, icon: $0.icon))
                                    },
                                    cornerRadius: CGFloat(interaction.idleFade.settings.cornerRadius),
-                                   interaction: interaction, reduceMotion: reduceMotion)
-                    .opacity(opacity.background)
-                    .animation(interaction.idleFade.animation, value: opacity.background)
+                                   interaction: interaction, reduceMotion: reduceMotion, opacity: opacity.background,
+                                   fadeDuration: interaction.idleFade.animation == nil ? 0 : interaction.idleFade.animationDuration)
             }
             DockCanvasOverlays(
                 slots: slots,

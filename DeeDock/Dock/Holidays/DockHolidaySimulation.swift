@@ -1,42 +1,37 @@
+import CoreGraphics
 import Foundation
-import Observation
-import SwiftUI
 
 /// Steps one dock's holiday parts from animation timestamps and routes clicks, drags, and
 /// launches to them.
 ///
 /// Like ``DockWinterSimulation``, it runs the dock's own size spring (stiffness 300, damping 30)
-/// on a copy of the icon sizes, so the hat rides the glass corner and the cable lifts over icons
-/// in step with what the dock draws, not ahead of it.
+/// on a copy of the icon sizes, so the cable lifts over icons in step with what the dock draws,
+/// not ahead of it.
 ///
 /// Presses arrive as ``DockHolidayGrab`` in panel content coordinates. The panel only reports
-/// presses that start on a published hit rect, so every new press belongs to the hat or the lights.
-@MainActor @Observable
+/// presses that start on a published hit rect, so every new press belongs to the lights.
+@MainActor
 final class DockHolidaySimulation {
-    /// Whether frames have stopped changing the scene apart from steady twinkles and flicker.
-    /// Published a turn after it flips, so the overlay can pause without mutating observed state
-    /// during a view update.
+    /// Whether the last frame changed nothing apart from steady twinkles and flicker.
     private(set) var isSettled = false
 
-    @ObservationIgnored private(set) var hat = DockHolidayHat()
-    @ObservationIgnored private(set) var candles = DockHolidayCandles()
-    @ObservationIgnored private(set) var lights = DockHolidayLights()
-    @ObservationIgnored private(set) var glitter = DockHolidayGlitter()
-    @ObservationIgnored private(set) var fuse = DockHolidayFuse()
+    private(set) var candles = DockHolidayCandles()
+    private(set) var lights = DockHolidayLights()
+    private(set) var glitter = DockHolidayGlitter()
+    private(set) var fuse = DockHolidayFuse()
 
-    @ObservationIgnored private var sizes: [CGFloat] = []
-    @ObservationIgnored private var velocities: [CGFloat] = []
-    @ObservationIgnored private var lastDate: Date?
-    @ObservationIgnored private var pendingSettled: Bool?
-    @ObservationIgnored private var previousPointer: CGPoint?
-    @ObservationIgnored private var pointerVelocity = CGVector.zero
-    @ObservationIgnored private var lastPointerMove: Double = 0
+    private var sizes: [CGFloat] = []
+    private var velocities: [CGFloat] = []
+    private var lastDate: Date?
+    private var previousPointer: CGPoint?
+    private var pointerVelocity = CGVector.zero
+    private var lastPointerMove: Double = 0
     /// The last press and launch handed on. Nil until the first frame, which adopts whatever is
     /// current so an old press or launch is not replayed when the overlay appears.
-    @ObservationIgnored private var handledGrab: Int?
-    @ObservationIgnored private var handledLaunch: Int?
-    @ObservationIgnored private var lightsHoldGrab = false
-    @ObservationIgnored private var lastGrabPoint: CGPoint?
+    private var handledGrab: Int?
+    private var handledLaunch: Int?
+    private var lightsHoldGrab = false
+    private var lastGrabPoint: CGPoint?
 
     /// Whether a drag on the lights is in progress, which keeps frames at the display's rate.
     var isDragging: Bool { lightsHoldGrab }
@@ -71,7 +66,6 @@ final class DockHolidaySimulation {
         handleGrab(interaction.holidayGrab, offset: offset, effects: effects, frame: frame, interaction: interaction)
         handleLaunch(interaction.holidayLaunch, frame: frame)
 
-        if effects.hat { hat.step(frame) }
         if effects.candles > 0 { for point in candles.step(frame, lit: effects.candles) { glitter.relight(at: point) } }
         // The lights keep stepping during a drag that outlives their last day, so a held plug is not frozen mid-air.
         if effects.lights || lightsHoldGrab {
@@ -85,16 +79,8 @@ final class DockHolidaySimulation {
         glitter.step(frame, active: effects.glitter, trail: trail)
 
         publishHitRects(effects: effects, offset: offset, interaction: interaction)
-        let settled = (!effects.hat || hat.isSettled) && (!effects.lights || lights.isSettled) && candles.isQuiet
-            && glitter.isEmpty && !lightsHoldGrab && sizes == targetSizes
-        if settled != isSettled, pendingSettled != settled {
-            pendingSettled = settled
-            Task { @MainActor [weak self] in
-                guard let self, let value = self.pendingSettled else { return }
-                self.pendingSettled = nil
-                self.isSettled = value
-            }
-        }
+        isSettled = (!effects.lights || lights.isSettled) && candles.isQuiet && glitter.isEmpty && !lightsHoldGrab
+            && sizes == targetSizes
         return frame
     }
 
@@ -129,10 +115,6 @@ final class DockHolidaySimulation {
         if grab.serial != handled {
             handledGrab = grab.serial
             lightsHoldGrab = false
-            if effects.hat, hat.hits(start) {
-                if hat.hop(animates: frame.animates) { Analytics.count(.holidayHatHop) }
-                return
-            }
             guard effects.lights, lights.hits(start) else { return }
             lightsHoldGrab = true
             lastGrabPoint = start
@@ -160,8 +142,8 @@ final class DockHolidaySimulation {
     private func apply(_ event: DockHolidayLightsEvent?, interaction: DockInteraction) {
         switch event {
         case .togglePattern?:
-            // This runs inside the timeline's view update; saving reconfigures every dock, so it
-            // waits a turn and reads the settings current then.
+            // This runs inside a frame of the holiday layer; saving reconfigures every dock, this
+            // one included, so it waits a turn and reads the settings current then.
             Task { @MainActor [weak interaction] in
                 guard let interaction, let set = interaction.arrangementMenu.setWinter else { return }
                 var winter = interaction.arrangementMenu.winter
@@ -188,7 +170,6 @@ final class DockHolidaySimulation {
     /// Publishes the parts that take clicks, moved from the scrolled canvas into panel content.
     private func publishHitRects(effects: DockHolidayEffects, offset: CGFloat, interaction: DockInteraction) {
         var rects: [CGRect] = []
-        if effects.hat, let rect = hat.hitRect { rects.append(rect) }
         if effects.lights || lightsHoldGrab { rects += lights.hitRects }
         let content = rects.map { $0.offsetBy(dx: offset, dy: 0) }
         if content != interaction.holidayHitRects { interaction.holidayHitRects = content }
@@ -217,16 +198,15 @@ final class DockHolidaySimulation {
         }
     }
 
-    /// A copy of today's parts for one Canvas pass, so drawing never reads state the next frame is changing.
+    /// A copy of today's parts for one drawing pass.
     func renderer(effects: DockHolidayEffects, pattern: DockHolidayLightPattern, frame: DockHolidayFrame) -> DockHolidayRenderer {
-        DockHolidayRenderer(hat: hat, candles: candles, lights: lights, glitter: glitter, fuse: fuse, effects: effects,
+        DockHolidayRenderer(candles: candles, lights: lights, glitter: glitter, fuse: fuse, effects: effects,
                             pattern: pattern, frame: frame, showsLights: effects.lights || lightsHoldGrab)
     }
 }
 
-/// Draws one frame of the holiday parts, back to front: candles, lights, glitter, the hat, then the fuse.
+/// Draws one frame of the holiday parts, back to front: candles, lights, glitter, then the fuse.
 struct DockHolidayRenderer {
-    let hat: DockHolidayHat
     let candles: DockHolidayCandles
     let lights: DockHolidayLights
     let glitter: DockHolidayGlitter
@@ -236,11 +216,10 @@ struct DockHolidayRenderer {
     let frame: DockHolidayFrame
     let showsLights: Bool
 
-    func draw(in context: inout GraphicsContext) {
-        if effects.candles > 0 { candles.draw(in: &context, frame: frame) }
-        if showsLights { lights.draw(in: &context, frame: frame, pattern: pattern) }
-        glitter.draw(in: &context, frame: frame)
-        if effects.hat { hat.draw(in: &context) }
-        fuse.draw(in: &context, frame: frame)
+    func draw(in canvas: DockHolidayCanvas) {
+        if effects.candles > 0 { candles.draw(in: canvas, frame: frame) }
+        if showsLights { lights.draw(in: canvas, frame: frame, pattern: pattern) }
+        glitter.draw(in: canvas, frame: frame)
+        fuse.draw(in: canvas, frame: frame)
     }
 }
