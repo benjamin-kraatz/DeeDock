@@ -36,6 +36,21 @@ nonisolated struct DockWinterRenderer {
         }
     }
 
+    /// Per surface, whether ``drawCaps(in:scale:)`` draws a cap there. A drift with no snow higher
+    /// than 0.2 points draws nothing at all, so a change in a few columns can clear or bring back
+    /// a whole cap.
+    var drawnCaps: [Bool] {
+        surfaces.indices.map { index in
+            let surface = surfaces[index]
+            guard surface.width > 1, index < field.drifts.count else { return false }
+            let radius = radius(of: surface)
+            // The same 1-point samples as the cap's contour.
+            return stride(from: 0, through: surface.width, by: 1).contains {
+                field.drifts[index].height($0, width: surface.width, radius: radius) > 0.2
+            }
+        }
+    }
+
     private func radius(of surface: CGRect) -> CGFloat {
         min(cornerRadius, min(surface.width, surface.height) / 2)
     }
@@ -50,24 +65,38 @@ nonisolated struct DockWinterRenderer {
 
     private func drawCap(_ drift: DockWinterDrift, surface: CGRect, radius: CGFloat, scale: CGFloat, in context: CGContext) {
         let width = surface.width
+        // The whole drift decides whether there is a cap at all, as in ``drawnCaps``.
+        guard stride(from: 0, through: width, by: 1).contains(where: { drift.height($0, width: width, radius: radius) > 0.2 })
+        else { return }
+        // Only the columns inside the context's clip, plus a margin, so redrawing a strip of the
+        // cap bitmap does not trace and blur the whole cap: the contact shadow's shape is drawn
+        // off-canvas, outside any clip, and CoreGraphics blurs all of it. The cut ends lie outside
+        // the clip, so what lands inside it is unchanged; a full-band bitmap keeps every column.
+        let visible = context.boundingBoxOfClipPath
+        var x = max(0, (visible.minX - surface.minX - 4).rounded(.down))
+        let end = min(width, visible.maxX - surface.minX + 4)
+        guard x <= end else { return }
         var top: [CGPoint] = [], bottom: [CGPoint] = []
-        var hasSnow = false
-        var x: CGFloat = 0
-        while x <= width {
+        while x <= end {
             let edge = DockWinterDrift.edgeY(x, width: width, radius: radius)
             let height = drift.height(x, width: width, radius: radius)
-            if height > 0.2 { hasSnow = true }
             top.append(CGPoint(x: surface.minX + x, y: surface.minY + edge - height))
             bottom.append(CGPoint(x: surface.minX + x, y: surface.minY + edge + drift.overhang(x, width: width, radius: radius)))
             x += 1
         }
-        guard hasSnow else { return }
         // Two subpaths, as the tuned SwiftUI path had: the top contour and the reversed bottom
         // contour, each closed by its chord. Under the nonzero rule their windings cancel below
         // the bottom contour, which leaves the drift between the two contours.
+        // That needs the contours to meet at the drift's ends. A cut drift joins its cut ends
+        // instead: one subpath along the top and back along the bottom, which fills the same
+        // drift wherever the clip shows it.
         let body = CGMutablePath()
-        DockWinterGraphics.addLines(top, to: body)
-        DockWinterGraphics.addLines(bottom.reversed(), to: body)
+        if top.count == Int(width) + 1 {
+            DockWinterGraphics.addLines(top, to: body)
+            DockWinterGraphics.addLines(bottom.reversed(), to: body)
+        } else {
+            DockWinterGraphics.addLines(top + bottom.reversed(), to: body)
+        }
         body.closeSubpath()
 
         // Contact shadow on the glass: the body blurred by 1.6 points and moved down as much. Only

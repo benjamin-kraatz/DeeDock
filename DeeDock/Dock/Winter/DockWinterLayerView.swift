@@ -33,7 +33,8 @@ final class DockWinterLayerView: NSView {
         var dark: Bool
     }
 
-    /// What the caps were last drawn from. Equal keys draw equal caps, so the cap bitmap is kept.
+    /// What the caps were last drawn from. Equal keys draw equal caps, so the cap bitmap is kept;
+    /// keys that differ only in drift columns redraw strips of it.
     private struct CapKey: Equatable {
         var surfaces: [CGRect]
         var drifts: [DockWinterDrift]
@@ -57,7 +58,7 @@ final class DockWinterLayerView: NSView {
     private var snow: DockWinterRenderer?
     private var water: DockWinterWaterRenderer?
     private var capKey: CapKey?
-    private var capImage: (image: CGImage, rect: CGRect)?
+    private var caps: DockWinterCapBitmap?
     private var showsGlassWater = false
 
     private var displayLink: CADisplayLink?
@@ -82,8 +83,8 @@ final class DockWinterLayerView: NSView {
         frostView.paint = { [unowned self] context in frost?.draw(in: context) }
         glassWaterView.paint = { [unowned self] context in water?.drawOnGlass(in: context) }
         capView.paint = { [unowned self] context in
-            guard let capImage else { return }
-            DockWinterGraphics.drawImage(capImage.image, in: capImage.rect, context: context)
+            guard let caps, let image = caps.image else { return }
+            DockWinterGraphics.drawImage(image, in: caps.rect, context: context)
         }
         topView.paint = { [unowned self] context in
             snow?.drawGlints(in: context)
@@ -142,6 +143,7 @@ final class DockWinterLayerView: NSView {
         super.viewDidChangeBackingProperties()
         // Frost bitmaps and the cap bitmap are made at the backing scale.
         capKey = nil
+        caps = nil
         frost = nil
         reevaluate()
     }
@@ -231,8 +233,8 @@ final class DockWinterLayerView: NSView {
         }
         // Only a bottom dock has a top edge for snow to rest on; other edges keep the frost.
         guard bottom else {
-            if snow != nil || water != nil || capImage != nil {
-                snow = nil; water = nil; capImage = nil; capKey = nil; showsGlassWater = false
+            if snow != nil || water != nil || caps != nil {
+                snow = nil; water = nil; caps = nil; capKey = nil; showsGlassWater = false
                 for view in [glassWaterView, capView, topView] { view.needsDisplay = true }
             }
             return
@@ -246,8 +248,7 @@ final class DockWinterLayerView: NSView {
         let capKey = CapKey(surfaces: surfaces, drifts: field.drifts, wetness: field.wetness,
                             cornerRadius: configuration.cornerRadius, dark: configuration.dark, scale: scale)
         if capKey != self.capKey {
-            self.capKey = capKey
-            capImage = makeCapImage(snow, surfaces: surfaces, scale: scale)
+            updateCaps(snow, key: capKey)
             capView.needsDisplay = true
         }
         if water.hasWaterOnGlass || showsGlassWater { glassWaterView.needsDisplay = true }
@@ -255,29 +256,22 @@ final class DockWinterLayerView: NSView {
         topView.needsDisplay = true
     }
 
-    /// The caps, drawn once per change into a bitmap over the band they can reach.
-    ///
-    /// The bitmap's base space is y-up pixels, which the caps' CoreGraphics shadows need; a view's
-    /// drawing context does not promise one. The band spans the tallest drift, the glow's reach
-    /// above it, and the corner curve, overhang, and contact shadow below the glass's top edge.
-    private func makeCapImage(_ snow: DockWinterRenderer, surfaces: [CGRect], scale: CGFloat) -> (image: CGImage, rect: CGRect)? {
-        let margin: CGFloat = 16
-        let rise = DockWinterStyle.capDepth * DockWinterDrift.maxFill + margin
-        let drop = configuration.cornerRadius + DockWinterStyle.overhang + 6 + margin
-        let band = surfaces.filter { $0.width > 1 }
-            .map { CGRect(x: $0.minX - margin, y: $0.minY - rise, width: $0.width + margin * 2, height: rise + min($0.height, drop)) }
-            .reduce(CGRect.null) { $0.union($1) }
-        guard !band.isNull else { return nil }
-        let rect = band.integral
-        guard let context = CGContext(data: nil, width: Int(rect.width * scale), height: Int(rect.height * scale), bitsPerComponent: 8,
-                                      bytesPerRow: 0, space: DockWinterGraphics.colorSpace,
-                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
-        // Top-left canvas points, moved so the band's corner is the bitmap's.
-        context.translateBy(x: 0, y: rect.height * scale)
-        context.scaleBy(x: scale, y: -scale)
-        context.translateBy(x: -rect.minX, y: -rect.minY)
-        snow.drawCaps(in: context, scale: scale)
-        return context.makeImage().map { ($0, rect) }
+    /// Brings the cap bitmap up to `key`: strips around the changed columns when only drifts
+    /// changed, all caps when the colors changed, a new bitmap when the glass or scale did.
+    private func updateCaps(_ snow: DockWinterRenderer, key: CapKey) {
+        let previous = capKey
+        capKey = key
+        guard let caps, caps.fits(surfaces: key.surfaces, cornerRadius: key.cornerRadius, scale: key.scale) else {
+            caps = DockWinterCapBitmap(surfaces: key.surfaces, cornerRadius: key.cornerRadius, scale: key.scale)
+            caps?.redrawAll(snow)
+            return
+        }
+        guard let previous, previous.surfaces == key.surfaces, previous.wetness == key.wetness, previous.dark == key.dark,
+              let strips = DockWinterCapBitmap.changedStrips(from: previous.drifts, to: key.drifts, surfaces: key.surfaces) else {
+            caps.redrawAll(snow)
+            return
+        }
+        caps.redraw(snow, changedStrips: strips)
     }
 
     // MARK: Inputs
