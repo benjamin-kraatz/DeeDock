@@ -19,7 +19,7 @@ nonisolated struct DockWinterSettings: Codable, Equatable, Sendable {
     /// the main display (the one with the menu bar) does, which on one display is every dock.
     var everyDisplay = false
     /// Whether DOKK Holidays add their date-bound extras on top of the winter coat: Advent candles,
-    /// the Nikolaus hat, the Lichterkette, glitter, and New Year fireworks. They follow ``mode`` and
+    /// the Lichterkette, glitter, and New Year fireworks. They follow ``mode`` and
     /// the main-display rule, but not the season, so they also show on a summer Christmas.
     var holidays = true
     /// How the Lichterkette's bulbs light up. The controller on the cable switches it too.

@@ -257,7 +257,8 @@ final class DockWinterLayerView: NSView {
     }
 
     /// Brings the cap bitmap up to `key`: strips around the changed columns when only drifts
-    /// changed, all caps when the colors changed, a new bitmap when the glass or scale did.
+    /// changed, all caps when the colors or the corner radius changed, a new bitmap when the band
+    /// no longer fits the glass or the scale changed.
     private func updateCaps(_ snow: DockWinterRenderer, key: CapKey) {
         let previous = capKey
         capKey = key
@@ -266,7 +267,8 @@ final class DockWinterLayerView: NSView {
             caps?.redrawAll(snow)
             return
         }
-        guard let previous, previous.surfaces == key.surfaces, previous.wetness == key.wetness, previous.dark == key.dark,
+        guard let previous, previous.surfaces == key.surfaces, previous.cornerRadius == key.cornerRadius,
+              previous.wetness == key.wetness, previous.dark == key.dark,
               let strips = DockWinterCapBitmap.changedStrips(from: previous.drifts, to: key.drifts, surfaces: key.surfaces) else {
             caps.redrawAll(snow)
             return

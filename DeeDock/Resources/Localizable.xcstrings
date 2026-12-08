@@ -55573,13 +55573,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adventskerzen, eine Nikolausmütze am 6. Dezember, eine Lichterkette von Heiligabend bis zum 6. Januar und Glitzer und Feuerwerk zum Jahreswechsel. Klick auf die Mütze oder zieh den Stecker der Lichterkette."
+            "value" : "Adventskerzen, eine Lichterkette von Heiligabend bis zum 6. Januar und Glitzer und Feuerwerk zum Jahreswechsel. Zieh den Stecker der Lichterkette."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Advent candles, a Nikolaus hat on 6 December, string lights from Christmas Eve to 6 January, and glitter and fireworks at New Year. Click the hat, or pull the lights' plug."
+            "value" : "Advent candles, string lights from Christmas Eve to 6 January, and glitter and fireworks at New Year. Pull the lights' plug."
           }
         }
       }
@@ -55735,13 +55735,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Winter Schnee Schneefall Frost Eis kalt Jahreszeit Weihnachten Dezember saisonal Thema Festtage Advent Kerzen Nikolaus Mütze Lichterkette Glitzer Feuerwerk Silvester Neujahr"
+            "value" : "Winter Schnee Schneefall Frost Eis kalt Jahreszeit Weihnachten Dezember saisonal Thema Festtage Advent Kerzen Lichterkette Glitzer Feuerwerk Silvester Neujahr"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "winter snow snowfall frost ice cold season christmas december seasonal theme holidays advent candles nikolaus hat lights glitter fireworks new year"
+            "value" : "winter snow snowfall frost ice cold season christmas december seasonal theme holidays advent candles lights glitter fireworks new year"
           }
         }
       }
