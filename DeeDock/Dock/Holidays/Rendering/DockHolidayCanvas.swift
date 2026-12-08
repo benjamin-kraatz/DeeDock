@@ -187,13 +187,13 @@ nonisolated struct DockHolidayCanvas {
 }
 
 /// What a ``DockHolidayCanvas`` keeps across frames: gradients, glow masks, and the images of
-/// parts that rarely change. Owned by whoever draws the frames; main actor only.
+/// parts that rarely change. Not thread-safe: one owner draws all its frames on one thread.
 ///
 /// Building a gradient resamples it to match SwiftUI's premultiplied blending (see
 /// ``DockWinterGraphics/gradient(_:)``), which cost more than filling a small shape with it.
 /// Gradients and glow masks are matched after rounding each component to 1/1024, finer than an 8-bit
 /// pixel shows, so flickering brightness still reuses them.
-final class DockHolidayCanvasCache {
+nonisolated final class DockHolidayCanvasCache {
     private var gradients: [[Int32]: CGGradient] = [:]
     private var glowMasks: [[Int32]: CGImage] = [:]
     private static let gray = CGColorSpaceCreateDeviceGray()
