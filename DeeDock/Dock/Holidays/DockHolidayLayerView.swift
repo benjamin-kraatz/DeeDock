@@ -6,7 +6,8 @@ import QuartzCore
 ///
 /// A SwiftUI `TimelineView` in the dock's graph updated and redrew the whole dock on every frame
 /// of flicker and twinkle. Here the view's own display link steps ``DockHolidaySimulation`` and
-/// draws the parts into a bitmap, which one layer shows.
+/// draws the parts into a bitmap, whose image becomes one layer's contents as it is: no view
+/// draws it again into a backing store.
 ///
 /// Frames follow the SwiftUI scene this replaces: 30 per second while a flame flickers, powered
 /// lights twinkle, glitter glints, or the fuse burns; the display's rate while the pointer is on
@@ -34,13 +35,14 @@ final class DockHolidayLayerView: NSView {
     private let interaction: DockInteraction
     private let simulation = DockHolidaySimulation()
     private var configuration: Configuration
-    private let paintView = DockWinterPaintView()
+    /// Shows each frame's image. A plain sublayer rather than the view's own backing layer,
+    /// which AppKit manages; Core Animation shows its contents upright in the flipped view.
+    private let contentLayer = CALayer()
 
     /// Two bitmaps drawn into in turn. The frame on screen holds an image of one while the next
     /// frame draws into the other, so CoreGraphics never copies a bitmap an image still shares.
     private var buffers: [CGContext] = []
     private var bufferIndex = 0
-    private var frameImage: CGImage?
     private let cache = DockHolidayCanvasCache()
 
     private var displayLink: CADisplayLink?
@@ -57,14 +59,10 @@ final class DockHolidayLayerView: NSView {
         super.init(frame: .zero)
         wantsLayer = true
         setAccessibilityElement(false)
-        paintView.frame = bounds
-        paintView.autoresizingMask = [.width, .height]
-        addSubview(paintView)
-        paintView.paint = { [unowned self] context in
-            guard let frameImage else { return }
-            DockWinterGraphics.drawImage(frameImage, in: CGRect(origin: .zero, size: self.configuration.layout.canvasSize),
-                                         context: context)
-        }
+        // A new frame replaces the image at once; implicit animations would crossfade it.
+        contentLayer.actions = ["contents": NSNull(), "bounds": NSNull(), "position": NSNull(), "contentsScale": NSNull()]
+        contentLayer.contentsGravity = .resize
+        layer?.addSublayer(contentLayer)
         frameTarget.view = self
     }
 
@@ -78,6 +76,11 @@ final class DockHolidayLayerView: NSView {
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
     override func accessibilityChildren() -> [Any]? { nil }
+
+    override func setFrameSize(_ newSize: NSSize) {
+        super.setFrameSize(newSize)
+        contentLayer.frame = bounds
+    }
 
     /// Takes the dock's latest inputs. A running scene picks them up on its next frame; a paused
     /// one draws a frame now, as the SwiftUI scene redrew when its inputs changed.
@@ -101,6 +104,7 @@ final class DockHolidayLayerView: NSView {
         displayLink?.invalidate()
         displayLink = nil
         guard window != nil, !isTornDown else { return }
+        contentLayer.contentsScale = backingScale
         // The link follows the screen this view is on, and stops with `invalidate()`. It holds
         // its target strongly, so it targets a small object that holds this view weakly.
         let link = displayLink(target: frameTarget, selector: #selector(DockHolidayFrameTarget.step(_:)))
@@ -115,6 +119,7 @@ final class DockHolidayLayerView: NSView {
         super.viewDidChangeBackingProperties()
         // The bitmaps are made at the backing scale.
         buffers = []
+        contentLayer.contentsScale = backingScale
         reevaluate()
     }
 
@@ -203,8 +208,7 @@ final class DockHolidayLayerView: NSView {
         let canvas = CGRect(origin: .zero, size: configuration.layout.canvasSize)
         context.clear(canvas)
         renderer.draw(in: DockHolidayCanvas(context: context, scale: backingScale, cache: cache))
-        frameImage = context.makeImage()
-        paintView.needsDisplay = true
+        contentLayer.contents = context.makeImage()
         return today
     }
 
