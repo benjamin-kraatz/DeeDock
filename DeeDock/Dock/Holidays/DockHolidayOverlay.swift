@@ -36,7 +36,7 @@ struct DockHolidayOverlay: View {
             if layout.edge == .bottom, DockHolidayCalendar.effects(on: day.date).drawsOnDock {
                 DockHolidayLayer(settings: settings, layout: layout, sizes: sizes, tiles: tiles, cornerRadius: cornerRadius,
                                  interaction: interaction, animates: !reduceMotion && !lowPower, opacity: opacity,
-                                 fadeDuration: fadeDuration)
+                                 fadeDuration: fadeDuration, day: day.date)
                     .frame(width: layout.canvasSize.width, height: layout.canvasSize.height)
                     // The last holiday day ended under a running dock: nothing may keep taking clicks.
                     .onDisappear { clearHitRects() }
@@ -75,6 +75,9 @@ private struct DockHolidayLayer: NSViewRepresentable {
     let animates: Bool
     let opacity: Double
     let fadeDuration: Double
+    /// The schedule entry's date. It differs at each entry, so SwiftUI calls `updateNSView` and a
+    /// paused scene takes up the new day's parts, such as the glitter from 30 December.
+    let day: Date
 
     func makeNSView(context: Context) -> DockHolidayLayerView {
         let view = DockHolidayLayerView(configuration: configuration(in: context), interaction: interaction)
