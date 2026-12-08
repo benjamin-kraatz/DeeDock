@@ -87,11 +87,13 @@ nonisolated struct DockWinterRenderer {
         // Two subpaths, as the tuned SwiftUI path had: the top contour and the reversed bottom
         // contour, each closed by its chord. Under the nonzero rule their windings cancel below
         // the bottom contour, which leaves the drift between the two contours.
-        // That needs the contours to meet at the drift's ends. A cut drift joins its cut ends
-        // instead: one subpath along the top and back along the bottom, which fills the same
-        // drift wherever the clip shows it.
+        // That needs the contours to meet at the drift's ends. A cut drift, or one that still has
+        // snow at an end, as on square corners, joins its ends instead: one subpath along the top
+        // and back along the bottom. Two chords there would leave the band between them unfilled.
+        let endsOnGlass = drift.height(0, width: width, radius: radius) <= 0
+            && drift.height(width, width: width, radius: radius) <= 0
         let body = CGMutablePath()
-        if top.count == Int(width) + 1 {
+        if top.count == Int(width) + 1, endsOnGlass {
             DockWinterGraphics.addLines(top, to: body)
             DockWinterGraphics.addLines(bottom.reversed(), to: body)
         } else {

@@ -65,9 +65,10 @@ final class DockWinterCapBitmap {
         }
         for strip in strips {
             let scratchRect = strip.insetBy(dx: -Self.reach, dy: 0).intersection(rect)
-            guard let scratch = Self.makeContext(scratchRect, scale: scale) else { continue }
+            // A strip that cannot be drawn would leave stale snow beside the new strips.
+            guard let scratch = Self.makeContext(scratchRect, scale: scale) else { return redrawAll(snow) }
             snow.drawCaps(in: scratch, scale: scale)
-            guard let image = scratch.makeImage() else { continue }
+            guard let image = scratch.makeImage() else { return redrawAll(snow) }
             context.saveGState()
             context.clip(to: strip)
             context.setBlendMode(.copy)
