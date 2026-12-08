@@ -117,7 +117,7 @@ final class DockHolidayLayerView: NSView {
 
     override func viewDidChangeBackingProperties() {
         super.viewDidChangeBackingProperties()
-        // The bitmaps are made at the backing scale.
+        // The bitmaps are made at the backing scale and in the display's color space.
         buffers = []
         contentLayer.contentsScale = backingScale
         reevaluate()
@@ -212,16 +212,23 @@ final class DockHolidayLayerView: NSView {
         return today
     }
 
-    /// The bitmap to draw the next frame into, made anew when the canvas or the scale changes.
+    /// The bitmap to draw the next frame into, made anew when the canvas, the scale, or the
+    /// display's color space changes.
+    ///
+    /// The bitmaps use the window's color space and Core Animation's native pixel layout, so the
+    /// layer takes each image as it is. An sRGB image cost Core Animation a color conversion of
+    /// the whole canvas on the main thread every frame. The parts' sRGB colors convert per fill.
     private func nextBuffer() -> CGContext? {
         let size = configuration.layout.canvasSize, scale = backingScale
         let width = Int((size.width * scale).rounded()), height = Int((size.height * scale).rounded())
         guard width > 0, height > 0 else { return nil }
-        if buffers.count != 2 || buffers[0].width != width || buffers[0].height != height {
+        let space = window?.colorSpace?.cgColorSpace ?? DockWinterGraphics.colorSpace
+        if buffers.count != 2 || buffers[0].width != width || buffers[0].height != height || buffers[0].colorSpace != space {
             buffers = (0..<2).compactMap { _ in
                 guard let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
-                                              space: DockWinterGraphics.colorSpace,
-                                              bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+                                              space: space,
+                                              bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue
+                                                  | CGBitmapInfo.byteOrder32Little.rawValue) else { return nil }
                 // Top-left canvas points in user space; base space stays y-up pixels for shadows.
                 context.translateBy(x: 0, y: CGFloat(height))
                 context.scaleBy(x: scale, y: -scale)
