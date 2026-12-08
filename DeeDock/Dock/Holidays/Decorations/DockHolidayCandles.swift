@@ -45,6 +45,27 @@ struct DockHolidayCandles {
     private var center: CGFloat = 0
     private var surface = 0
 
+    /// Everything the cached base of the scene reads; see ``draw(in:frame:)``.
+    private struct BaseKey: Hashable {
+        let lit: Int
+        let center: CGFloat
+        let glassMinY: CGFloat
+        let scale: CGFloat
+        let snowCap: Bool
+        /// ``baseY(_:x:)`` at each of ``baseOffsets``.
+        let bases: [CGFloat]
+    }
+
+    /// Every offset from the sprig's centre, for a 48 pt icon, at which the base reads the
+    /// height under it: the branch, needles, snow crumbs, berries, and candles.
+    private static let baseOffsets: [CGFloat] = {
+        var offsets = Array(stride(from: -54 as CGFloat, through: 52, by: 4))
+        offsets += needles.flatMap { $0.needles.map(\.x) }
+        offsets += snow.map(\.x)
+        offsets += [-44, -40, 45, 41, -33, -11, 11, 33]
+        return offsets
+    }()
+
     /// Whether every flame burns and no smoke is left, so only the flicker still needs frames.
     var isQuiet: Bool { candles.allSatisfy { $0.outSince == nil && $0.smoke.isEmpty } }
 
@@ -104,46 +125,57 @@ struct DockHolidayCandles {
         guard frame.surfaces.indices.contains(surface) else { return }
         let scale = frame.scale
         let glass = frame.surfaces[surface]
-        if lit > 0 {
-            canvas.with {
-                canvas.blend(.plusLighter)
-                let alpha = 0.16 * CGFloat(lit) / 4 + 0.08
-                let origin = CGPoint(x: center, y: glass.minY + 14)
-                canvas.glow(DockHolidayCanvas.stops(RGBA(1, 0.667, 0.314), RGBA(1, 0.667, 0.314).opacity(0)),
-                            center: origin, radius: 110, alpha: alpha,
-                            clip: CGRect(x: center - 110, y: glass.minY - 100, width: 220, height: 220))
+        // The big glow, the sprig, and the candle bodies stay put while only the flames flicker,
+        // so they come from one image, drawn again only when the snow or the dock under them moves.
+        // They go first onto the empty canvas, which keeps the image exact. The key holds every
+        // height they rest on.
+        let bases = Self.baseOffsets.map { baseY(frame, x: center + $0 * scale) }
+        let key = BaseKey(lit: lit, center: center, glassMinY: glass.minY, scale: scale, snowCap: frame.snowCap, bases: bases)
+        let low = bases.min() ?? glass.minY, high = bases.max() ?? glass.minY
+        var bounds = CGRect(x: center - 64 * scale, y: low - 36 * scale - 8, width: 128 * scale, height: high - low + 48 * scale + 16)
+        if lit > 0 { bounds = bounds.union(CGRect(x: center - 110, y: glass.minY - 100, width: 220, height: 220)) }
+        canvas.cached(key, in: bounds) { canvas in
+            if lit > 0 {
+                canvas.with {
+                    canvas.blend(.plusLighter)
+                    let alpha = 0.16 * CGFloat(lit) / 4 + 0.08
+                    let origin = CGPoint(x: center, y: glass.minY + 14)
+                    canvas.glow(DockHolidayCanvas.stops(RGBA(1, 0.667, 0.314), RGBA(1, 0.667, 0.314).opacity(0)),
+                                center: origin, radius: 110, alpha: alpha,
+                                clip: CGRect(x: center - 110, y: glass.minY - 100, width: 220, height: 220))
+                }
             }
-        }
-        drawSprig(in: canvas, frame: frame)
-        // The candles' bounding box, each from its top (the wax cap reaches 0.5 above) to its base.
-        let bodies = candles.reduce(CGRect.null) { box, candle in
-            let x = center + candle.dx * scale, base = baseY(frame, x: x) - 2.5
-            return box.union(CGRect(x: x - 3.5 * scale, y: base - candle.height * scale - 0.5,
-                                    width: 7 * scale, height: candle.height * scale + 0.5))
-        }
-        canvas.with {
-            canvas.shadow(RGBA.black.opacity(0.35), radius: 1.5, y: 1)
-            let reach = DockHolidayCanvas.shadowReach(radius: 1.5, y: 1)
-            canvas.layer(in: bodies.insetBy(dx: -reach, dy: -reach)) {
-                for (index, candle) in candles.enumerated() {
-                    let x = center + candle.dx * scale
-                    let base = baseY(frame, x: x) - 2.5
-                    let height = candle.height * scale, width = 7 * scale, top = base - height
-                    let body = Path(roundedRect: CGRect(x: x - width / 2, y: top, width: width, height: height),
-                                    cornerSize: CGSize(width: 1.6, height: 1.6))
-                    canvas.fill(body, linear: [
-                        (RGBA(0.490, 0.059, 0.094), 0),
-                        (RGBA(0.816, 0.165, 0.212), 0.35),
-                        (RGBA(0.878, 0.255, 0.290), 0.6),
-                        (RGBA(0.525, 0.071, 0.106), 1),
-                    ], from: CGPoint(x: x - width / 2, y: 0), to: CGPoint(x: x + width / 2, y: 0))
-                    canvas.fill(Path(ellipseIn: CGRect(x: x - width / 2 + 0.4, y: top - 0.5, width: width - 0.8, height: 2.2)),
-                                RGBA(0.933, 0.353, 0.384))
-                    // Wax runs down two of the candles.
-                    if index == 1 || index == 3 {
-                        canvas.fill(Path(roundedRect: CGRect(x: x + width / 2 - 2.2, y: top, width: 1.8, height: 4 + CGFloat(index)),
-                                         cornerSize: CGSize(width: 1, height: 1)),
-                                    RGBA(0.878, 0.255, 0.290))
+            drawSprig(in: canvas, frame: frame)
+            // The candles' bounding box, each from its top (the wax cap reaches 0.5 above) to its base.
+            let bodies = candles.reduce(CGRect.null) { box, candle in
+                let x = center + candle.dx * scale, base = baseY(frame, x: x) - 2.5
+                return box.union(CGRect(x: x - 3.5 * scale, y: base - candle.height * scale - 0.5,
+                                        width: 7 * scale, height: candle.height * scale + 0.5))
+            }
+            canvas.with {
+                canvas.shadow(RGBA.black.opacity(0.35), radius: 1.5, y: 1)
+                let reach = DockHolidayCanvas.shadowReach(radius: 1.5, y: 1)
+                canvas.layer(in: bodies.insetBy(dx: -reach, dy: -reach)) {
+                    for (index, candle) in candles.enumerated() {
+                        let x = center + candle.dx * scale
+                        let base = baseY(frame, x: x) - 2.5
+                        let height = candle.height * scale, width = 7 * scale, top = base - height
+                        let body = Path(roundedRect: CGRect(x: x - width / 2, y: top, width: width, height: height),
+                                        cornerSize: CGSize(width: 1.6, height: 1.6))
+                        canvas.fill(body, linear: [
+                            (RGBA(0.490, 0.059, 0.094), 0),
+                            (RGBA(0.816, 0.165, 0.212), 0.35),
+                            (RGBA(0.878, 0.255, 0.290), 0.6),
+                            (RGBA(0.525, 0.071, 0.106), 1),
+                        ], from: CGPoint(x: x - width / 2, y: 0), to: CGPoint(x: x + width / 2, y: 0))
+                        canvas.fill(Path(ellipseIn: CGRect(x: x - width / 2 + 0.4, y: top - 0.5, width: width - 0.8, height: 2.2)),
+                                    RGBA(0.933, 0.353, 0.384))
+                        // Wax runs down two of the candles.
+                        if index == 1 || index == 3 {
+                            canvas.fill(Path(roundedRect: CGRect(x: x + width / 2 - 2.2, y: top, width: 1.8, height: 4 + CGFloat(index)),
+                                             cornerSize: CGSize(width: 1, height: 1)),
+                                        RGBA(0.878, 0.255, 0.290))
+                        }
                     }
                 }
             }

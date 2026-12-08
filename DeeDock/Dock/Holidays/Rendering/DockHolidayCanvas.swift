@@ -17,7 +17,7 @@ nonisolated struct DockHolidayCanvas {
     let context: CGContext
     /// Pixels per point in the bitmap's base space.
     let scale: CGFloat
-    /// Gradients and glow masks kept across frames by the canvas's owner.
+    /// Gradients, glow masks, and part images kept across frames by the canvas's owner.
     let cache: DockHolidayCanvasCache
 
     /// Runs `body` with the current state saved, and restores it after, like drawing through a
@@ -149,14 +149,45 @@ nonisolated struct DockHolidayCanvas {
         context.restoreGState()
     }
 
+    /// Draws a part that changes rarely from the image it last drew for `key`, drawing it anew
+    /// into an image only when `key`, `bounds`, or the scale changed.
+    ///
+    /// The image covers `bounds` rounded out to whole points, so its pixels line up with the
+    /// canvas's and it is drawn 1:1. That draws the same pixels as `body` would directly when the
+    /// part goes first onto an empty canvas, or is drawn wholly in normal blending. `key` must
+    /// capture everything `body` reads, and `body` must stay inside `bounds`, shadows included.
+    func cached(_ key: AnyHashable, in bounds: CGRect, _ body: (DockHolidayCanvas) -> Void) {
+        let bounds = bounds.integral
+        guard !bounds.isEmpty else { return }
+        var image = cache.part(key, bounds: bounds, scale: scale)
+        if image == nil {
+            let width = Int((bounds.width * scale).rounded()), height = Int((bounds.height * scale).rounded())
+            guard let part = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                                       space: DockWinterGraphics.colorSpace,
+                                       bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return }
+            // The same top-left point space as the canvas, moved so `bounds` fills the bitmap.
+            part.translateBy(x: 0, y: CGFloat(height))
+            part.scaleBy(x: scale, y: -scale)
+            part.translateBy(x: -bounds.minX, y: -bounds.minY)
+            body(DockHolidayCanvas(context: part, scale: scale, cache: cache))
+            image = part.makeImage()
+            if let image { cache.store(image, for: key, bounds: bounds, scale: scale) }
+        }
+        guard let image else { return }
+        context.saveGState()
+        context.interpolationQuality = .none
+        DockWinterGraphics.drawImage(image, in: bounds, context: context)
+        context.restoreGState()
+    }
+
     /// Two evenly spaced stops, like `Gradient(colors:)` with two colors.
     static func stops(_ first: RGBA, _ second: RGBA) -> [Stop] {
         [(first, 0), (second, 1)]
     }
 }
 
-/// What a ``DockHolidayCanvas`` keeps across frames: gradients and glow masks. Owned by whoever
-/// draws the frames; main actor only.
+/// What a ``DockHolidayCanvas`` keeps across frames: gradients, glow masks, and the images of
+/// parts that rarely change. Owned by whoever draws the frames; main actor only.
 ///
 /// Building a gradient resamples it to match SwiftUI's premultiplied blending (see
 /// ``DockWinterGraphics/gradient(_:)``), which cost more than filling a small shape with it.
@@ -166,6 +197,7 @@ final class DockHolidayCanvasCache {
     private var gradients: [[Int32]: CGGradient] = [:]
     private var glowMasks: [[Int32]: CGImage] = [:]
     private static let gray = CGColorSpaceCreateDeviceGray()
+    private var parts: [AnyHashable: (bounds: CGRect, scale: CGFloat, image: CGImage)] = [:]
 
     func gradient(_ stops: [DockWinterGraphics.Stop]) -> CGGradient {
         let key = Self.key(stops)
@@ -197,6 +229,18 @@ final class DockHolidayCanvasCache {
         let mask = context.makeImage()
         glowMasks[key] = mask
         return mask
+    }
+
+    /// The image of a part last drawn for `key` over `bounds` at `scale`, if any.
+    func part(_ key: AnyHashable, bounds: CGRect, scale: CGFloat) -> CGImage? {
+        guard let part = parts[key], part.bounds == bounds, part.scale == scale else { return nil }
+        return part.image
+    }
+
+    func store(_ image: CGImage, for key: AnyHashable, bounds: CGRect, scale: CGFloat) {
+        // A part's key changes as the dock moves; only the latest few are worth keeping.
+        if parts.count >= 8 { parts.removeAll(keepingCapacity: true) }
+        parts[key] = (bounds, scale, image)
     }
 
     private static func key(_ stops: [DockWinterGraphics.Stop]) -> [Int32] {
