@@ -179,7 +179,7 @@ Holidays add a few things to the dock on certain days, on top of the snow:
 
 Holidays follow Winter: they show whenever Winter is not **Off**, on the docks that show winter, even outside the snow season. Only a bottom dock shows them. In **Settings → Features → Winter**, **Holidays** turns them all off, and **Lights** picks **Cycle** (steady, twinkling, chasing, and glowing in turn) or **Twinkle only**.
 
-With Reduce Motion or Low Power Mode, the hat, candles, and lights hold still, the glitter shows as still glints, and the fuse does not burn. With Reduce Motion, a launch shows a soft glow at its tile instead of a rocket, and the countdown shows its digits without fireworks. Only the hat and the cable's switch, plug, and outlet take clicks. Everything else on the dock works as usual.
+With Reduce Motion or Low Power Mode, the candles and lights hold still, the glitter shows as still glints, and the fuse does not burn. With Reduce Motion, a launch shows a soft glow at its tile instead of a rocket, and the countdown shows its digits without fireworks. Only the cable's switch, plug, and outlet take clicks. Everything else on the dock works as usual.
 
 ## Shelf
 

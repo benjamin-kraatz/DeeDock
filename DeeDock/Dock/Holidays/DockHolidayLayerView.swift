@@ -50,8 +50,8 @@ final class DockHolidayLayerView: NSView {
     private var running = false
     private var runningFast = false
     private var isTornDown = false
-    /// Counts observation registrations, as in ``DockWinterLayerView``: only the latest one acts.
-    private var observationGeneration = 0
+    /// Whether an observation of the inputs is armed, as in ``DockWinterLayerView``: one at a time.
+    private var observing = false
 
     init(configuration: Configuration, interaction: DockInteraction) {
         self.configuration = configuration
@@ -131,9 +131,7 @@ final class DockHolidayLayerView: NSView {
     /// frame read, so a change re-runs it. A paused scene draws one frame each time.
     private func reevaluate() {
         guard !isTornDown else { return }
-        observationGeneration &+= 1
-        let generation = observationGeneration
-        var decision = withObservationTracking {
+        let inputs = { [self] () -> (run: Bool, fast: Bool) in
             // Read here so a pointer move, press, launch, or scroll wakes a paused scene's still
             // frame, as reading them in the SwiftUI scene's body did.
             _ = interaction.pointer
@@ -141,11 +139,19 @@ final class DockHolidayLayerView: NSView {
             _ = interaction.holidayLaunch
             _ = interaction.scrollOffset
             return frameDecision(today(at: .now))
-        } onChange: { [weak self] in
-            // Fires before the change lands; decide again once it has.
-            Task { @MainActor [weak self] in
-                guard let self, observationGeneration == generation else { return }
-                reevaluate()
+        }
+        var decision: (run: Bool, fast: Bool)
+        if observing {
+            decision = inputs()
+        } else {
+            observing = true
+            decision = withObservationTracking(inputs) { [weak self] in
+                // Fires before the change lands; decide again once it has.
+                Task { @MainActor [weak self] in
+                    guard let self else { return }
+                    observing = false
+                    reevaluate()
+                }
             }
         }
         guard let displayLink else { return }

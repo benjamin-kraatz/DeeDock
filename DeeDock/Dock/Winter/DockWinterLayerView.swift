@@ -65,9 +65,10 @@ final class DockWinterLayerView: NSView {
     private let frameTarget = DockWinterFrameTarget()
     private var running = false
     private var isTornDown = false
-    /// Counts observation registrations. Each ``reevaluate()`` registers anew; only the latest
-    /// registration's change callback acts, so stale ones cannot decide twice for one change.
-    private var observationGeneration = 0
+    /// Whether an observation of the inputs is armed. ``reevaluate()`` arms one only when none is,
+    /// and its change callback disarms it, so updates between changes never stack registrations.
+    /// Every pass reads the same observable inputs, so the armed one covers them all.
+    private var observing = false
 
     init(configuration: Configuration, interaction: DockInteraction) {
         self.configuration = configuration
@@ -156,9 +157,7 @@ final class DockWinterLayerView: NSView {
     /// frame read, so a change re-runs it. A paused scene draws one frame each time.
     private func reevaluate() {
         guard !isTornDown else { return }
-        observationGeneration &+= 1
-        let generation = observationGeneration
-        let (shouldRun, fast) = withObservationTracking {
+        let inputs = { [self] () -> (run: Bool, fast: Bool) in
             // Read here so a pointer move, click, scroll, or fresh-snow request wakes a paused
             // scene's still frame, as reading them in the SwiftUI scene's body did.
             _ = interaction.pointer
@@ -166,13 +165,22 @@ final class DockWinterLayerView: NSView {
             _ = interaction.scrollOffset
             _ = freshSnowSerial
             return frameDecision()
-        } onChange: { [weak self] in
-            // Fires before the change lands; decide again once it has.
-            Task { @MainActor [weak self] in
-                guard let self, observationGeneration == generation else { return }
-                reevaluate()
+        }
+        let decision: (run: Bool, fast: Bool)
+        if observing {
+            decision = inputs()
+        } else {
+            observing = true
+            decision = withObservationTracking(inputs) { [weak self] in
+                // Fires before the change lands; decide again once it has.
+                Task { @MainActor [weak self] in
+                    guard let self else { return }
+                    observing = false
+                    reevaluate()
+                }
             }
         }
+        let (shouldRun, fast) = decision
         guard let displayLink else { return }
         displayLink.preferredFrameRateRange = fast ? .default : CAFrameRateRange(minimum: 30, maximum: 30, preferred: 30)
         if shouldRun {
