@@ -84,6 +84,38 @@ enum RuntimeProbe {
         }
     }
 
+    /// `probe-load`: a steady workload for `seconds` after a warm-up, for `powermetrics` to sample: `documents`
+    /// (batches of the 16 documents, as indexing does), `queries` (one query at a time), `pictures` (one
+    /// screenshot-sized picture at a time, 280 tokens) or `photos` (one photo-sized picture at a time, 140 tokens). Prints `START` when the timed part begins and the work done at the end.
+    static func load(runtime: BenchRuntime, kind: String, seconds: Double, image: URL?) throws {
+        let embedder = try runtime.makeEmbedder(textOnly: kind == "queries")
+        defer { embedder.close() }
+        let documents = BenchInputs.documents.map { Prompts.document(title: $0.title, text: $0.text) }
+        let queries = BenchInputs.queries.map(Prompts.query)
+        let file = image ?? ImageProbe.defaultImage
+        guard let source = CGImageSourceCreateWithURL(file as CFURL, nil) else {
+            throw BenchFailure("can't read \(file.path)")
+        }
+        let picture = try QueryPicture.make(from: source, screenshot: kind != "photos")
+        let step: () throws -> Int
+        switch kind {
+        case "documents": step = { _ = try embedder.embedTexts(documents); return documents.count }
+        case "queries": step = {
+            for query in queries { _ = try embedder.embedTexts([query]) }
+            return queries.count
+        }
+        case "pictures", "photos": step = { _ = try embedder.embedPictures([picture]); return 1 }
+        default: throw BenchFailure("--kind must be documents, queries, pictures or photos")
+        }
+        for _ in 0..<2 { _ = try step() }
+        print("START \(embedder.info.vectorSource)")
+        let started = DispatchTime.now().uptimeNanoseconds
+        var done = 0
+        while Double(DispatchTime.now().uptimeNanoseconds - started) / 1e9 < seconds { done += try step() }
+        let elapsed = Double(DispatchTime.now().uptimeNanoseconds - started) / 1e9
+        print(String(format: "DONE %d %@ in %.1f s: %.2f/s", done, kind, elapsed, Double(done) / elapsed))
+    }
+
     /// How close two runs' vectors are: the cosine of each input both have, by kind, and whether the two runtimes
     /// rank the 16 documents in the same order for each query (the order is what search uses).
     static func compare(_ first: URL, _ second: URL) throws {

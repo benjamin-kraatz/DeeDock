@@ -369,13 +369,25 @@ Figures are from a second run, after each bundle's one-time preparation. The Mac
 - The iOS bundle runs on the Neural Engine, which leaves the GPU free. Against llama.cpp it uses about a third of the memory, answers queries slightly faster, and embeds documents twice as fast.
 - The memory figure is `phys_footprint`, and Neural Engine buffers may not all be counted there. Power and CPU use were not measured.
 
+**Photos at 140 tokens.** The stock export hard-codes 280 soft tokens. A second iOS export with `max_soft_tokens=140` (and the processor-config check on that value skipped) embeds a 140-token photo in **146 ms on the Neural Engine, against 230 ms on llama.cpp**, at cosine 0.9998 to llama.cpp's photo vectors. That bundle scales a screenshot down to 140 tokens, though (cosine 0.959 at 280), so a switch needs both image encoders: two exports, or one export with an image function for each budget.
+
+**Power.** `powermetrics` sampled CPU, GPU and Neural Engine power once a second, for 30 s of steady load per runtime and workload (`LookoutBench probe-load`, run by `scripts/lookout-power.sh`). The idle floor was 655 mW and is subtracted below. These are package estimates from one run each.
+
+| Workload | llama.cpp: power, rate | Neural Engine: power, rate | Energy per item, llama.cpp → Neural Engine |
+| --- | --- | --- | --- |
+| Documents (indexing) | 16.5 W (GPU 15.8 W), 16.9/s | 5.1 W (ANE 4.2 W), 33.1/s | 937 → 135 mJ, **7× less** |
+| Queries, one at a time | 4.1 W (GPU 3.3 W), 77.8/s | 4.3 W (ANE 3.5 W), 125.9/s | 45 → 29 mJ, 1.5× less |
+| Screenshots, 280 tokens | 17.2 W (GPU 16.6 W), 1.92/s | 3.8 W (ANE 2.7 W), 2.11/s | 8.6 → 1.5 J, **5.8× less** |
+| Photos, 140 tokens | 16.9 W (GPU 16.2 W), 4.52/s | 5.2 W (ANE 3.0 W), 6.72/s with the 140-token export | 3.6 → 0.68 J, **5.3× less** |
+
+During indexing, llama.cpp keeps the GPU at about 16 W. The Neural Engine does the same work at about a third of the power and twice the speed, with the GPU left idle.
+
 **Open questions before a switch.**
-- Photos: search with a photo takes twice as long, and stored photo vectors (140 tokens) differ. Try an export with a 140-token image function.
+- Both image budgets in one download: two exports duplicate the text tower, so an export with one image function per budget would be better.
 - Text: the iOS bundle cuts text at 1,024 tokens, where llama.cpp cuts at 2,048. PDF pages are embedded up to 4,000 characters, so some long pages would be cut.
-- The first preparation takes over a minute: find where the Core AI cache lives and whether OS updates clear it.
-- The vector source would change, so the index fingerprint needs a rule that accepts both runtimes.
-- DOKK would host the exported bundle for the model download.
-- Power needs to be measured.
+- The first preparation takes about a minute for text and 18–36 s for the first picture. Run it in the background after the download, as the Metal warm-up runs today, and find out whether OS updates clear Core AI's cache.
+- The index fingerprint needs a rule that accepts vectors from both runtimes.
+- Hosting: the bundle is 12 files in nested folders. `ModelFiles` and the installer need to handle a file list with subfolders.
 
 ## Known limitations
 

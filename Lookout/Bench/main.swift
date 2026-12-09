@@ -11,6 +11,8 @@ let usage = """
            LookoutBench probe-runtime --runtime llama|coreai (--models <folder> | --bundle <folder>)
                                       [--image <file>] [--vectors <file.json>]
            LookoutBench compare-vectors --a <file.json> --b <file.json>
+           LookoutBench probe-load --runtime llama|coreai (--models <folder> | --bundle <folder>)
+                                   [--kind documents|queries|pictures|photos] [--seconds <n>] [--image <file>]
            LookoutBench estimate --root <folder>...
            LookoutBench combine --models <folder> --index <folder> --cases <file> [--show <n>] [--weight <w>]
            LookoutBench corpus --out <folder> [--count <n>] [--seed <n>]
@@ -75,6 +77,9 @@ do {
         try RuntimeProbe.run(runtime: arguments.text("runtime") ?? "llama", models: arguments.folder("models"),
                              bundle: arguments.folder("bundle"), image: arguments.file("image"),
                              vectorsFile: arguments.file("vectors"))
+    case "probe-load":
+        try RuntimeProbe.load(runtime: try BenchRuntime(arguments), kind: arguments.text("kind") ?? "documents",
+                              seconds: try arguments.number("seconds") ?? 60, image: arguments.file("image"))
     case "compare-vectors":
         guard let first = arguments.file("a"), let second = arguments.file("b") else {
             throw BenchFailure("missing --a <file.json> --b <file.json>")
