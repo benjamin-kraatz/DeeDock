@@ -15,12 +15,18 @@ nonisolated extension Searcher {
     /// pulled the text average down for every query, and documents rose over screenshots everywhere (2026-10-09:
     /// real eval 24 → 22 of 26 first; 24 with the scale kept).
     static func meaning(_ scores: [Float], _ modality: [Modality], setsScale: [Bool]? = nil) -> [Double] {
+        // Every stored vector passes through here on every query, so the averages are read from a plain array by
+        // modality (`slot`) rather than a dictionary lookup per row; rows are summed in the same order as before.
         let means = modalityMeans(scores, modality, setsScale: setsScale)
-        let centered = zip(scores, modality).map { Double($0) - means[$1, default: 0] }
+        let meanBySlot = Modality.allCases.map { means[$0, default: 0] }
+        var centered = [Double](repeating: 0, count: scores.count)
         var count = 0.0, sum = 0.0
-        for row in centered.indices where setsScale?[row] ?? true {
-            count += 1
-            sum += centered[row]
+        for row in scores.indices {
+            centered[row] = Double(scores[row]) - meanBySlot[modality[row].slot]
+            if setsScale?[row] ?? true {
+                count += 1
+                sum += centered[row]
+            }
         }
         let mean = sum / max(count, 1)
         var squares = 0.0
@@ -61,19 +67,18 @@ nonisolated extension Searcher {
 
     /// The average score of each modality for this query. Small groups (< 20 vectors) take the average of all.
     static func modalityMeans(_ scores: [Float], _ modality: [Modality], setsScale: [Bool]? = nil) -> [Modality: Double] {
-        var sum: [Modality: Double] = [:], count: [Modality: Int] = [:]
+        let slots = Modality.allCases.count
+        var sum = [Double](repeating: 0, count: slots), count = [Int](repeating: 0, count: slots)
         for row in scores.indices where setsScale?[row] ?? true {
-            sum[modality[row], default: 0] += Double(scores[row])
-            count[modality[row], default: 0] += 1
+            let slot = modality[row].slot
+            sum[slot] += Double(scores[row])
+            count[slot] += 1
         }
-        let all = sum.values.reduce(0, +) / Double(max(count.values.reduce(0, +), 1))
+        let all = sum.reduce(0, +) / Double(max(count.reduce(0, +), 1))
         var out: [Modality: Double] = [:]
         for modality in Modality.allCases {
-            if let n = count[modality], n >= 20 {
-                out[modality] = sum[modality]! / Double(n)
-            } else {
-                out[modality] = all
-            }
+            let n = count[modality.slot]
+            out[modality] = n >= 20 ? sum[modality.slot] / Double(n) : all
         }
         return out
     }
@@ -99,5 +104,16 @@ nonisolated extension Searcher {
             }
         }
         return scores
+    }
+}
+
+private extension Modality {
+    /// The modality's place in `allCases`: an array index for per-row work that a dictionary lookup would slow down.
+    var slot: Int {
+        switch self {
+        case .none: 0
+        case .text: 1
+        case .image: 2
+        }
     }
 }

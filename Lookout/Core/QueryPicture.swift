@@ -9,10 +9,9 @@ import ImageIO
 /// pasted picture lives on the pasteboard, and the service may not be allowed to read either. It's made in memory and
 /// sent over XPC; nothing is written to disk on either side.
 ///
-/// The steps follow the indexer's (`Indexer.prepare`, `ImageExtractor.prepare`, `LlamaEmbedder.load`): ImageIO decodes
-/// straight to a thumbnail of at most 1536 px for a screenshot and 1024 px for a photo, upright; then the bicubic resize
-/// fills the screenshot or photo budget (`ImageSizing`). The indexer passes a JPEG or PNG copy in between, so a query's
-/// pixels differ from a stored picture's by that encoding only.
+/// ImageIO decodes straight to a thumbnail of at most 1536 px for a screenshot and 1024 px for a photo, upright; then
+/// the bicubic resize fills the screenshot or photo budget (`ImageSizing`). The indexer sizes the pictures it stores
+/// with the same code (`ImageExtractor.prepare`), so a query's pixels and a stored picture's are made alike.
 nonisolated struct QueryPicture: Sendable, Equatable {
     /// Why a picture can't be searched with.
     enum Failure: Error, Equatable {

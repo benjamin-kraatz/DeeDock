@@ -103,9 +103,9 @@ nonisolated extension Indexer {
                     guard let data = opened(slot) else { continue }
                     do {
                         let source = try ImageExtractor.source(data, fileExtension: (file.path as NSString).pathExtension)
-                        let image = try ImageExtractor.prepare(source, maxPixel: screenshot ? 1536 : 1024,
-                                                               minSide: options.minImageSide, to: folder,
-                                                               png: screenshot)
+                        let image = try ImageExtractor.prepare(
+                            source, maxPixel: screenshot ? 1536 : 1024, minSide: options.minImageSide,
+                            budget: screenshot ? options.screenshotBudget : options.photoBudget)
                         let ocr = screenshot ? ImageExtractor.fullImage(source).map(ScreenshotOCR.text(in:)) ?? "" : ""
                         ready.append(ReadyImage(slot: slot, image: image, ocr: ocr))
                     } catch {

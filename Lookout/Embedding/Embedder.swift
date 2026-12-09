@@ -10,6 +10,8 @@ nonisolated protocol Embedder: AnyObject {
     func embedTexts(_ texts: [String]) throws -> [[Float]]
     /// One embedding per image file, in order. `budget` is the number of soft tokens the image is resized to fill.
     func embedImages(_ paths: [String], budget: Int) throws -> [Embedding]
+    /// One embedding per picture already sized for its budget (`QueryPicture`), in order. Nothing is read from disk.
+    func embedPictures(_ pictures: [QueryPicture]) throws -> [Embedding]
     /// One embedding per audio file, in order (the first 30 s of each).
     func embedAudio(_ paths: [String]) throws -> [Embedding]
     /// Frees the model. Safe to call twice.

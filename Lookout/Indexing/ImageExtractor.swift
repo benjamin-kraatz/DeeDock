@@ -5,12 +5,13 @@ import Foundation
 import ImageIO
 import UniformTypeIdentifiers
 
-/// Turns any image ImageIO reads (HEIC, RAW, WebP, TIFF, GIF and the rest) into a JPEG or PNG in the scratch folder,
-/// which mtmd's decoder (stb_image) reads. `LlamaEmbedder` then resizes it for its token budget (`ImageSizing`).
+/// Turns any image ImageIO reads (HEIC, RAW, WebP, TIFF, GIF and the rest) into the packed RGB pixels the encoder
+/// takes, sized for its token budget (`QueryPicture`, `ImageSizing`), the same way a picture to search with is sized.
+/// PDF pages still go through `write` and a PNG in the scratch folder (`PDFExtractor`).
 nonisolated enum ImageExtractor {
-    /// The copy for the model, and what the index keeps about the original.
+    /// The pixels for the model, and what the index keeps about the original.
     struct Prepared: Sendable {
-        let path: String
+        let picture: QueryPicture
         /// The original's pixels.
         let width: Int
         let height: Int
@@ -30,12 +31,19 @@ nonisolated enum ImageExtractor {
         return source
     }
 
-    /// Writes a downscaled copy for the model. ImageIO decodes straight to the thumbnail size, so a 48 MP photo never
-    /// gets decoded at full resolution. Orientation is applied, so the model sees the picture upright.
+    /// Decodes and sizes the image for the model, in memory. ImageIO decodes straight to the thumbnail size, so a 48 MP
+    /// photo never gets decoded at full resolution. Orientation is applied, so the model sees the picture upright.
     ///
+    /// This runs on the preparation thread, one batch ahead of the model (`Indexer.process`), so the decode and the
+    /// bicubic resize overlap embedding instead of running before it on the indexing thread. Until 2026-12 the
+    /// thumbnail went to a PNG (screenshots) or a JPEG at 0.9 (photos) that mtmd decoded again. An ordinary 8-bit RGB
+    /// screenshot comes out with the same pixels; a photo now skips that JPEG, as a picture searched with always has.
+    /// Grey, 16-bit and transparent images can differ by a step of rounding, which isn't worth embedding everything
+    /// again for (`LlamaEmbedder.vectorVersion` stays).
+    ///
+    /// - Parameter budget: The soft tokens the picture fills (`IndexOptions.photoBudget`, `screenshotBudget`).
     /// - Throws: `ExtractError.tooSmall` when the longer side is under `minSide`, `unreadable` otherwise.
-    static func prepare(_ source: CGImageSource, maxPixel: Int, minSide: Int, to folder: URL, png: Bool) throws
-        -> Prepared {
+    static func prepare(_ source: CGImageSource, maxPixel: Int, minSide: Int, budget: Int) throws -> Prepared {
         let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any] ?? [:]
         let width = properties[kCGImagePropertyPixelWidth] as? Int ?? 0
         let height = properties[kCGImagePropertyPixelHeight] as? Int ?? 0
@@ -48,10 +56,16 @@ nonisolated enum ImageExtractor {
         ]
         guard let thumbnail = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
         else { throw ExtractError.unreadable("can't decode image") }
-        let out = folder.appendingPathComponent(UUID().uuidString + (png ? ".png" : ".jpg"))
-        try write(thumbnail, to: out, png: png)
+        let picture: QueryPicture
+        do {
+            picture = try QueryPicture.make(from: thumbnail, budget: budget)
+        } catch QueryPicture.Failure.tooThin {
+            throw ExtractError.unreadable("image too thin to embed")
+        } catch {
+            throw ExtractError.unreadable("can't decode image")
+        }
         let exif = properties[kCGImagePropertyExifDictionary] as? [CFString: Any]
-        return Prepared(path: out.path, width: width, height: height,
+        return Prepared(picture: picture, width: width, height: height,
                         taken: exif?[kCGImagePropertyExifDateTimeOriginal] as? String)
     }
 
@@ -60,7 +74,7 @@ nonisolated enum ImageExtractor {
         CGImageSourceCreateImageAtIndex(source, 0, nil)
     }
 
-    /// Encodes `image` as PNG (screenshots and pages: sharp text) or JPEG at 0.9 (photos).
+    /// Encodes `image` as PNG (PDF pages: sharp text) or JPEG at 0.9.
     static func write(_ image: CGImage, to url: URL, png: Bool) throws {
         let type = (png ? UTType.png : UTType.jpeg).identifier as CFString
         guard let destination = CGImageDestinationCreateWithURL(url as CFURL, type, 1, nil)
