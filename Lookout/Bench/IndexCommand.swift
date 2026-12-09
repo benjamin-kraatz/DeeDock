@@ -14,9 +14,11 @@ enum IndexCommand {
         var options = runtime.indexOptions
         options.excludedFolders = excluded.map(\.path)
         var modelSeconds: Double?
+        var made: (any Embedder)?
         let indexer = try Indexer(store: store, options: options) {
             let (embedder, seconds) = try Stopwatch.time { try runtime.makeEmbedder(textOnly: false) }
             modelSeconds = seconds
+            made = embedder
             return embedder
         }
         defer { indexer.finish() }
@@ -74,6 +76,10 @@ enum IndexCommand {
         }
         for (kind, byState) in counts.byKindAndState.sorted(by: { $0.key < $1.key }) {
             print("  \(kind): \(describe(byState))")
+        }
+        if let coreAI = made as? CoreAIEmbedder {
+            let cut = coreAI.truncated
+            print("texts cut at the bundle's limit: \(cut.count) of \(cut.texts), the longest \(cut.longest) tokens")
         }
         print("vectors \(counts.vectors), segments \(counts.segments), unfinished \(counts.unfinished), "
               + "index \(ByteCountFormatter.string(fromByteCount: IndexStore.size(of: store.file), countStyle: .file))")

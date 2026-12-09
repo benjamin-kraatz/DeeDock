@@ -7,7 +7,8 @@ import ImageIO
 ///
 /// It measures the full model in both runtimes (text and image towers loaded), the load including each runtime's
 /// warm-up, the bench's 30 queries one at a time, its 16 documents in one batch, and one picture at the screenshot
-/// and photo budgets (`QueryPicture`, as the app and the indexer size it).
+/// and photo budgets (`QueryPicture`, as the app and the indexer size it), and three long documents of about 900, 1,500
+/// and 1,900 tokens, which a 1,024-token bundle cuts and llama.cpp's 2,048-token context doesn't.
 enum RuntimeProbe {
     /// The inputs' vectors, by input name, for `compare-vectors`.
     struct Vectors: Codable {
@@ -17,20 +18,9 @@ enum RuntimeProbe {
 
     static let warmRuns = 10
 
-    static func run(runtime: String, models: URL?, bundle: URL?, image: URL?, vectorsFile: URL?) throws {
+    static func run(runtime: BenchRuntime, image: URL?, vectorsFile: URL?) throws {
         let before = ProcessMemory.sample()
-        let (embedder, loadSeconds): (any Embedder, Double) = try Stopwatch.time {
-            switch runtime {
-            case "llama":
-                guard let models else { throw BenchFailure("llama needs --models <folder>") }
-                return try LlamaEmbedder(models: LlamaModels.locate(in: models), textOnly: false)
-            case "coreai":
-                guard let bundle else { throw BenchFailure("coreai needs --bundle <folder>") }
-                return try CoreAIEmbedder(bundle: bundle)
-            default:
-                throw BenchFailure("--runtime must be llama or coreai")
-            }
-        }
+        let (embedder, loadSeconds) = try Stopwatch.time { try runtime.makeEmbedder(textOnly: false) }
         defer { embedder.close() }
         print("runtime: \(embedder.info.vectorSource)")
         print(String(format: "load (with warm-up): %.2f s", loadSeconds))
@@ -77,6 +67,23 @@ enum RuntimeProbe {
             printSamples("  warm", runs)
         }
         printMemory("after pictures", since: before)
+
+        // Long documents, one at a time: the bench's documents run together up to about 3,600, 6,000 and 7,600
+        // characters (German and English prose runs near 4 characters a token).
+        let prose = BenchInputs.documents.map(\.text).joined(separator: "\n\n")
+        for (index, characters) in [3600, 6000, 7600].enumerated() {
+            var text = prose
+            while text.count < characters { text += "\n\n" + prose }
+            let document = Prompts.document(title: "Long \(index)", text: String(text.prefix(characters)))
+            _ = try embedder.embedTexts([document])
+            let (vectors, seconds) = try Stopwatch.time { try embedder.embedTexts([document]) }
+            saved.vectors["long.\(index)"] = vectors[0]
+            print(String(format: "long document of %d characters: %.0f ms", characters, seconds * 1000))
+        }
+        if let coreAI = embedder as? CoreAIEmbedder {
+            let cut = coreAI.truncated
+            print("texts cut at the bundle's limit: \(cut.count) of \(cut.texts), the longest \(cut.longest) tokens")
+        }
 
         if let vectorsFile {
             try JSONEncoder().encode(saved).write(to: vectorsFile)
@@ -127,7 +134,7 @@ enum RuntimeProbe {
             guard let other = b.vectors[name] else { continue }
             let kind = String(name.prefix { $0 != "." })
             byKind[kind, default: []].append(cosine(vector, other))
-            if kind == "picture" { print(String(format: "  %@: cosine %.4f", name, cosine(vector, other))) }
+            if kind == "picture" || kind == "long" { print(String(format: "  %@: cosine %.4f", name, cosine(vector, other))) }
         }
         for (kind, values) in byKind.sorted(by: { $0.key < $1.key }) {
             let samples = Samples(values)
