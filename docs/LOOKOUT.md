@@ -343,6 +343,84 @@ Phase 0 measured the encoder figures on an M4 with a Release build. The indexing
 
 The estimates in onboarding use DigUp's per-file costs, measured on an M4 Pro (`Estimator.Costs`).
 
+## Core AI spike
+
+Planned, not shipped: Lookout still runs on llama.cpp, and the verdict at the end of this section is to switch. On 2026-12-09 `LookoutBench` measured EmbeddingGemma 2 on Apple's Core AI runtime, using bundles exported with `apple/coreai-models` (`coreai.embedding.export embeddinggemma-2`, revision `632d152`). Only the bench links `CoreAIEmbeddings` (`Lookout/Bench/CoreAI/`). `probe-runtime` measures one runtime per process, and `compare-vectors` compares two runs' vectors. `index` and `eval` take `--runtime coreai --bundle <folder>`, and `eval --mixed yes` searches an index that the other runtime made.
+
+Figures are from a second run, after each bundle's one-time preparation. The Mac is the same one the earlier figures came from, and all builds are Release.
+
+| Measure | llama.cpp Q8_0 | Core AI, iOS bundle (Neural Engine, float16) | Core AI, macOS bundle (GPU, bfloat16) | Core AI, macOS bundle (GPU, float32) |
+| --- | --- | --- | --- | --- |
+| Bundle on disk | 865 MB | 883 MB | 888 MB | 1.7 GB |
+| First load ever | about 5 s (shader compile) | 66 s, plus 36 s for the first picture | 219 s | 390 s |
+| Load after that | 5.6 s in this run | 0.54 s | 1.5 s | 15.7 s |
+| Memory (footprint, full model) | 859 MB, 980 MB after pictures | 268 MB, 312 MB after pictures | 3,406 MB, 3,674 MB | 5,615 MB, 5,947 MB |
+| Warm query, median / p95 | 9.9 / 12.3 ms | 7.8 / 8.1 ms | 19.3 / 20.4 ms | 25.5 / 31.3 ms |
+| 16 documents of ~1,500 characters, one batch | 958 ms (16.7/s) | 481 ms (33.3/s) | 1,076 ms (14.9/s) | 1,582 ms (10.1/s) |
+| Picture at 280 tokens, warm median | 530 ms | 475 ms | 416 ms | 581 ms |
+| Picture at 140 tokens (photos), warm median | 230 ms | 480 ms | 425 ms | 593 ms |
+
+**Vectors.** Every Core AI bundle lands on llama.cpp's vectors. Cosine for the 30 queries is at least 0.9999, for the 16 documents at least 0.9997, and for a 280-token picture 0.9998. Each runtime ranks the same document first for 30 of 30 queries. A 140-token photo gives 0.988, because Core AI's image encoder always takes 280 soft tokens and scales a smaller picture up.
+
+**Search quality.** The DEE-166 eval index was built with llama.cpp. On its held split (1,295 cases), queries from the Neural Engine bundle score the same as llama.cpp's: MRR 0.528 for both, R@1 0.43, R@5 0.65. File MRR is 0.541 against 0.540. 1,269 cases keep their rank, 8 rank better, and 18 rank worse. So an index would not have to be embedded again for text.
+
+**Reading.**
+- The macOS GPU bundles are out: they use 3.4–5.6 GB and answer queries more slowly than llama.cpp.
+- The iOS bundle runs on the Neural Engine, which leaves the GPU free. Against llama.cpp it uses about a third of the memory, answers queries slightly faster, and embeds documents twice as fast.
+- The memory figure is `phys_footprint`, and Neural Engine buffers may not all be counted there. Power and CPU use were not measured.
+
+**Photos at 140 tokens.** The stock export hard-codes 280 soft tokens. A second iOS export with `max_soft_tokens=140` (and the processor-config check on that value skipped) embeds a 140-token photo in **146 ms on the Neural Engine, against 230 ms on llama.cpp**, at cosine 0.9998 to llama.cpp's photo vectors. That bundle scales a screenshot down to 140 tokens, though (cosine 0.959 at 280), so a switch needs both image encoders: two exports, or one export with an image function for each budget.
+
+**Power.** `powermetrics` sampled CPU, GPU and Neural Engine power once a second, for 30 s of steady load per runtime and workload (`LookoutBench probe-load`, run by `scripts/lookout-power.sh`). The idle floor was 655 mW and is subtracted below. These are package estimates from one run each.
+
+| Workload | llama.cpp: power, rate | Neural Engine: power, rate | Energy per item, llama.cpp → Neural Engine |
+| --- | --- | --- | --- |
+| Documents (indexing) | 16.5 W (GPU 15.8 W), 16.9/s | 5.1 W (ANE 4.2 W), 33.1/s | 937 → 135 mJ, **7× less** |
+| Queries, one at a time | 4.1 W (GPU 3.3 W), 77.8/s | 4.3 W (ANE 3.5 W), 125.9/s | 45 → 29 mJ, 1.5× less |
+| Screenshots, 280 tokens | 17.2 W (GPU 16.6 W), 1.92/s | 3.8 W (ANE 2.7 W), 2.11/s | 8.6 → 1.5 J, **5.8× less** |
+| Photos, 140 tokens | 16.9 W (GPU 16.2 W), 4.52/s | 5.2 W (ANE 3.0 W), 6.72/s with the 140-token export | 3.6 → 0.68 J, **5.3× less** |
+
+During indexing, llama.cpp keeps the GPU at about 16 W. The Neural Engine does the same work at about a third of the power and twice the speed, with the GPU left idle.
+
+**Verdict (2026-12-09): switch to Core AI on the Neural Engine.** The later tests answered every open question, and none ruled the switch out. The bundle to ship is the iOS export with two changes: a 2,048-token text function and a second image encoder for photos. A later run of `probe-runtime` measured it at 419 MB with everything loaded.
+
+**One bundle, both image budgets, 2,048 tokens of text.**
+- Adding 2048 to the exporter's `ane_length_buckets` adds an `embeds_len2048_b1` function to `encoder.aimodel`. That costs 9 MB, and it moves the text limit to 2,048 tokens, the same as llama.cpp's.
+- A 140-token image encoder (291 MB) goes in a `photos/` subfolder. Its `metadata.json` names the main bundle's text models (`../token_table.aimodel`, `../encoder.aimodel`), and `photos/tokenizer` links to `../tokenizer`.
+- Core AI keys its cache by each model's `main.hash`. So the photo bundle reuses the main bundle's prepared text models, and a second `CoreAIEmbeddingModel` loads it in 0.6 s. The download is about 1.1 GB.
+- In one process, screenshots take 480 ms and photos 150 ms; llama.cpp takes 537 and 231 ms.
+- Against llama.cpp, every input has cosine ≥ 0.9998: queries, documents, both picture budgets, and documents of 3,600, 6,000 and 7,600 characters. The stock 1,024-token bundle drops to 0.96 on the longest document.
+- Long documents are faster too: 7,600 characters take 235 ms, against 407 ms on llama.cpp.
+- `LookoutBench` takes the photo bundle as `--photo-bundle`.
+
+**A full index on Core AI.** `index` built the DEE-166 roots (604 files, 6,356 vectors) with each runtime:
+
+| | llama.cpp | Core AI, Neural Engine |
+| --- | --- | --- |
+| Whole run | 640 s | 340 s |
+| First pass (reading dominates) | 180 s | 158 s |
+| Long files, later pass | 459 s | 181 s |
+| Peak memory | 1,330 MB | 981 MB |
+| Texts cut at 2,048 tokens | – | 9 of 6,112 (llama.cpp cuts the same ones) |
+
+On the held split (1,286 cases), all four combinations of index and query runtime score MRR 0.514–0.515. MRR per file kind differs by at most 0.003: documents 0.665/0.662, PDFs 0.418/0.420, photos 0.529/0.527, screenshots 0.551/0.552. Between the two full runs, 162 cases change rank, 71 for the better and 91 for the worse; all are near-ties. Either runtime's queries work on the other's index, so a switch needs no new embedding pass.
+
+**Two processes on the Neural Engine.** The query service and the index service would share it. While another process indexed documents, queries ran at 32.8/s (about 30 ms each), and the indexing process kept 28.9 documents/s. With llama.cpp, both on the GPU, the figures were 18.0 queries/s (about 55 ms) and 13.7 documents/s.
+
+**Core AI's cache of prepared models.** `AIModelCache`'s documentation and the cache on disk agree on how it works:
+- **Location:** prepared models go in `~/Library/Caches/coreai-cache/<OS build>/<bundle ID or process name>/<model hash>/<options>/`. The chosen bundle takes 1.1 GB there, for each process that loads it. Each Lookout service has its own bundle ID, so both services together would keep two copies, unless they share an App Group cache (`AIModelCache(appGroup:)`, which needs an entitlement).
+- **OS updates:** the system always deletes prepared models when the OS updates. The default policy also allows deletion when storage runs low.
+- **Preparing ahead:** `LookoutBench prepare` calls `AIModel.specialize` with the options `CoreAIEmbeddings` uses, so a later load finds the result. On an empty cache it took 154 s: 94 s for the text model, 39 s for the screenshot encoder, 20 s for the photo encoder. Its process peaked at 242 MB. After that, a new process loaded in 1.5 s and embedded its first pictures in under a second. A process that loads and prepares at the same time ends up holding about 1 GB until it exits. A service should therefore prepare after the download and after an OS update, then exit.
+- **Code signature:** prepared models belong to the code signature that prepared them. A rebuild with the same team signature keeps them, so app updates should too. A copy with a different signature (ad hoc) recompiles the text model for about 60 s, and its image encoder fails with `failed on neural_engine` (`aned` logs "Model load failed … isPreCompiledModel=1"). Core AI doesn't prepare it again by itself. `--recover yes` shows the fix: drop the models, delete the entries (`AIModelCache.default.deleteEntries(for:)`), load again and retry once. The retry worked, after 106–118 s.
+
+**What a switch involves.** These are known answers to integration questions, not open risks:
+- A `CoreAIEmbedder` in both services.
+- Background preparation after the download and after an OS update, plus the one-time recovery.
+- `ModelFiles` gains a file list with subfolders and a symlink, hosted on Hugging Face.
+- An index fingerprint built on the vector space rather than the runtime. Today `WorkerInfo.vectorSource` names the runtime and its precision, so a switch would empty every index, which the measurements show isn't needed. One way: both runtimes report one source for EmbeddingGemma 2 at this revision, and an index made with llama.cpp's current source is adopted as it is.
+- A decision on the App Group cache.
+- The exporter changes stay on our side unless `apple/coreai-models` takes them: the 2048 bucket, and a second image budget whose processor check is skipped.
+
 ## Known limitations
 
 - The XPC services have not been exercised hands-on inside DOKK.app: idle exit, relaunch, and the replayed configuration.

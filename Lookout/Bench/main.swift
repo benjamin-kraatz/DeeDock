@@ -7,6 +7,13 @@ let usage = """
     usage: LookoutBench reference --models <folder> --refs <folder>
            LookoutBench bench --models <folder> [--refs <folder>] [--image <file>]
            LookoutBench index --models <folder> --index <folder> --root <folder>... [--exclude <folder>]...
+                              [--runtime llama|coreai --bundle <folder>]
+           LookoutBench probe-runtime --runtime llama|coreai (--models <folder> | --bundle <folder>)
+                                      [--image <file>] [--vectors <file.json>]
+           LookoutBench compare-vectors --a <file.json> --b <file.json>
+           LookoutBench prepare --bundle <folder>... [--fresh yes]
+           LookoutBench probe-load --runtime llama|coreai (--models <folder> | --bundle <folder>)
+                                   [--kind documents|queries|pictures|photos] [--seconds <n>] [--image <file>]
            LookoutBench estimate --root <folder>...
            LookoutBench combine --models <folder> --index <folder> --cases <file> [--show <n>] [--weight <w>]
            LookoutBench corpus --out <folder> [--count <n>] [--seed <n>]
@@ -18,8 +25,16 @@ let usage = """
            LookoutBench clicks --log <clicks.jsonl>... [--show <n>]
            LookoutBench eval --models <folder> --index <folder> --cases <file>... [--split tune|held|all]
                              [--drop <text>]... [--set <name>=<value>]... [--show <n>] [--json <file>]
+                             [--runtime llama|coreai --bundle <folder>] [--mixed yes]
 
       --models   the folder with embeddinggemma-2-Q8_0.gguf and mmproj-embeddinggemma-2-Q8_0.gguf
+      --runtime  the embedding runtime: llama (default, the vendored llama.cpp) or coreai (Apple's Core AI, a spike)
+      --bundle   a Core AI EmbeddingGemma 2 export (coreai-models' coreai.embedding.export), for --runtime coreai
+      --photo-bundle  a second Core AI export whose image encoder takes 140 soft tokens, for photos
+      --fresh    coreai: with yes, delete Core AI's prepared programs first, so they're prepared again
+      --recover  coreai: with yes, prepare a picture program again once when it fails on the Neural Engine
+      --vectors  probe-runtime: write each input's vector here, for compare-vectors
+      --mixed    eval: with yes, search an index made by the other runtime (do its vectors match?)
       --refs     DigUp's Tests/LlamaRuntimeTests/Reference (photo.jpg, screen.png, speech.wav, vectors.json);
                  bench measures images and checks the reference only with it
       --image    a picture to search with in the picture-search probe (default: macOS's Sonoma wallpaper)
@@ -60,8 +75,21 @@ do {
         try ImageProbe.run(models: arguments.requiredFolder("models"), image: arguments.file("image"))
     case "index":
         guard let index = arguments.folder("index") else { throw BenchFailure("missing --index <folder>") }
-        try IndexCommand.run(models: arguments.requiredFolder("models"), index: index,
+        try IndexCommand.run(runtime: try BenchRuntime(arguments), index: index,
                              roots: arguments.folders("root"), excluded: arguments.folders("exclude"))
+    case "probe-runtime":
+        try RuntimeProbe.run(runtime: try BenchRuntime(arguments), image: arguments.file("image"),
+                             vectorsFile: arguments.file("vectors"))
+    case "probe-load":
+        try RuntimeProbe.load(runtime: try BenchRuntime(arguments), kind: arguments.text("kind") ?? "documents",
+                              seconds: try arguments.number("seconds") ?? 60, image: arguments.file("image"))
+    case "prepare":
+        try PrepareCommand.run(bundles: try arguments.folders("bundle"), fresh: arguments.texts("fresh").contains("yes"))
+    case "compare-vectors":
+        guard let first = arguments.file("a"), let second = arguments.file("b") else {
+            throw BenchFailure("missing --a <file.json> --b <file.json>")
+        }
+        try RuntimeProbe.compare(first, second)
     case "combine":
         guard let cases = arguments.file("cases") else { throw BenchFailure("missing --cases <file>") }
         try CombineProbe.run(models: arguments.requiredFolder("models"), index: arguments.requiredFolder("index"),
@@ -77,10 +105,11 @@ do {
                                      roots: try arguments.folders("root"), cap: Int(try arguments.number("cap") ?? 150),
                                      limit: try arguments.number("limit").map { Int($0) })
     case "eval":
-        try EvalCommand.run(models: arguments.requiredFolder("models"), index: arguments.requiredFolder("index"),
+        try EvalCommand.run(runtime: try BenchRuntime(arguments), index: arguments.requiredFolder("index"),
                             cases: arguments.files("cases"), split: arguments.text("split"),
                             drop: arguments.texts("drop"), sets: arguments.texts("set"),
-                            show: Int(try arguments.number("show") ?? 0), json: arguments.file("json"))
+                            show: Int(try arguments.number("show") ?? 0), json: arguments.file("json"),
+                            mixed: arguments.texts("mixed").contains("yes"))
     case "rerank":
         try RerankCommand.run(models: arguments.requiredFolder("models"), index: arguments.requiredFolder("index"),
                               cases: arguments.files("cases"), drop: arguments.texts("drop"),
