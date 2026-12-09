@@ -166,7 +166,8 @@ final class IndexWork: @unchecked Sendable {
             guard self.sync(indexer, store) else { return }
         }
         if shouldYield(backfill: false) { return }
-        guard LlamaModels.complete(in: URL(fileURLWithPath: configuration.modelsFolder, isDirectory: true)) else {
+        let modelsFolder = URL(fileURLWithPath: configuration.modelsFolder, isDirectory: true)
+        guard CoreAIModels.locate(in: modelsFolder) != nil || LlamaModels.complete(in: modelsFolder) else {
             // Nothing to embed with yet; the app asks for a sync once the download is done.
             settle(.waitingForModel, store)
             return
@@ -233,8 +234,14 @@ final class IndexWork: @unchecked Sendable {
             if indexer == nil || configuration?.options != new.options || configuration?.modelsFolder != new.modelsFolder {
                 indexer?.finish()
                 let made = try Indexer(store: store, options: new.options) {
-                    try LlamaEmbedder(models: LlamaModels.locate(in: URL(fileURLWithPath: new.modelsFolder)),
-                                      textOnly: false, log: try? LookoutPaths.standard.logFile("index-service.log"))
+                    // A Core AI bundle in the models folder runs on the Neural Engine; otherwise llama.cpp. Both
+                    // make the same vectors (one vector source), so the index stays when the bundle comes or goes.
+                    let folder = URL(fileURLWithPath: new.modelsFolder, isDirectory: true)
+                    if let coreAI = CoreAIModels.locate(in: folder) {
+                        return try CoreAIEmbedder(models: coreAI, priority: .utility)
+                    }
+                    return try LlamaEmbedder(models: LlamaModels.locate(in: folder), textOnly: false,
+                                             log: try? LookoutPaths.standard.logFile("index-service.log"))
                 }
                 // A new version may bring a new model: the index starts over by itself (keyword search on names
                 // goes on meanwhile).

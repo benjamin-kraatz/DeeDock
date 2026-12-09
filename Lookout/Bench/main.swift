@@ -11,7 +11,7 @@ let usage = """
            LookoutBench probe-runtime --runtime llama|coreai (--models <folder> | --bundle <folder>)
                                       [--image <file>] [--vectors <file.json>]
            LookoutBench compare-vectors --a <file.json> --b <file.json>
-           LookoutBench prepare --bundle <folder>... [--fresh yes]
+           LookoutBench prepare --bundle <folder> [--fresh yes]
            LookoutBench probe-load --runtime llama|coreai (--models <folder> | --bundle <folder>)
                                    [--kind documents|queries|pictures|photos] [--seconds <n>] [--image <file>]
            LookoutBench estimate --root <folder>...
@@ -29,10 +29,8 @@ let usage = """
 
       --models   the folder with embeddinggemma-2-Q8_0.gguf and mmproj-embeddinggemma-2-Q8_0.gguf
       --runtime  the embedding runtime: llama (default, the vendored llama.cpp) or coreai (Apple's Core AI, a spike)
-      --bundle   a Core AI EmbeddingGemma 2 export (coreai-models' coreai.embedding.export), for --runtime coreai
-      --photo-bundle  a second Core AI export whose image encoder takes 140 soft tokens, for photos
-      --fresh    coreai: with yes, delete Core AI's prepared programs first, so they're prepared again
-      --recover  coreai: with yes, prepare a picture program again once when it fails on the Neural Engine
+      --bundle   a Core AI EmbeddingGemma 2 bundle (CoreAIModels: the iOS export with photos/), for --runtime coreai
+      --fresh    coreai: with yes, delete Core AI's prepared models first, so they're prepared again
       --vectors  probe-runtime: write each input's vector here, for compare-vectors
       --mixed    eval: with yes, search an index made by the other runtime (do its vectors match?)
       --refs     DigUp's Tests/LlamaRuntimeTests/Reference (photo.jpg, screen.png, speech.wav, vectors.json);
@@ -84,7 +82,8 @@ do {
         try RuntimeProbe.load(runtime: try BenchRuntime(arguments), kind: arguments.text("kind") ?? "documents",
                               seconds: try arguments.number("seconds") ?? 60, image: arguments.file("image"))
     case "prepare":
-        try PrepareCommand.run(bundles: try arguments.folders("bundle"), fresh: arguments.texts("fresh").contains("yes"))
+        try PrepareCommand.run(bundle: try arguments.requiredFolder("bundle"),
+                               fresh: arguments.texts("fresh").contains("yes"))
     case "compare-vectors":
         guard let first = arguments.file("a"), let second = arguments.file("b") else {
             throw BenchFailure("missing --a <file.json> --b <file.json>")

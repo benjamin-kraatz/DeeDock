@@ -27,4 +27,12 @@ enum QueryModelLocation {
         }
         return installed
     }
+
+    /// The Core AI bundle to run on, if any: the installed folder's first, then the overrides' (`CoreAIModels`).
+    static func coreAIModels(environment: [String: String] = ProcessInfo.processInfo.environment,
+                             defaults: UserDefaults = .standard) -> CoreAIModels? {
+        let overrides = [environment[environmentKey], defaults.string(forKey: defaultsKey)]
+            .compactMap { $0 }.filter { !$0.isEmpty }.map { URL(fileURLWithPath: $0, isDirectory: true) }
+        return ([ModelFiles.installed] + overrides).lazy.compactMap(CoreAIModels.locate(in:)).first
+    }
 }

@@ -345,7 +345,7 @@ The estimates in onboarding use DigUp's per-file costs, measured on an M4 Pro (`
 
 ## Core AI spike
 
-Planned, not shipped: Lookout still runs on llama.cpp, and the verdict at the end of this section is to switch. On 2026-12-09 `LookoutBench` measured EmbeddingGemma 2 on Apple's Core AI runtime, using bundles exported with `apple/coreai-models` (`coreai.embedding.export embeddinggemma-2`, revision `632d152`). Only the bench links `CoreAIEmbeddings` (`Lookout/Bench/CoreAI/`). `probe-runtime` measures one runtime per process, and `compare-vectors` compares two runs' vectors. `index` and `eval` take `--runtime coreai --bundle <folder>`, and `eval --mixed yes` searches an index that the other runtime made.
+Not shipped yet: Lookout downloads llama.cpp's files and runs on them, unless a Core AI bundle is in its models folder (see **Trying it in DOKK** below). The verdict is to switch. On 2026-12-09 `LookoutBench` measured EmbeddingGemma 2 on Apple's Core AI runtime, using bundles exported with `apple/coreai-models` (`coreai.embedding.export embeddinggemma-2`, revision `632d152`). Both services and the bench link `CoreAIEmbeddings`. The runtime is in `Lookout/Embedding/` (`CoreAIEmbedder`, `CoreAIRuntime`, `CoreAIModels`), the bench commands in `Lookout/Bench/CoreAI/`. `probe-runtime` measures one runtime per process, and `compare-vectors` compares two runs' vectors. `index` and `eval` take `--runtime coreai --bundle <folder>`, and `eval --mixed yes` searches an index that the other runtime made.
 
 Figures are from a second run, after each bundle's one-time preparation. The Mac is the same one the earlier figures came from, and all builds are Release.
 
@@ -391,7 +391,7 @@ During indexing, llama.cpp keeps the GPU at about 16 W. The Neural Engine does t
 - In one process, screenshots take 480 ms and photos 150 ms; llama.cpp takes 537 and 231 ms.
 - Against llama.cpp, every input has cosine ≥ 0.9998: queries, documents, both picture budgets, and documents of 3,600, 6,000 and 7,600 characters. The stock 1,024-token bundle drops to 0.96 on the longest document.
 - Long documents are faster too: 7,600 characters take 235 ms, against 407 ms on llama.cpp.
-- `LookoutBench` takes the photo bundle as `--photo-bundle`.
+- `LookoutBench --bundle` takes the main bundle folder, and finds `photos/` inside it.
 
 **A full index on Core AI.** `index` built the DEE-166 roots (604 files, 6,356 vectors) with each runtime:
 
@@ -411,13 +411,24 @@ On the held split (1,286 cases), all four combinations of index and query runtim
 - **Location:** prepared models go in `~/Library/Caches/coreai-cache/<OS build>/<bundle ID or process name>/<model hash>/<options>/`. The chosen bundle takes 1.1 GB there, for each process that loads it. Each Lookout service has its own bundle ID, so both services together would keep two copies, unless they share an App Group cache (`AIModelCache(appGroup:)`, which needs an entitlement).
 - **OS updates:** the system always deletes prepared models when the OS updates. The default policy also allows deletion when storage runs low.
 - **Preparing ahead:** `LookoutBench prepare` calls `AIModel.specialize` with the options `CoreAIEmbeddings` uses, so a later load finds the result. On an empty cache it took 154 s: 94 s for the text model, 39 s for the screenshot encoder, 20 s for the photo encoder. Its process peaked at 242 MB. After that, a new process loaded in 1.5 s and embedded its first pictures in under a second. A process that loads and prepares at the same time ends up holding about 1 GB until it exits. A service should therefore prepare after the download and after an OS update, then exit.
-- **Code signature:** prepared models belong to the code signature that prepared them. A rebuild with the same team signature keeps them, so app updates should too. A copy with a different signature (ad hoc) recompiles the text model for about 60 s, and its image encoder fails with `failed on neural_engine` (`aned` logs "Model load failed … isPreCompiledModel=1"). Core AI doesn't prepare it again by itself. `--recover yes` shows the fix: drop the models, delete the entries (`AIModelCache.default.deleteEntries(for:)`), load again and retry once. The retry worked, after 106–118 s.
+- **Code signature:** prepared models belong to the code signature that prepared them. A rebuild with the same team signature keeps them, so app updates should too. A copy with a different signature (ad hoc) recompiles the text model for about 60 s, and its image encoder fails with `failed on neural_engine` (`aned` logs "Model load failed … isPreCompiledModel=1"). Core AI doesn't prepare it again by itself. The fix, which `CoreAIRuntime` now applies once per load: drop the models, delete the entries (`AIModelCache.default.deleteEntries(for:)`), load again and retry. In the spike the retry worked, after 106–118 s.
+
+**Trying it in DOKK.** Both services run on Core AI when Lookout's models folder holds a Core AI bundle named `embeddinggemma-2-ios` (`CoreAIModels`: the export, with its `photos/` folder). Without one, they run llama.cpp. A symbolic link works, so a bundle on another disk can be switched on and off:
+
+```sh
+ln -s <bundle folder> ~/Library/Application\ Support/DDock/Lookout-dev/Models/embeddinggemma-2-ios   # Debug app
+rm ~/Library/Application\ Support/DDock/Lookout-dev/Models/embeddinggemma-2-ios                        # back to llama.cpp
+```
+
+Restart DOKK after either step: a service keeps the runtime it loaded until it exits. Core AI reports llama.cpp's vector source (`WorkerInfo.space`), so the index stays when the runtime changes, in either direction.
+
+Each service prepares the models the first time it loads them, and again after an OS update: about 95 s for text, then 20–40 s for each image encoder on its first picture. The app gives a query 10 s, a warm-up 30 s and a picture 20 s. Until preparation finishes, searches show keyword results only and the first picture search fails once. Preparation continues in the service, and after it a load takes about a second. When `~/Library/Caches/coreai-cache/<OS build>/<service bundle ID>/` exists, that service has run on Core AI.
 
 **What a switch involves.** These are known answers to integration questions, not open risks:
-- A `CoreAIEmbedder` in both services.
+- A `CoreAIEmbedder` in both services: done; it runs when the bundle is present (above).
 - Background preparation after the download and after an OS update, plus the one-time recovery.
 - `ModelFiles` gains a file list with subfolders and a symlink, hosted on Hugging Face.
-- An index fingerprint built on the vector space rather than the runtime. Today `WorkerInfo.vectorSource` names the runtime and its precision, so a switch would empty every index, which the measurements show isn't needed. One way: both runtimes report one source for EmbeddingGemma 2 at this revision, and an index made with llama.cpp's current source is adopted as it is.
+- An index fingerprint built on the vector space rather than the runtime: done. `CoreAIEmbedder` reports llama.cpp's vector source through `WorkerInfo.space`, so every existing index is kept.
 - A decision on the App Group cache.
 - The exporter changes stay on our side unless `apple/coreai-models` takes them: the 2048 bucket, and a second image budget whose processor check is skipped.
 

@@ -16,6 +16,8 @@
 		E1A000000000000000000001 /* PostHog in Frameworks */ = {isa = PBXBuildFile; productRef = E1A000000000000000000004 /* PostHog */; };
 		E1A000000000000000000005 /* ClaudeForFoundationModels in Frameworks */ = {isa = PBXBuildFile; productRef = E1A000000000000000000007 /* ClaudeForFoundationModels */; };
 		DEE179000000000000000001 /* CoreAIEmbeddings in Frameworks */ = {isa = PBXBuildFile; productRef = DEE179000000000000000003 /* CoreAIEmbeddings */; };
+		DEE179000000000000000005 /* CoreAIEmbeddings in Frameworks */ = {isa = PBXBuildFile; productRef = DEE179000000000000000004 /* CoreAIEmbeddings */; };
+		DEE179000000000000000007 /* CoreAIEmbeddings in Frameworks */ = {isa = PBXBuildFile; productRef = DEE179000000000000000006 /* CoreAIEmbeddings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -196,11 +198,13 @@
 		DEE125000000000000000222 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			files = (
+				DEE179000000000000000005 /* CoreAIEmbeddings in Frameworks */,
 			);
 		};
 		DEE125000000000000000422 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			files = (
+				DEE179000000000000000007 /* CoreAIEmbeddings in Frameworks */,
 			);
 		};
 /* End PBXFrameworksBuildPhase section */
@@ -409,6 +413,9 @@
 				DEE125000000000000000018 /* ServiceSupport */,
 			);
 			name = LookoutQueryService;
+			packageProductDependencies = (
+				DEE179000000000000000004 /* CoreAIEmbeddings */,
+			);
 			productName = LookoutQueryService;
 			productReference = DEE125000000000000000002 /* LookoutQueryService.xpc */;
 			productType = "com.apple.product-type.xpc-service";
@@ -432,6 +439,9 @@
 				DEE125000000000000000018 /* ServiceSupport */,
 			);
 			name = LookoutIndexService;
+			packageProductDependencies = (
+				DEE179000000000000000006 /* CoreAIEmbeddings */,
+			);
 			productName = LookoutIndexService;
 			productReference = DEE125000000000000000004 /* LookoutIndexService.xpc */;
 			productType = "com.apple.product-type.xpc-service";
@@ -1618,6 +1628,16 @@
 			productName = ClaudeForFoundationModels;
 		};
 		DEE179000000000000000003 /* CoreAIEmbeddings */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = DEE179000000000000000002 /* XCRemoteSwiftPackageReference "coreai-models" */;
+			productName = CoreAIEmbeddings;
+		};
+		DEE179000000000000000004 /* CoreAIEmbeddings */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = DEE179000000000000000002 /* XCRemoteSwiftPackageReference "coreai-models" */;
+			productName = CoreAIEmbeddings;
+		};
+		DEE179000000000000000006 /* CoreAIEmbeddings */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = DEE179000000000000000002 /* XCRemoteSwiftPackageReference "coreai-models" */;
 			productName = CoreAIEmbeddings;
