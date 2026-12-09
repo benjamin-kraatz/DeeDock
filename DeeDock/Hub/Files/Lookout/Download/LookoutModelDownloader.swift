@@ -1,18 +1,21 @@
 import Foundation
 import Observation
 
-/// Downloads EmbeddingGemma 2 for Lookout: `ModelFiles.text`, then `ModelFiles.media`, from Hugging Face at the
-/// pinned revision, each into `LookoutPaths.partialDownloads`, verified, and only then moved into
-/// `LookoutPaths.models`.
+/// Downloads EmbeddingGemma 2 for Lookout: the Core AI bundle's files (`ModelFiles.all`, 1.2 GB) from Hugging Face at
+/// the pinned revision, each into `LookoutPaths.partialDownloads`, verified, and moved into the bundle's staging
+/// folder; with the last one the bundle moves into `LookoutPaths.models` and the llama.cpp files earlier versions
+/// downloaded are deleted (`LookoutModelInstaller`).
 ///
 /// - Resumes: an unfinished file continues with an HTTP range request, also after the app quit
 ///   (`LookoutModelTransfer`).
-/// - Checks the free space first (`LookoutDiskSpace`), about 1 GB for a fresh download.
+/// - Checks the free space first (`LookoutDiskSpace`), about 1.4 GB for a fresh download.
 /// - Reports each file's state and the total progress (`progress`), and `onProgress` for the Hub's download card and
 ///   status chip.
 /// - Reports one `lookout_model_download` per run: completed, failed (with a category) or cancelled.
 ///
-/// It downloads only when asked (onboarding, once the person continues past the folder access step). One exists for
+/// It downloads when asked: onboarding, once the person continues past the folder access step, and at launch (or when
+/// Settings turns Lookout on) for a Lookout set up before it ran on Core AI
+/// (`LookoutSetupCoordinator.resumeModelDownload`). One exists for
 /// the app's lifetime (`LookoutSetupCoordinator` owns it), so closing onboarding doesn't stop a download. Under the
 /// test host and in previews `live()` returns one that never downloads.
 ///
@@ -35,7 +38,7 @@ final class LookoutModelDownloader {
     enum Phase: Equatable, Sendable {
         case idle
         case downloading
-        /// Both files are in place.
+        /// The bundle is in place.
         case finished
         case failed(LookoutDownloadError)
     }
@@ -44,10 +47,13 @@ final class LookoutModelDownloader {
     let files: [ModelFiles.File]
     private(set) var states: [String: FileState] = [:]
     private(set) var phase: Phase = .idle
+    /// The finished bundle is in the models folder (`ModelFiles.isInstalled`). Every file can be verified before
+    /// that: then the next run only finishes the bundle.
+    private(set) var isInstalled = false
 
     /// Runs on the main actor when the overall progress changes by a percent or more, or ends (nil).
     @ObservationIgnored var onProgress: ((Double?) -> Void)?
-    /// Runs on the main actor when both files are in place after a download.
+    /// Runs on the main actor when the bundle is in place after a download.
     @ObservationIgnored var onFinished: (() -> Void)?
 
     @ObservationIgnored private let paths: LookoutPaths
@@ -91,14 +97,14 @@ final class LookoutModelDownloader {
             paths: LookoutPaths(base: FileManager.default.temporaryDirectory.appending(path: "LookoutInertDownload")),
             canDownload: false)
         for file in downloader.files { downloader.states[file.name] = state }
-        if state == .ready { downloader.phase = .finished }
+        if state == .ready { (downloader.isInstalled, downloader.phase) = (true, .finished) }
         return downloader
     }
 
     // MARK: State
 
-    /// Both files are in place.
-    var isReady: Bool { files.allSatisfy { states[$0.name] == .ready } }
+    /// The bundle is in place.
+    var isReady: Bool { isInstalled && files.allSatisfy { states[$0.name] == .ready } }
 
     /// True while a download task runs.
     var isDownloading: Bool { phase == .downloading }
@@ -108,7 +114,7 @@ final class LookoutModelDownloader {
         if case .failed(let error) = phase { error } else { nil }
     }
 
-    /// 0…1 over both files while downloading or verifying; nil otherwise.
+    /// 0…1 over all files while downloading or verifying; nil otherwise.
     var progress: Double? {
         guard isDownloading else { return nil }
         let total = files.reduce(0) { $0 + $1.bytes }
@@ -121,6 +127,44 @@ final class LookoutModelDownloader {
             }
         }
         return min(max(Double(done) / Double(total), 0), 1)
+    }
+
+    /// The files onboarding shows as one row: Words (the text models, the tokenizer and the metadata) or Pictures
+    /// (both image encoders, `ModelFiles.File.isPictures`).
+    struct Part: Identifiable, Equatable {
+        let isPictures: Bool
+        let files: [ModelFiles.File]
+        var id: Bool { isPictures }
+        var bytes: Int64 { files.reduce(0) { $0 + $1.bytes } }
+    }
+
+    /// Words, then pictures; a part without files is left out.
+    var parts: [Part] {
+        [false, true].map { pictures in Part(isPictures: pictures, files: files.filter { $0.isPictures == pictures }) }
+            .filter { !$0.files.isEmpty }
+    }
+
+    /// A part's state: ready when all its files are, checking while one is checked, downloading (bytes so far) while
+    /// any has bytes, and waiting otherwise.
+    func state(of part: Part) -> FileState {
+        let fileStates = part.files.map { states[$0.name] ?? .waiting }
+        if fileStates.allSatisfy({ $0 == .ready }) { return .ready }
+        if fileStates.contains(.verifying) { return .verifying }
+        let received = zip(part.files, fileStates).reduce(Int64(0)) { sum, pair in
+            switch pair.1 {
+            case .downloading(let bytes): sum + bytes
+            case .ready, .verifying: sum + pair.0.bytes
+            case .waiting: sum
+            }
+        }
+        return received > 0 ? .downloading(received: received) : .waiting
+    }
+
+    /// A part's progress over its bytes, 0…1.
+    func fraction(of part: Part) -> Double {
+        guard part.bytes > 0 else { return 0 }
+        let done = part.files.reduce(0.0) { $0 + fraction(of: $1) * Double($1.bytes) }
+        return min(max(done / Double(part.bytes), 0), 1)
     }
 
     /// One file's progress, 0…1.
@@ -136,6 +180,7 @@ final class LookoutModelDownloader {
     /// and a downloader that may not download never reads the disk (its states stay as made).
     func refresh() {
         guard canDownload, !isDownloading else { return }
+        isInstalled = ModelFiles.isInstalled(in: paths.models)
         let missing = Set(ModelFiles.missing(of: files, in: paths.models).map(\.name))
         for file in files {
             if !missing.contains(file.name) {
@@ -146,17 +191,22 @@ final class LookoutModelDownloader {
                 states[file.name] = .waiting
             }
         }
-        if isReady { phase = .finished }
+        if isReady { phase = .finished } else if phase == .finished { phase = .idle }
     }
 
     // MARK: Actions
 
-    /// Starts or resumes the download. Does nothing when it runs already, both files are there, or this downloader
-    /// may not download.
+    /// Starts or resumes the download. Does nothing when it runs already, the bundle is there, or this downloader
+    /// may not download. With the bundle there, it deletes the llama.cpp files a run that stopped before its last
+    /// step left behind.
     func start() {
         guard canDownload, task == nil else { return }
         refresh()
-        guard !isReady else { return }
+        guard !isReady else {
+            let (models, partials) = (paths.models, paths.partialDownloads)
+            Task.detached(priority: .utility) { LookoutModelInstaller.removeLegacy(models: models, partials: partials) }
+            return
+        }
         phase = .downloading
         reportProgress()
         task = Task { [weak self] in await self?.run() }
@@ -184,6 +234,9 @@ final class LookoutModelDownloader {
             for file in files where states[file.name] != .ready {
                 try await fetch(file)
             }
+            try Task.checkCancellation()
+            try await LookoutModelInstaller.finish(into: paths.models, partials: paths.partialDownloads)
+            isInstalled = true
             phase = .finished
             outcome = (.completed, nil)
         } catch is CancellationError {
@@ -259,8 +312,10 @@ final class LookoutModelDownloader {
         onProgress?(progress)
     }
 
+    /// `partialDownloads/<bundle folder>/<path in the bundle>.partial`.
     private func partialURL(of file: ModelFiles.File) -> URL {
-        paths.partialDownloads.appending(path: file.name + ".partial", directoryHint: .notDirectory)
+        paths.partialDownloads.appending(path: ModelFiles.folderName, directoryHint: .isDirectory)
+            .appending(path: file.name + ".partial", directoryHint: .notDirectory)
     }
 
     private func partialSize(of file: ModelFiles.File) -> Int64? {
@@ -269,12 +324,5 @@ final class LookoutModelDownloader {
 
     isolated deinit {
         task?.cancel()
-    }
-}
-
-nonisolated extension ModelFiles {
-    /// The files of `files` that aren't in `folder` yet (`missing(in:)` for any list, so tests can pass fakes).
-    static func missing(of files: [File], in folder: URL) -> [File] {
-        files.filter { !FileManager.default.fileExists(atPath: folder.appendingPathComponent($0.name).path) }
     }
 }

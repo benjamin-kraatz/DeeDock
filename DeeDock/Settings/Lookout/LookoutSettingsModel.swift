@@ -95,7 +95,8 @@ final class LookoutSettingsModel {
     // MARK: Changes
 
     /// "Search by content". Before setup, turning it on opens onboarding instead (the switch stays off until setup
-    /// completes). Turning it off stops Lookout and keeps the index.
+    /// completes). Turning it off stops Lookout and keeps the index. Turning it on downloads the model if it isn't
+    /// there yet (a Lookout set up on llama.cpp and turned off since).
     func setOn(_ on: Bool) {
         guard isSetUp else {
             if on { presentSetup() }
@@ -104,6 +105,7 @@ final class LookoutSettingsModel {
         var settings = settings
         settings.enabled = on
         apply(settings, reporting: .lookoutEnabled, from: AnalyticsValue(isOn), to: AnalyticsValue(on))
+        if on { setup?.resumeModelDownload() }
     }
 
     func setIndexOnBattery(_ on: Bool) {

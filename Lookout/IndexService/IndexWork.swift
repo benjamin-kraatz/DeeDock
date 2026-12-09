@@ -166,7 +166,8 @@ final class IndexWork: @unchecked Sendable {
             guard self.sync(indexer, store) else { return }
         }
         if shouldYield(backfill: false) { return }
-        guard LlamaModels.complete(in: URL(fileURLWithPath: configuration.modelsFolder, isDirectory: true)) else {
+        let modelsFolder = URL(fileURLWithPath: configuration.modelsFolder, isDirectory: true)
+        guard CoreAIModels.locate(in: modelsFolder) != nil else {
             // Nothing to embed with yet; the app asks for a sync once the download is done.
             settle(.waitingForModel, store)
             return
@@ -233,12 +234,15 @@ final class IndexWork: @unchecked Sendable {
             if indexer == nil || configuration?.options != new.options || configuration?.modelsFolder != new.modelsFolder {
                 indexer?.finish()
                 let made = try Indexer(store: store, options: new.options) {
-                    try LlamaEmbedder(models: LlamaModels.locate(in: URL(fileURLWithPath: new.modelsFolder)),
-                                      textOnly: false, log: try? LookoutPaths.standard.logFile("index-service.log"))
+                    let folder = URL(fileURLWithPath: new.modelsFolder, isDirectory: true)
+                    guard let models = CoreAIModels.locate(in: folder) else {
+                        throw WorkerError.notFound("no \(ModelFiles.folderName) in \(folder.path) yet")
+                    }
+                    return try CoreAIEmbedder(models: models, priority: .utility)
                 }
                 // A new version may bring a new model: the index starts over by itself (keyword search on names
-                // goes on meanwhile).
-                made.embedderSource = LlamaEmbedder.modelInfo.vectorSource
+                // goes on meanwhile). Core AI's vectors are the ones llama.cpp made before, so indexes from then stay.
+                made.embedderSource = ModelFiles.vectorSource
                 made.resetOnModelChange = { [status] _, _ in status.update { $0.vectorsChangedAt = Date() } }
                 indexer = made
             }

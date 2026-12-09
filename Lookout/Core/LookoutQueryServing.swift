@@ -30,9 +30,9 @@ import Foundation
     ///
     /// - Parameters:
     ///   - pixels: Packed RGB, 3 bytes a pixel, row by row, `width` × `height`. At most
-    ///     `LlamaEmbedder.queryImageBudget` soft tokens' worth.
+    ///     `IndexOptions.screenshotBudget` soft tokens' worth; at most `photoBudget` goes to the photo encoder.
     ///   - reply: The vector as `QueryVectorRows` data (one row) and a nil error, or nil data and what went wrong,
-    ///     such as a media file that isn't downloaded.
+    ///     such as a model that isn't downloaded.
     func embedPicture(_ pixels: Data, width: Int, height: Int, reply: @escaping @Sendable (Data?, String?) -> Void)
 
     /// Loads the text model and the image encoder now, so the next picture doesn't wait for them (a picture is being

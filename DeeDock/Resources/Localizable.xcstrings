@@ -26537,13 +26537,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lookout stoppt und vergisst, was es gelesen hat. Deine Dateien bleiben, wie sie sind. Wenn du es wieder einrichtest, lädt es das Modell erneut (865 MB)."
+            "value" : "Lookout stoppt und vergisst, was es gelesen hat. Deine Dateien bleiben, wie sie sind. Wenn du es wieder einrichtest, lädt es das Modell erneut (1,2 GB)."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lookout stops and forgets what it has read. Your files stay as they are. Setting it up again downloads the model again (865 MB)."
+            "value" : "Lookout stops and forgets what it has read. Your files stay as they are. Setting it up again downloads the model again (1.2 GB)."
           }
         }
       }
@@ -26735,13 +26735,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ca. 250 MB, ca. 900 MB nach einer Suche mit einem Bild; freigegeben 2 Min. nach dem Schließen des Hubs"
+            "value" : "ca. 300 MB, ca. 450 MB nach einer Suche mit einem Bild; freigegeben 2 Min. nach dem Schließen des Hubs"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "about 250 MB, about 900 MB after searching with a picture; released 2 min after the Hub closes"
+            "value" : "about 300 MB, about 450 MB after searching with a picture; released 2 min after the Hub closes"
           }
         }
       }
@@ -26771,13 +26771,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "EmbeddingGemma 2 · 865 MB · von Hugging Face"
+            "value" : "EmbeddingGemma 2 · 1,2 GB · von Hugging Face"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "EmbeddingGemma 2 · 865 MB · from Hugging Face"
+            "value" : "EmbeddingGemma 2 · 1.2 GB · from Hugging Face"
           }
         }
       }
@@ -27185,13 +27185,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "EmbeddingGemma 2 von Google DeepMind, 865 MB, einmalig. Es läuft auf diesem Mac."
+            "value" : "EmbeddingGemma 2 von Google DeepMind, 1,2 GB, einmalig. Es läuft auf diesem Mac."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "EmbeddingGemma 2 by Google DeepMind, 865 MB, once. It runs on this Mac."
+            "value" : "EmbeddingGemma 2 by Google DeepMind, 1.2 GB, once. It runs on this Mac."
           }
         }
       }
@@ -36425,38 +36425,38 @@
         }
       }
     },
-    "settingsAcknowledgementsLlamaCppDescription" : {
-      "comment" : "Acknowledgements row subtitle. Lookout is DOKK's search by content; MIT is the license name.",
+    "settingsAcknowledgementsCoreAIModelsDescription" : {
+      "comment" : "Acknowledgements row subtitle. Lookout is DOKK's search by content; Neural Engine is Apple's name for that part of the chip; BSD 3-Clause is the license name.",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Führt das Modell von Lookout auf diesem Mac aus. Von den ggml-Autoren. MIT-Lizenz."
+            "value" : "Führt das Modell von Lookout auf der Neural Engine dieses Macs aus. Von Apple. BSD-3-Clause-Lizenz."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Runs Lookout’s model on this Mac. By the ggml authors. MIT License."
+            "value" : "Runs Lookout’s model on this Mac’s Neural Engine. By Apple. BSD 3-Clause License."
           }
         }
       }
     },
-    "settingsAcknowledgementsLlamaCppTitle" : {
-      "comment" : "Acknowledgements row title. llama.cpp is a project's name; keep it.",
+    "settingsAcknowledgementsCoreAIModelsTitle" : {
+      "comment" : "Acknowledgements row title. coreai-models is a project's name; keep it.",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "llama.cpp"
+            "value" : "coreai-models"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "llama.cpp"
+            "value" : "coreai-models"
           }
         }
       }

@@ -21,8 +21,8 @@ struct LookoutDataRemovalTests {
         for folder in [paths.models, paths.partialDownloads, paths.logs, root.appending(path: "Other")] {
             try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
         }
-        let gone = paths.indexFiles.prefix(3) + [paths.models.appending(path: ModelFiles.text.name),
-                                                 paths.models.appending(path: ModelFiles.media.name),
+        let gone = paths.indexFiles.prefix(3) + [paths.models.appending(path: ModelFiles.GGUF.text.name),
+                                                 paths.models.appending(path: ModelFiles.GGUF.media.name),
                                                  paths.partialDownloads.appending(path: "x.gguf.partial")]
         let kept = [paths.logs.appending(path: "index-service.log"), root.appending(path: "Other/notes.txt"),
                     root.appending(path: "index.sqlite")]

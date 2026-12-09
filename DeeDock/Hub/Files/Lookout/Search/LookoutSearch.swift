@@ -20,8 +20,8 @@ final class LookoutSearch {
     enum Phase: Equatable, Sendable {
         /// No query.
         case idle
-        /// Meaning waits for the query encoder's cold start (about 0.4 s, or about 5 s once after an install while
-        /// Metal compiles shaders). Keyword results may already show.
+        /// Meaning waits for the query encoder's cold start (about 1 s, or longer once after the download or an OS
+        /// update while Core AI prepares the model). Keyword results may already show.
         case warming
         /// Keyword results show; meaning is on its way.
         case keywordOnly

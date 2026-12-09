@@ -40,7 +40,7 @@ enum CombineProbe {
         print("index: \(searcher.vectorCount) vectors, \(paths.count) files; \(cases.count) cases")
 
         let llama = try LlamaModels.locate(in: models)
-        guard let media = llama.media else { throw BenchFailure("no \(ModelFiles.media.name) in the models folder") }
+        guard let media = llama.media else { throw BenchFailure("no \(ModelFiles.GGUF.media.name) in the models folder") }
         let embedder = try LlamaEmbedder(models: llama, textOnly: true)
         defer { embedder.close() }
         try embedder.attachMedia(media)

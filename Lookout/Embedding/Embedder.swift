@@ -1,7 +1,7 @@
 // Adapted from DigUp (MIT, © 2026 Abdur Rahim) — https://github.com/ARahim3/DigUp
 
-/// The four calls an embedding runtime answers. Lookout has one runtime, `LlamaEmbedder` (llama.cpp linked into the
-/// service process); the protocol is the seam DigUp's tests and evals use to swap it.
+/// The calls an embedding runtime answers. The services run `CoreAIEmbedder` (Apple's Core AI, on the Neural
+/// Engine); `LookoutBench` also runs `LlamaEmbedder` (llama.cpp, on the GPU), which makes the same vectors.
 ///
 /// One thread at a time: implementations aren't thread-safe, and their owner serializes the calls.
 nonisolated protocol Embedder: AnyObject {

@@ -48,8 +48,8 @@ nonisolated final class Indexer {
     /// bring a new model), and this hears about it. When nil, indexing stops with `fingerprintMismatch`.
     var resetOnModelChange: ((_ indexed: String, _ now: String) -> Void)?
 
-    /// The vector source of the embedders `makeEmbedder` makes, when it's known without starting one (llama.cpp's is:
-    /// `LlamaEmbedder.modelInfo`): then `checkModel()` can notice a new model before anything needs embedding.
+    /// The vector source of the embedders `makeEmbedder` makes, when it's known without starting one
+    /// (`ModelFiles.vectorSource`): then `checkModel()` can notice a new model before anything needs embedding.
     var embedderSource: String?
 
     /// - Throws: The scratch folder can't be created.

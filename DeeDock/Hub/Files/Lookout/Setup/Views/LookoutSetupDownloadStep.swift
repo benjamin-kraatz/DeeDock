@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// Step 4: the model's two files with their progress, "Checking…" while each checksum is verified, then Ready; the
-/// battery choice; and that closing onboarding doesn't stop the download.
+/// Step 4: the model's two parts, words and pictures (`LookoutModelDownloader.Part`), with their progress, "Checking…"
+/// while a checksum is verified, then Ready; the battery choice; and that closing onboarding doesn't stop the
+/// download.
 struct LookoutSetupDownloadStep: View {
     let downloader: LookoutModelDownloader
     let indexOnBattery: Bool
@@ -10,9 +11,9 @@ struct LookoutSetupDownloadStep: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             LookoutSetupHeading(title: .lookoutSetupDownloadTitle, lead: .lookoutSetupDownloadLead)
-            ForEach(downloader.files, id: \.name) { file in
-                LookoutSetupDownloadRow(file: file, state: downloader.states[file.name] ?? .waiting,
-                                        fraction: downloader.fraction(of: file))
+            ForEach(downloader.parts) { part in
+                LookoutSetupDownloadRow(part: part, state: downloader.state(of: part),
+                                        fraction: downloader.fraction(of: part))
             }
             if let error = downloader.error {
                 LookoutSetupDownloadFailure(message: error.message) { downloader.start() }
@@ -27,9 +28,9 @@ struct LookoutSetupDownloadStep: View {
     }
 }
 
-/// One model file: what it's for, its size, and its progress (the mockup's `.dl`).
+/// One part of the model: what it's for, its size, and its progress (the mockup's `.dl`).
 private struct LookoutSetupDownloadRow: View {
-    let file: ModelFiles.File
+    let part: LookoutModelDownloader.Part
     let state: LookoutModelDownloader.FileState
     let fraction: Double
 
@@ -57,12 +58,12 @@ private struct LookoutSetupDownloadRow: View {
         .accessibilityElement(children: .combine)
     }
 
-    private var isWords: Bool { file.name == ModelFiles.text.name }
+    private var isWords: Bool { !part.isPictures }
 
-    /// "Words · 310 MB", the size in the secondary style.
+    /// "Words · 612 MB", the size in the secondary style.
     private var title: AttributedString {
         var text = AttributedString(localized: isWords ? .lookoutSetupDownloadWords : .lookoutSetupDownloadPictures)
-        var size = AttributedString(" · " + file.bytes.formatted(.byteCount(style: .file)))
+        var size = AttributedString(" · " + part.bytes.formatted(.byteCount(style: .file)))
         size.foregroundColor = .secondary
         size.font = .system(size: 12)
         text += size

@@ -39,7 +39,7 @@ nonisolated enum ImageExtractor {
     /// thumbnail went to a PNG (screenshots) or a JPEG at 0.9 (photos) that mtmd decoded again. An ordinary 8-bit RGB
     /// screenshot comes out with the same pixels; a photo now skips that JPEG, as a picture searched with always has.
     /// Grey, 16-bit and transparent images can differ by a step of rounding, which isn't worth embedding everything
-    /// again for (`LlamaEmbedder.vectorVersion` stays).
+    /// again for (the vector source stays).
     ///
     /// - Parameter budget: The soft tokens the picture fills (`IndexOptions.photoBudget`, `screenshotBudget`).
     /// - Throws: `ExtractError.tooSmall` when the longer side is under `minSide`, `unreadable` otherwise.

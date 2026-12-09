@@ -1,8 +1,8 @@
 # Direct / Sparkle distribution for the DeeDock scheme.
 #
-# Esi (release captain) alone dispatches this workflow. There is no
-# schedule, push, or pull_request trigger. A nightly watch, if Esi wants
-# one, is her routine: she runs workflow_dispatch with intent=watch.
+# Benn owns releases: he dispatches this workflow, or an agent he asked
+# for the release does. There is no schedule, push, or pull_request
+# trigger. A nightly watch would be a workflow_dispatch with intent=watch.
 #
 # Job graph:
 #   watch (ubuntu-latest) on every dispatch. Version, secret presence, notes,
@@ -19,8 +19,8 @@
 # Nara and other bots do not dispatch this workflow, bump versions on
 # feature work, hold Sparkle or signing secrets, or publish GitHub Latest.
 # Version bumps, German Sparkle notes, and the English GitHub notes file
-# land in a release-prep PR that Esi merges before she dispatches. On
-# failure, Esi opens a high-priority Linear issue on project or label
+# land in a release-prep PR that is merged before the dispatch. On
+# failure, Benn opens a high-priority Linear issue on project or label
 # release-pipeline and SendToAgent-pings Nara with the failure blob. Do not
 # add Bot-Nara on that issue.
 # Bot-Nara stays on feature tickets only.
@@ -73,7 +73,7 @@ on:
         default: false
 
 # Draft GitHub Release, assets, and an optional Latest publish. Latest stays
-# off unless Esi sets publish_latest on a ship dispatch.
+# off unless publish_latest is set on a ship dispatch.
 permissions:
   contents: write
 
@@ -315,7 +315,7 @@ jobs:
           if [ "$highest_major" -lt 27 ] || [ "${sdk_major:-0}" -lt 27 ]; then
             echo "DDock archives need Xcode 27 and the macOS 27 SDK."
             echo "This xcode-27 runner reports Xcode major=$highest_major macosx SDK=$sdk."
-            echo "The image labeled xcode-27 did not provide that toolchain. Tell Esi and Benn."
+            echo "The image labeled xcode-27 did not provide that toolchain. Tell Benn."
             exit 1
           fi
 
@@ -337,18 +337,6 @@ jobs:
           echo "SPARKLE_BIN=$sparkle_bin" >> "$GITHUB_ENV"
           echo "CLONED_SOURCE_PACKAGES=$cloned" >> "$GITHUB_ENV"
           echo "Found generate_appcast in $sparkle_bin"
-
-      # Upstream CMake runs here, before the Developer ID keychain exists.
-      # The archive's "Build llama.cpp" phases then find the stamp in
-      # Vendor/llama/BUILD and exit at once. The stamp comes only from
-      # values in the script and the patch, so it matches inside xcodebuild.
-      - name: Build llama.cpp before signing material exists
-        run: |
-          set -eu
-          # xcodebuild hands its phases the selected Xcode as DEVELOPER_DIR.
-          # Do the same, or the script falls back to /Applications/Xcode.app.
-          DEVELOPER_DIR="$(xcode-select -p)" /bin/bash scripts/build-llama.sh
-          echo "Vendor/llama/BUILD: $(cat Vendor/llama/BUILD)"
 
       - name: Import Developer ID certificate
         env:
@@ -837,7 +825,7 @@ jobs:
           gh release edit "$RELEASE_TAG" --repo "$GH_REPO" --draft=false --latest
 
   remind-on-failure:
-    name: Remind Esi to file a Linear issue
+    name: Remind Benn to file a Linear issue
     if: ${{ always() && !cancelled() && contains(needs.*.result, 'failure') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -848,7 +836,7 @@ jobs:
       - name: Print Linear follow-up
         run: |
           echo "The Release workflow failed."
-          echo "Esi: open a high-priority Linear issue on project or label release-pipeline."
+          echo "Benn: open a high-priority Linear issue on project or label release-pipeline."
           echo "SendToAgent-ping Nara with the failure blob. Do not add Bot-Nara on that issue."
           echo "Bot-Nara stays on feature tickets only."
           echo "Nara does not cut the release or publish GitHub Latest."

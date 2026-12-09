@@ -1,10 +1,12 @@
 EmbeddingGemma 2, by Google DeepMind
 https://huggingface.co/google/embeddinggemma-2
 
-Lookout runs ggml-org's 8-bit GGUF conversion of EmbeddingGemma 2
-(https://huggingface.co/ggml-org/embeddinggemma-2-GGUF, revision
-bfcd298762cc34d0357ece5ebdd31791a3a374d8). DOKK downloads it once from
-Hugging Face when Lookout is set up; the model isn't part of the app.
+Lookout runs a Core AI conversion of EmbeddingGemma 2 for the Neural Engine
+(https://huggingface.co/benndevx/embeddinggemma-2-coreai, revision
+16c22d31518c8a0f78c56e4de611d19005eb9ef7), made with Apple's coreai-models from
+google/embeddinggemma-2 at revision f9972ac22e696a105c482202646979e33e4b5a1e.
+DOKK downloads it once from Hugging Face when Lookout is set up; the model
+isn't part of the app.
 
 EmbeddingGemma 2 is licensed under the Apache License, Version 2.0, which
 follows. The model card above carries Google's notice for the model.

@@ -40,8 +40,8 @@ final class ClipProcessor {
 
     /// - Parameters:
     ///   - encoder: The query encoder, or nil when there's none (previews, tests without one).
-    ///   - modelsFolder: Where Lookout keeps the model files (`LookoutPaths.models`): which of them are there decides
-    ///     what can be embedded.
+    ///   - modelsFolder: Where Lookout keeps the model files (`LookoutPaths.models`): whether the model is there
+    ///     decides whether anything can be embedded.
     init(store: ClipStore, encoder: @escaping () -> (any LookoutQueryEncoding)?, modelsFolder: URL) {
         self.store = store
         self.encoder = encoder
@@ -118,12 +118,10 @@ final class ClipProcessor {
 
     // MARK: Embedding
 
-    /// The kinds the encoder can embed now: text once the text model is downloaded, pictures once the image encoder
-    /// is too (`ModelFiles`).
+    /// The kinds the encoder can embed now: all of them once the model is downloaded (`ModelFiles.isInstalled`),
+    /// none before.
     private var embeddableKinds: Set<ClipKind> {
-        let missing = Set(ModelFiles.missing(in: modelsFolder).map(\.name))
-        guard !missing.contains(ModelFiles.text.name) else { return [] }
-        return missing.contains(ModelFiles.media.name) ? [.text, .files] : [.text, .files, .picture]
+        ModelFiles.isInstalled(in: modelsFolder) ? [.text, .files, .picture] : []
     }
 
     private func embedWaiting() async {

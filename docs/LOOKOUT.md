@@ -37,7 +37,7 @@ The app code is in `DeeDock/Hub/Files/Lookout/`.
 - `LookoutPowerPolicy` (`Monitoring/`) decides when the backfill may run. See [Power policy](#power-policy).
 - `LookoutProgressTracker` (`Progress/`) turns the statuses into `LookoutEngine.progress`, where reading stands. See [Progress](#progress).
 
-The code both sides share is in `Lookout/`: `Core` holds the index, the crawl rules, the search, and the ranking. `Indexing` holds the extractors, `Embedding` wraps llama.cpp, and `IndexService`, `QueryService`, `ServiceSupport`, and `Bench` hold the two services and the bench.
+The code both sides share is in `Lookout/`: `Core` holds the index, the crawl rules, the search, and the ranking. `Indexing` holds the extractors, `Embedding` runs the model on Core AI, and `IndexService`, `QueryService`, `ServiceSupport`, and `Bench` hold the two services and the bench.
 
 ### Where the data lives
 
@@ -46,11 +46,11 @@ Lookout keeps everything in `~/Library/Application Support/DDock/Lookout/` (`Loo
 | Path | Contents |
 | --- | --- |
 | `index.sqlite`, with `-wal` and `-shm` beside it | The index |
-| `Models/` | The two model files, each only after its checksum matched |
-| `Partial/` | Downloads in progress, as `<name>.partial` |
-| `Logs/` | llama.cpp warnings and errors: `index-service.log` and `query-service.log`. A log over 1 MB keeps its last 256 KB when a service opens it |
+| `Models/embeddinggemma-2-ios/` | The Core AI bundle, once every file's checksum matched. `embeddinggemma-2-ios.incomplete/` holds the verified files until then |
+| `Partial/embeddinggemma-2-ios/` | Downloads in progress, as `<path>.partial` |
+| `Logs/` | Logs from earlier versions, which kept llama.cpp's warnings here. A log over 1 MB keeps its last 256 KB when it's opened |
 
-The crawler never walks `~/Library`, so the index can't index itself.
+Core AI keeps the model it prepared for the Neural Engine (about 1.1 GB) in the services' shared app group, `<team ID>.de.benjaminkraatz.DeeDock.lookout` (`.dev.lookout` for development builds): `~/Library/Group Containers/<group>/Library/Caches/coreai-cache/`. macOS clears it after an OS update and may clear it when storage runs low; the next load prepares the model again. The crawler never walks `~/Library`, so the index can't index itself.
 
 ### From a folder to a result
 
@@ -132,7 +132,7 @@ The picture becomes a chip in the field: its thumbnail, its name or "Pasted pict
 
 DOKK.app reads a dropped or pasted picture itself. A dropped file is opened once, `fstat` on that descriptor must show a regular file of at most 512 MB, and the bytes are read from the same descriptor in `pread`s, never memory-mapped (`LookoutPictureReading.bytes`); a file that can't be checked isn't read. A search that's replaced or cancelled stops the read between 8 MB pieces and doesn't decode. The read and the decode run on a dispatch queue of their own (`LookoutPictureReading.queue`), never on Swift's cooperative thread pool, whose few threads they would otherwise block for the read and the resize. It holds the drag's or the pasteboard's access, and the query service may not be allowed to read where the picture is. `QueryPicture` (`Core/`) sizes it in memory the way the indexer sizes stored pictures. ImageIO decodes straight to at most 1536 px for a screenshot and 1024 px for a photo, upright. The bicubic resize then fills 280 or 140 soft tokens (`ImageSizing`, which moved to `Core/` for this). A pasted picture is sized as a screenshot, and a file as a screenshot when macOS or its name says it is one. The packed RGB pixels go over XPC (`LookoutQueryServing.embedPicture`). Nothing is written to disk on either side, and the vector lives only while its search is current.
 
-The query service loads the image encoder into the text model it already holds (`LlamaEmbedder.attachMedia`), for pictures of up to 280 tokens, which fit its 512-token context. It does so only for the first picture, so a service that only embeds words never loads the 555 MB file. A picture dragged into the Hub from outside DOKK wakes the encoder at once (`warmUpPictureReader`), so it's usually warm by the drop. The idle exit releases both 120 s after the last call. The results bar shows "Waking Lookout's picture reader…" while the encoder loads and "Reading your picture…" while it encodes the picture. Then it says "New picture · read in 0.4 s · not saved".
+The query service runs a picture sized for 140 soft tokens through Core AI's photo encoder, and any other through the 280-token one (`QueryEncoderService.embedPicture`). Each encoder loads on its first picture, so a service that only embeds words never loads either. Loading takes about a second, or 20–40 s once after the download or an OS update while Core AI prepares it; that first picture search can time out, and the next one works. A picture dragged into the Hub from outside DOKK wakes the encoder at once (`warmUpPictureReader`), so it's usually warm by the drop. The idle exit releases both 120 s after the last call. The results bar shows "Waking Lookout's picture reader…" while the encoder loads and "Reading your picture…" while it encodes the picture. Then it says "New picture · read in 0.4 s · not saved".
 
 Find Similar on a file in the index encodes nothing. It reuses a stored vector (`Searcher.similarSource`): the segment a Lookout result matched, such as that PDF page, else the file's picture, else its first segment with a vector. The results bar says "From your index · Page 7 · instant". A picture the index doesn't hold, such as a name result outside the chosen folders, is read like a dropped one.
 
@@ -221,26 +221,27 @@ Closing the card earlier keeps the draft in memory. Opening onboarding again res
 
 ## Model download
 
-`ModelFiles` pins ggml-org's Q8_0 GGUF conversion of EmbeddingGemma 2, `ggml-org/embeddinggemma-2-GGUF` at revision `bfcd298762cc34d0357ece5ebdd31791a3a374d8`.
+`ModelFiles` pins the Core AI bundle of EmbeddingGemma 2, [`benndevx/embeddinggemma-2-coreai`](https://huggingface.co/benndevx/embeddinggemma-2-coreai) at one revision. It is `apple/coreai-models`' iOS export of `google/embeddinggemma-2` (revision `f9972ac`) for the Neural Engine, with two changes described in [Core AI](#core-ai-dee-179): a 2,048-token text function and a 140-token image encoder for photos. Its model card says how it was made.
 
-| File | Bytes | Used for |
-| --- | --- | --- |
-| `embeddinggemma-2-Q8_0.gguf` | 309,855,456 (310 MB) | Text: documents, PDFs, and queries |
-| `mmproj-embeddinggemma-2-Q8_0.gguf` | 554,821,024 (555 MB) | The image and audio encoders |
+| Part | Files | Bytes | Used for |
+| --- | --- | --- | --- |
+| Words | `token_table.aimodel`, `encoder.aimodel`, `tokenizer/`, `metadata.json` | 611,913,422 (612 MB) | Text: documents, PDFs, and queries |
+| Pictures | `image_encoder.aimodel`, `photos/` | 612,580,210 (613 MB) | Screenshots and pages at 280 soft tokens, photos at 140 |
 
-Lookout never uses the F16 files, because the model's activations overflow float16. Changing the revision or a file changes the vectors, and every index would have to embed again.
+The bundle has 16 files, each pinned with its size and SHA-256. `photos/tokenizer` is a link to `../tokenizer`; Hugging Face keeps no links, so the installer makes it.
 
-`LookoutModelDownloader` (`Download/`) downloads only when onboarding's download step appears. It never downloads under the test host or in previews. A run goes like this:
+`LookoutModelDownloader` (`Download/`) downloads when onboarding's download step appears, and, for a Lookout set up before DEE-179, at launch while Lookout is on, or when Settings turns it on (`LookoutSetupCoordinator.resumeModelDownload`). It never downloads under the test host or in previews. A run goes like this:
 
-1. It checks the free space first (`LookoutDiskSpace`): the bytes still to fetch plus 128 MB. A fresh download needs about 1 GB.
-2. It fetches the text file, then the media file, with `URLSession` from Hugging Face's `resolve` URL at the pinned revision. Redirects may go only to `huggingface.co`, `hf.co`, or their subdomains, over HTTPS. Any other redirect stops the download.
-3. It writes into `Partial/<name>.partial` and resumes with an HTTP `Range` request, also after a relaunch. `If-Range` isn't needed, because the files at one revision never change. A `200` answer starts the partial file over. A `416` deletes it and tries once more from the start.
-4. It verifies the size and the SHA-256 in 8 MB pieces, on a dispatch queue of its own rather than Swift's cooperative thread pool (`LookoutBlockingWork`). Stopping the download while it verifies stops between pieces and keeps the partial file, which the next run verifies again. The 555 MB file takes about half a second. Only a verified file moves into `Models/`, so the services never see a partial one. A mismatch deletes the partial file.
-5. When both files are in place, it calls `LookoutEngine.modelDidArrive()`. The engine warms the query encoder, so its first launch compiles the Metal shaders, about 5 s, during the first pass and not on the first search. A running index service is asked to sync, and starts embedding.
+1. It checks the free space first (`LookoutDiskSpace`): the bytes still to fetch plus 128 MB. A fresh download needs about 1.4 GB.
+2. It fetches the files one by one, the large models first, with `URLSession` from Hugging Face's `resolve` URL at the pinned revision. Redirects may go only to `huggingface.co`, `hf.co`, or their subdomains, over HTTPS. Any other redirect stops the download.
+3. It writes into `Partial/embeddinggemma-2-ios/<path>.partial` and resumes with an HTTP `Range` request, also after a relaunch. `If-Range` isn't needed, because the files at one revision never change. A `200` answer starts the partial file over. A `416` deletes it and tries once more from the start.
+4. It verifies the size and the SHA-256 in 8 MB pieces, on a dispatch queue of its own rather than Swift's cooperative thread pool (`LookoutBlockingWork`). Stopping the download while it verifies stops between pieces and keeps the partial file, which the next run verifies again. A 311 MB file takes about a third of a second. A verified file moves into `Models/embeddinggemma-2-ios.incomplete/`. A mismatch deletes the partial file.
+5. With every file there, `LookoutModelInstaller.finish` makes the `photos/tokenizer` link and renames the folder to `Models/embeddinggemma-2-ios/` in one step, so the services never see half a bundle. It then deletes the llama.cpp files earlier versions downloaded (`ModelFiles.GGUF`, 865 MB) and their partial files. A run that stopped between the rename and the cleanup cleans up at the next launch.
+6. It calls `LookoutEngine.modelDidArrive()`. The engine warms the query encoder, and a running index service is asked to sync and starts embedding. The first load prepares the model for the Neural Engine (about 95 s for text, 20–40 s for each image encoder), into the cache both services share, so this happens during the first pass and not on the first search.
 
 Every error has a localized sentence: the connection dropped, Hugging Face answered with another HTTP status, a redirect left Hugging Face, the checksum didn't match, the file arrived incomplete, the file couldn't be saved, or there isn't enough free space. Each offers **Try Again**.
 
-While the download runs and setup isn't complete yet, the Files search shows a download card with a progress bar and the chip reads **Downloading model** with the percentage (`HubFilesModel.lookoutDisplayStatus`). A click on the chip resumes onboarding at the download step. If Lookout is set up but the model files are missing, the index service still syncs, so file names stay searchable, and the status is **Downloading model** as well.
+While the download runs and setup isn't complete yet, the Files search shows a download card with a progress bar and the chip reads **Downloading model** with the percentage (`HubFilesModel.lookoutDisplayStatus`). A click on the chip resumes onboarding at the download step. If Lookout is set up but the bundle is missing, which is how a Lookout set up on llama.cpp starts after the update, the index service still syncs, so file names stay searchable, and the status is **Downloading model** as well. The index stays: Core AI's vectors are llama.cpp's (`ModelFiles.vectorSource`), so nothing embeds again.
 
 ## Settings
 
@@ -250,7 +251,7 @@ While the download runs and setup isn't complete yet, the Files search shows a d
 - **The progress card** (`Settings/Lookout/Progress/`). `LookoutProgressCard` draws a `LookoutProgressDisplay`: a value with the phase (counting, reading, up to date, paused with its reason, waiting for a drive, failed), files done and total, whether the total is final, files remaining, the reading rate and estimated time left, per-kind counts, when the last pass finished, and skipped and failed files with their reasons. `LookoutSettingsModel.progress` reads `LookoutEngine.progress` (see [Progress](#progress)), or a pinned sample in previews; what's nil, such as the time left before the pace is steady, the card leaves out. `LookoutProgressFormatting` holds the phrasing: the percentage rounds down and reaches 100 % only when done; the time left rounds to minutes, to five minutes past an hour, and to hours past ten. The summary is one accessibility element with the phase as its label and the numbers as its value. **Pause** and **Resume** call `LookoutEngine.pause()` and `resume()`.
 - **Folders.** Each folder shows how many of its files are searchable by content, and the card shows the total. A folder that isn't connected shows **Not connected · results return when it's back**: its index is kept, and its results return once the drive is connected. A folder macOS doesn't let Lookout read shows **Not allowed** with **Open Settings**. **Remove** takes a folder out, and the service drops its files from the index. **Add folder…** reads the picked folder right away, in the foreground, so macOS's prompt appears in context. DOKK adds the folder only when the read is allowed. The refusal rules match onboarding.
 - **Read files on battery too.** Its subtitle says that reading still waits in Low Power Mode or when the Mac is warm.
-- **Model**, **Index on disk**, and **Memory while searching.** Index on disk is the database plus its write-ahead log. The memory row reads "about 250 MB, about 900 MB after searching with a picture; released 2 min after the Hub closes": the query service holds 215 MB with the text model and about 900 MB once the picture reader is loaded, and the app's vectors add about 30 MB.
+- **Model**, **Index on disk**, and **Memory while searching.** Index on disk is the database plus its write-ahead log. The memory row reads "about 300 MB, about 450 MB after searching with a picture; released 2 min after the Hub closes": the query service holds about 270 MB with the text model and about 420 MB once both image encoders are loaded, and the app's vectors add about 30 MB.
 - **Read everything again.** Calls `resetIndex()` on the service, which queues every file again and drops their vectors. Names stay searchable meanwhile. The row is disabled while Lookout isn't running.
 - **Delete index and model.** Asks first. DOKK then stops a running download and forgets onboarding's draft. The row turns into **Deleting…** while the engine calls `closeIndex(reply:)` and waits up to 30 s (`LookoutEngine.closeTimeout`). The service drops a batch it has read but not committed yet, or finishes the commit it's in, closes its store and the model, and only then answers. Nothing is deleted without that answer: on a timeout or a lost connection, Settings says Lookout is still reading files, and Lookout, its settings, and its files stay as they were. The settings return to their defaults, so Lookout is not set up any more. `LookoutDataRemoval` deletes `index.sqlite` and the files beside it, `Models/`, and `Partial/`. It leaves `Logs/` and the person's own files alone. Setting Lookout up again downloads the model again.
 - The privacy line.
@@ -264,14 +265,14 @@ The privacy line in onboarding and Settings reads: "Lookout reads only the folde
 - Lookout reads only the chosen folders. The services never ask for folder access. macOS's prompts come from DOKK.app, in onboarding's access step or after **Add folder…** in Settings.
 - A picture searched with is read in memory and never saved. The app sends its pixels to the query service, which keeps nothing once it has answered.
 - The index and the model stay on this Mac, in the folder above.
-- The only network request is the one-time model download from Hugging Face. It asks for two fixed files at a pinned revision and sends nothing about the person's files.
+- The only network request is the one-time model download from Hugging Face. It asks for the bundle's fixed files at a pinned revision and sends nothing about the person's files.
 - Usage analytics carry counts and closed tokens only, never paths, file names, query text, or scores. [Analytics](ANALYTICS.md) lists the Lookout events.
 - The first pass's feed shows file names on this Mac only.
 - The index service's own error text can name a file. It goes to the logs only and never to analytics.
 
-## Build llama.cpp
+## Build llama.cpp (LookoutBench only)
 
-`scripts/build-llama.sh` builds llama.cpp tag `b11461` with `scripts/llama.cpp-no-logits.patch`, copied from DigUp. Without the patch, every input token costs 1 MiB of logits that an embedding model never produces. The Run Script phases of `LookoutIndexService`, `LookoutQueryService`, and `LookoutBench` call the script on every build. A stamp in `Vendor/llama/BUILD` makes it do nothing once the build is there. The stamp holds the tag, the patch's checksum, and the deployment target, and it's written only after a patched build succeeds. When parallel targets run it, one builds and the others wait on a lock.
+DOKK.app and its services no longer contain llama.cpp. `LookoutBench` keeps it (`Lookout/Bench/Llama/`), to compare runtimes and check reference vectors. `scripts/build-llama.sh` builds llama.cpp tag `b11461` with `scripts/llama.cpp-no-logits.patch`, copied from DigUp. Without the patch, every input token costs 1 MiB of logits that an embedding model never produces. `LookoutBench`'s Run Script phase calls the script on every build. A stamp in `Vendor/llama/BUILD` makes it do nothing once the build is there. The stamp holds the tag, the patch's checksum, and the deployment target, and it's written only after a patched build succeeds. When parallel targets run it, one builds and the others wait on a lock.
 
 The patch counts as applied only when it reverses cleanly. Otherwise the script resets `Vendor/llama.cpp` to the tag, removes untracked files there, and applies the patch. If the patch doesn't apply to the tag, the build fails with an error that names it.
 
@@ -286,7 +287,9 @@ The script builds arm64 static libraries for macOS 27 with Metal on, and combine
 
 Move to a new tag only if `LookoutBench reference` passes on it. If it fails, keep the tag, or bump `LlamaEmbedder.vectorVersion` and write new reference vectors. Every index then embeds again.
 
-During development, the query service can load the model from another folder when the installed `Models/` folder has no text model. It reads the `LOOKOUT_MODELS` environment variable, then the `LookoutModelsFolder` default in the service's own domain:
+### Loading the model from another folder
+
+During development, the query service can load the bundle from another models folder when the installed `Models/` folder has none (`QueryModelLocation`). It reads the `LOOKOUT_MODELS` environment variable, then the `LookoutModelsFolder` default in the service's own domain:
 
 ```sh
 defaults write <app identifier>.LookoutQueryService LookoutModelsFolder <folder>
@@ -305,7 +308,7 @@ LookoutBench index --models <folder> --index <folder> --root <folder>... [--excl
 LookoutBench estimate --root <folder>...
 ```
 
-- `--models` is the folder with both GGUF files.
+- `--models` is the folder with both GGUF files (`ModelFiles.GGUF`); `--runtime coreai --bundle <folder>` runs the Core AI bundle instead, where a command takes it.
 - `--refs` is DigUp's `Tests/LlamaRuntimeTests/Reference` folder, with `photo.jpg`, `screen.png`, `speech.wav`, and `vectors.json`. Those files are not in this repository.
 - `--index` is the folder `index.sqlite` goes in. It is created when missing and is never the app's folder unless you pass that.
 - `--root` and `--exclude` can be repeated.
@@ -322,7 +325,7 @@ The commands:
 
 ## Measured performance
 
-Phase 0 measured the encoder figures on an M4 with a Release build. The indexing figure comes from phase 1a's bench run on a test folder. The picture-search figures come from four `LookoutBench probe-image` and `bench` runs on the same M4 with a Release build on 2026-10-12, with Sonoma.heic and 10 warm runs per size.
+These figures are llama.cpp's, which Lookout ran until DEE-179; [Core AI](#core-ai-dee-179) has the current runtime's. Phase 0 measured the encoder figures on an M4 with a Release build. The indexing figure comes from phase 1a's bench run on a test folder. The picture-search figures come from four `LookoutBench probe-image` and `bench` runs on the same M4 with a Release build on 2026-10-12, with Sonoma.heic and 10 warm runs per size.
 
 | Measure | Result |
 | --- | --- |
@@ -343,9 +346,9 @@ Phase 0 measured the encoder figures on an M4 with a Release build. The indexing
 
 The estimates in onboarding use DigUp's per-file costs, measured on an M4 Pro (`Estimator.Costs`).
 
-## Core AI spike
+## Core AI (DEE-179)
 
-Planned, not shipped: Lookout still runs on llama.cpp, and the verdict at the end of this section is to switch. On 2026-12-09 `LookoutBench` measured EmbeddingGemma 2 on Apple's Core AI runtime, using bundles exported with `apple/coreai-models` (`coreai.embedding.export embeddinggemma-2`, revision `632d152`). Only the bench links `CoreAIEmbeddings` (`Lookout/Bench/CoreAI/`). `probe-runtime` measures one runtime per process, and `compare-vectors` compares two runs' vectors. `index` and `eval` take `--runtime coreai --bundle <folder>`, and `eval --mixed yes` searches an index that the other runtime made.
+Since DEE-179, both services run on Core AI, and the app downloads the bundle ([Model download](#model-download)). On 2026-12-09 `LookoutBench` measured EmbeddingGemma 2 on Apple's Core AI runtime, using bundles exported with `apple/coreai-models` (`coreai.embedding.export embeddinggemma-2`, revision `632d152`). Both services and the bench link `CoreAIEmbeddings`. The runtime is in `Lookout/Embedding/` (`CoreAIEmbedder`, `CoreAIRuntime`, `CoreAIModels`), the bench commands in `Lookout/Bench/CoreAI/`. `probe-runtime` measures one runtime per process, and `compare-vectors` compares two runs' vectors. `index` and `eval` take `--runtime coreai --bundle <folder>`, and `eval --mixed yes` searches an index that the other runtime made.
 
 Figures are from a second run, after each bundle's one-time preparation. The Mac is the same one the earlier figures came from, and all builds are Release.
 
@@ -391,7 +394,7 @@ During indexing, llama.cpp keeps the GPU at about 16 W. The Neural Engine does t
 - In one process, screenshots take 480 ms and photos 150 ms; llama.cpp takes 537 and 231 ms.
 - Against llama.cpp, every input has cosine ≥ 0.9998: queries, documents, both picture budgets, and documents of 3,600, 6,000 and 7,600 characters. The stock 1,024-token bundle drops to 0.96 on the longest document.
 - Long documents are faster too: 7,600 characters take 235 ms, against 407 ms on llama.cpp.
-- `LookoutBench` takes the photo bundle as `--photo-bundle`.
+- `LookoutBench --bundle` takes the main bundle folder, and finds `photos/` inside it.
 
 **A full index on Core AI.** `index` built the DEE-166 roots (604 files, 6,356 vectors) with each runtime:
 
@@ -411,15 +414,15 @@ On the held split (1,286 cases), all four combinations of index and query runtim
 - **Location:** prepared models go in `~/Library/Caches/coreai-cache/<OS build>/<bundle ID or process name>/<model hash>/<options>/`. The chosen bundle takes 1.1 GB there, for each process that loads it. Each Lookout service has its own bundle ID, so both services together would keep two copies, unless they share an App Group cache (`AIModelCache(appGroup:)`, which needs an entitlement).
 - **OS updates:** the system always deletes prepared models when the OS updates. The default policy also allows deletion when storage runs low.
 - **Preparing ahead:** `LookoutBench prepare` calls `AIModel.specialize` with the options `CoreAIEmbeddings` uses, so a later load finds the result. On an empty cache it took 154 s: 94 s for the text model, 39 s for the screenshot encoder, 20 s for the photo encoder. Its process peaked at 242 MB. After that, a new process loaded in 1.5 s and embedded its first pictures in under a second. A process that loads and prepares at the same time ends up holding about 1 GB until it exits. A service should therefore prepare after the download and after an OS update, then exit.
-- **Code signature:** prepared models belong to the code signature that prepared them. A rebuild with the same team signature keeps them, so app updates should too. A copy with a different signature (ad hoc) recompiles the text model for about 60 s, and its image encoder fails with `failed on neural_engine` (`aned` logs "Model load failed … isPreCompiledModel=1"). Core AI doesn't prepare it again by itself. `--recover yes` shows the fix: drop the models, delete the entries (`AIModelCache.default.deleteEntries(for:)`), load again and retry once. The retry worked, after 106–118 s.
+- **Code signature:** prepared models belong to the code signature that prepared them. A rebuild with the same team signature keeps them, so app updates should too. A copy with a different signature (ad hoc) recompiles the text model for about 60 s, and its image encoder fails with `failed on neural_engine` (`aned` logs "Model load failed … isPreCompiledModel=1"). Core AI doesn't prepare it again by itself. The fix, which `CoreAIRuntime` now applies once per load: drop the models, delete the entries (`AIModelCache.default.deleteEntries(for:)`), load again and retry. In the spike the retry worked, after 106–118 s.
 
-**What a switch involves.** These are known answers to integration questions, not open risks:
-- A `CoreAIEmbedder` in both services.
-- Background preparation after the download and after an OS update, plus the one-time recovery.
-- `ModelFiles` gains a file list with subfolders and a symlink, hosted on Hugging Face.
-- An index fingerprint built on the vector space rather than the runtime. Today `WorkerInfo.vectorSource` names the runtime and its precision, so a switch would empty every index, which the measurements show isn't needed. One way: both runtimes report one source for EmbeddingGemma 2 at this revision, and an index made with llama.cpp's current source is adopted as it is.
-- A decision on the App Group cache.
-- The exporter changes stay on our side unless `apple/coreai-models` takes them: the 2048 bucket, and a second image budget whose processor check is skipped.
+**Running in DOKK.** Both services load `Models/embeddinggemma-2-ios` (`CoreAIModels`, `CoreAIEmbedder`). A bundle linked there by hand also works, and then nothing is downloaded. Core AI reports llama.cpp's vector source (`ModelFiles.vectorSource`), so indexes made on llama.cpp stay.
+
+Both services prepare into one shared cache: the app group the services' entitlement names (`LookoutService.entitlements`, `LOOKOUT_APP_GROUP` in `LookoutService.xcconfig`), read from their Info.plist (`LookoutAppGroup`) by `CoreAIRuntime.cache`. `CoreAIEmbeddings` loads only into Core AI's default cache, one per bundle identifier, which would keep two 1.1 GB copies. DOKK therefore pins a fork, [`benjamin-kraatz/coreai-models-dokk`](https://github.com/benjamin-kraatz/coreai-models-dokk) (branch `codex/dokk-app-group-cache`), which is upstream `632d152` plus `CoreAIEmbeddingModel(resourcesAt:cache:)`. Drop the fork when upstream takes a cache.
+
+The first load after the download, and after each OS update, prepares the models: about 95 s for text, then 20–40 s for each image encoder on its first picture. The app gives a query 10 s and a picture 20 s, so until then searches show keyword results and the first picture search may fail once; a warm-up gets 180 s. Preparation continues in the service, and after it a load takes about a second.
+
+**Exporter changes.** The 2048 bucket and the second image budget with its processor check skipped stay on our side unless `apple/coreai-models` takes them.
 
 ## Known limitations
 
@@ -434,12 +437,13 @@ On the held split (1,286 cases), all four combinations of index and query runtim
 - The progress card and the chip's wash have been rendered from samples only, never seen following a real first pass.
 - The engine can pause reading, but no control offers it yet.
 - Settings has no controls for skipped subfolders or file types yet.
-- Release signing and notarization of the nested XPC services, and a CMake step in CI, are pending with Esi.
+- The services' App Group entitlement hasn't been through a Developer ID export and notarization yet.
+- The Core AI download, the move into place, the cleanup of llama.cpp's files, and two services preparing into one cache have not been exercised live in DOKK.app.
 
 ## Credits
 
 **Settings → General → Acknowledgements** credits all three with their verbatim license texts, bundled from `DeeDock/Resources/Lookout/`.
 
 - [DigUp](https://github.com/ARahim3/DigUp), MIT, © 2026 Abdur Rahim. Lookout adapts its indexer, its ranking, and its crawl rules. `DigUpLicense.txt`.
-- [llama.cpp](https://github.com/ggml-org/llama.cpp), MIT, © 2023–2026 the ggml authors. The embedding runtime built into both services. `LlamaCppLicense.txt`.
+- [coreai-models](https://github.com/apple/coreai-models), BSD 3-Clause, © 2026 Apple Inc. Its `CoreAIEmbeddings` package runs the model in both services, and its exporter made the bundle. `CoreAIModelsLicense.txt`. `LookoutBench` also builds [llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT), which DOKK.app doesn't ship.
 - [EmbeddingGemma 2](https://huggingface.co/google/embeddinggemma-2), Apache 2.0, by Google DeepMind. The model Lookout downloads. `EmbeddingGemmaLicense.txt`.

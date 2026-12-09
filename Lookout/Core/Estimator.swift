@@ -9,7 +9,8 @@ import Foundation
 /// folder list.
 nonisolated enum Estimator {
     /// Seconds of indexing per unit, measured 2026-10-07 by DigUp on an M4 Pro with llama.cpp (Q8_0), reading files
-    /// while the model embeds (a full index of its 365-file testbed: 160 s, per-kind sums below).
+    /// while the model embeds (a full index of its 365-file testbed: 160 s, per-kind sums below). Core AI on the
+    /// Neural Engine takes about the same for pictures and half as long for documents (DEE-179), so estimates err long.
     struct Costs: Sendable {
         var image = 0.12              // 140 tokens, decode included
         var screenshot = 0.32         // 280 tokens; its OCR (0.24 s) runs alongside and sets the pace

@@ -1,10 +1,10 @@
 // Adapted from DigUp (MIT, © 2026 Abdur Rahim) — https://github.com/ARahim3/DigUp
 
-/// How the reference sizes an image for the vision encoder, so llama.cpp sees the same pixels.
+/// How the reference sizes an image for the vision encoder, so the encoder sees the same pixels.
 ///
-/// mtmd (llama.cpp's multimodal library) fixes the token budget per context, and each context loads the encoder
-/// weights; it also rescales only images outside its range, while the reference always fills the budget. So images are
-/// resized here, and mtmd takes them as they are. Checked against Pillow bit for bit.
+/// Images are resized here, once, to fill their budget; Core AI's image encoders then take them as they are
+/// (`CoreAIEmbedder`). llama.cpp's mtmd, which Lookout ran before, rescaled only images outside its range. Checked
+/// against Pillow bit for bit.
 nonisolated enum ImageSizing {
     /// transformers' Gemma 4 image processor: scale to fill `budget` soft tokens (each 3 × 3 patches of 16 px) keeping
     /// the aspect ratio, each side rounded down to a multiple of 48 px.
