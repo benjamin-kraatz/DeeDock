@@ -67,8 +67,7 @@ nonisolated extension Indexer {
                         results: inout [(String, String?)]) throws {
         guard !ready.isEmpty else { return }
         let worker = try fullWorker()
-        let vectors = try worker.embedImages(ready.map(\.image.path),
-                                             budget: screenshot ? options.screenshotBudget : options.photoBudget)
+        let vectors = try worker.embedPictures(ready.map(\.image.picture))
         try store.db.transaction {
             for (position, item) in ready.enumerated() {
                 let file = batch[item.slot]

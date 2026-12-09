@@ -56,7 +56,7 @@ The crawler never walks `~/Library`, so the index can't index itself.
 
 1. The person chooses folders in onboarding or Settings. The engine sends the index service a `LookoutIndexConfiguration` with the folders, the skips, and the locations of the index and the models.
 2. The service syncs. `Crawler` walks the folders and reads metadata only, and `Rules` decides what each file is. One Spotlight query per folder adds last-used dates, so recently used files are read first.
-3. The indexer extracts text from documents and PDFs and runs Vision OCR on screenshots. It renders PDF pages that have little text. It embeds text, pictures, and rendered pages with EmbeddingGemma 2.
+3. The indexer extracts text from documents and PDFs and runs Vision OCR on screenshots. It renders PDF pages that have little text. It embeds text, pictures, and rendered pages with EmbeddingGemma 2. Photos and screenshots are decoded and sized for the encoder in memory, on the thread that reads the next batch while the model embeds this one (`ImageExtractor.prepare`, the same sizing as a picture to search with). They never pass through a file on disk, which saved about 90 ms of CPU per screenshot (a PNG encode and decode, 2026-12-09). Rendered PDF pages still go through a PNG in the indexer's scratch folder.
 4. The service writes to SQLite: an FTS5 table with Porter stemming over file names, folder names, OCR text, and page and document text, and one 768-dimension float16 vector per segment.
 5. `LookoutIndexReader` reads the index, and `Searcher` ranks files and folders.
 6. The Files tab lists the hits in the Lookout section with an excerpt, the kind, and why each one matched.

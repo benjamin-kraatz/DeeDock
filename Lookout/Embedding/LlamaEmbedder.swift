@@ -148,11 +148,16 @@ nonisolated final class LlamaEmbedder: Embedder {
     ///
     /// - Throws: `WorkerError.failed` without the image encoder, `LlamaError` for pixels that don't fit or don't encode.
     func embedImage(pixels: [UInt8], width: Int, height: Int) throws -> [Float] {
+        try pixels.withUnsafeBufferPointer { try embedImage(pixels: $0, width: width, height: height) }
+    }
+
+    /// `embedImage(pixels:width:height:)` over borrowed bytes, so a caller holding `Data` needn't copy it first.
+    private func embedImage(pixels: UnsafeBufferPointer<UInt8>, width: Int, height: Int) throws -> [Float] {
         guard media != nil else { throw WorkerError.failed("the image encoder isn't loaded") }
-        guard width > 0, height > 0, pixels.count == width * height * 3 else {
+        guard width > 0, height > 0, pixels.count == width * height * 3, let base = pixels.baseAddress else {
             throw LlamaError("\(pixels.count) bytes aren't a \(width)×\(height) RGB picture")
         }
-        guard let bitmap = mtmd_bitmap_init(UInt32(width), UInt32(height), pixels) else {
+        guard let bitmap = mtmd_bitmap_init(UInt32(width), UInt32(height), base) else {
             throw LlamaError("can't make a bitmap of the picture")
         }
         defer { mtmd_bitmap_free(bitmap) }
@@ -186,6 +191,18 @@ nonisolated final class LlamaEmbedder: Embedder {
         guard media != nil else { throw WorkerError.failed("this embedder was started text-only") }
         guard Self.budgets.contains(budget) else { throw WorkerError.failed("budget must be one of \(Self.budgets)") }
         return paths.map { path in embedding { try embedMedia(path, image: true, budget: budget) } }
+    }
+
+    func embedPictures(_ pictures: [QueryPicture]) throws -> [Embedding] {
+        guard media != nil else { throw WorkerError.failed("the image encoder isn't loaded") }
+        return pictures.map { picture in
+            embedding {
+                try picture.pixels.withUnsafeBytes { raw in
+                    try embedImage(pixels: raw.bindMemory(to: UInt8.self), width: picture.width,
+                                   height: picture.height)
+                }
+            }
+        }
     }
 
     func embedAudio(_ paths: [String]) throws -> [Embedding] {

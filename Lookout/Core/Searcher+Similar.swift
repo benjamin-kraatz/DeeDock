@@ -1,3 +1,4 @@
+import Accelerate
 import Foundation
 
 /// Searching with a vector: a picture someone dropped or pasted, or a file already in the index (Find Similar), alone
@@ -182,7 +183,7 @@ nonisolated extension Searcher {
             ORDER BY s.id = ? DESC, s.kind = 'image' DESC, s.id LIMIT 1
             """, [.text(path), .int(preferredSegment ?? -1)]) { row in
             guard let blob = row.blob(3), blob.count == rowBytes else { return }
-            let vector = blob.withUnsafeBytes { raw in raw.bindMemory(to: Float16.self).map(Float.init) }
+            let vector = Vectors.floats(fromHalfBlob: blob)
             let kind = SegmentKind(rawValue: row.text(0) ?? "") ?? .chunk
             let loc = row.isNull(2) ? nil : Int(row.double(2))
             source = LookoutSimilarSource(vector: vector, modality: Modality(rawValue: row.text(1) ?? "") ?? .text,
@@ -209,6 +210,7 @@ nonisolated extension Searcher {
             var count = 0
         }
         var text: [String: Sum] = [:], pictures: [String: Sum] = [:]
+        var row = [Float](repeating: 0, count: Vectors.dimension)   // one stored vector as float32, reused
         // SQLite caps the number of bound values per statement; 500 stays far below every build's limit.
         let sorted = paths.sorted()
         for start in stride(from: 0, to: sorted.count, by: 500) {
@@ -217,13 +219,14 @@ nonisolated extension Searcher {
             try store.db.query("""
                 SELECT f.path, s.modality, s.vec FROM segments s JOIN files f ON f.id = s.file
                 WHERE f.path IN (\(marks)) AND s.vec IS NOT NULL ORDER BY s.id
-                """, chunk.map { .text($0) }) { row in
-                guard let path = row.text(0), let blob = row.blob(2), blob.count == rowBytes else { return }
-                let isPicture = Modality(rawValue: row.text(1) ?? "") == .image
+                """, chunk.map { .text($0) }) { found in
+                guard let path = found.text(0), let blob = found.blob(2), blob.count == rowBytes else { return }
+                let isPicture = Modality(rawValue: found.text(1) ?? "") == .image
                 var sum = (isPicture ? pictures[path] : text[path]) ?? Sum()
                 guard sum.count < segmentLimit else { return }
-                blob.withUnsafeBytes { raw in
-                    for (index, half) in raw.bindMemory(to: Float16.self).enumerated() { sum.vector[index] += Float(half) }
+                Vectors.convert(halfBlob: blob, into: &row)
+                sum.vector.withUnsafeMutableBufferPointer { total in
+                    vDSP_vadd(total.baseAddress!, 1, row, 1, total.baseAddress!, 1, vDSP_Length(Vectors.dimension))
                 }
                 sum.count += 1
                 if isPicture { pictures[path] = sum } else { text[path] = sum }
