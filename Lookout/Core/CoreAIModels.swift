@@ -9,9 +9,7 @@ import Foundation
 /// (`../encoder.aimodel`) and a `tokenizer` link to `../tokenizer`. Core AI keys its prepared models by each file's
 /// hash, so the photo bundle reuses the text models the main bundle prepared.
 ///
-/// While Lookout still downloads llama.cpp's files, a bundle placed here (or linked here) switches both services to
-/// Core AI; without one they run llama.cpp. The two runtimes' vectors are the same space (`WorkerInfo.vectorSource`),
-/// so switching keeps the index.
+/// The app downloads it (`ModelFiles`) and both services load it. A bundle placed or linked here by hand works too.
 nonisolated struct CoreAIModels: Sendable, Equatable {
     /// The folder's name inside a models folder.
     static let folderName = "embeddinggemma-2-ios"

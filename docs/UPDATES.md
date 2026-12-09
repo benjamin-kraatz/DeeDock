@@ -8,13 +8,13 @@ DOKK ships only as a notarized Developer ID download. There is no App Store or T
 
 ## Who publishes
 
-Esi is the release captain. Esi alone dispatches the [Release workflow](../.github/workflows/release.yml) from **Actions → Release → Run workflow**. The workflow has no `schedule`, push, or pull_request trigger. If Esi wants a nightly watch, that is her routine, not a GitHub cron.
+Benn owns releases. The [Release workflow](../.github/workflows/release.yml) is dispatched from **Actions → Release → Run workflow**, by Benn or by an agent he asked for the release. The workflow has no `schedule`, push, or pull_request trigger. A nightly watch would be a routine, not a GitHub cron.
 
-Nara and other bots do not dispatch Release, bump `MARKETING_VERSION` or `CURRENT_PROJECT_VERSION` on feature work, hold Sparkle or signing secrets, or publish GitHub Latest. Version bumps, German Sparkle notes, and the English GitHub notes file belong in a separate release-prep PR. Esi merges that PR before she dispatches.
+Nara and other bots do not dispatch Release, bump `MARKETING_VERSION` or `CURRENT_PROJECT_VERSION` on feature work, hold Sparkle or signing secrets, or publish GitHub Latest. Version bumps, German Sparkle notes, and the English GitHub notes file belong in a separate release-prep PR. It is merged before the dispatch.
 
 `intent=watch` is an optional dry-run on `ubuntu-latest`. It prints the version, secret presence, and notes check. It does not start `xcode-27`.
 
-`intent=ship` preflights on Linux, then archives on `xcode-27`, then opens a draft GitHub Release back on `ubuntu-latest`. It does not publish Latest unless Esi sets `publish_latest`. The first smoke path stays draft-only. The [manual archive path](#prepare-the-release) stays valid.
+`intent=ship` preflights on Linux, then archives on `xcode-27`, then opens a draft GitHub Release back on `ubuntu-latest`. It does not publish Latest unless `publish_latest` is set. The first smoke path stays draft-only. The [manual archive path](#prepare-the-release) stays valid.
 
 GitHub Release body is English only, from `docs/releases/<MARKETING_VERSION>-github.md`. Sparkle release notes are German only, from `docs/releases/<MARKETING_VERSION>.md`. See [Release notes](#release-notes).
 
@@ -126,7 +126,7 @@ Keep an encrypted backup. On another release machine, use the same account with 
 
 With explicit authorization, install an older Developer ID signed and notarized build, then update to a newer signed build through a staging feed. Verify relaunch, saved dock settings, manual checks, automatic-check consent and persistence, offline errors, invalid signatures, read-only installation locations, and reminders while another app has focus. Confirm German text, keyboard access, and menu availability during an active update.
 
-Compilation and bundle inspection do not establish these runtime behaviors. `intent=watch` never publishes. `intent=ship` opens a draft only. Latest stays off until Esi sets `publish_latest`. The workflow never writes a key backup.
+Compilation and bundle inspection do not establish these runtime behaviors. `intent=watch` never publishes. `intent=ship` opens a draft only. Latest stays off until `publish_latest` is set. The workflow never writes a key backup.
 
 ## Release notes
 
@@ -164,9 +164,9 @@ Older published notes stay as they were published. Do not rewrite them. A Sparkl
 
 The [Release workflow](../.github/workflows/release.yml) is `workflow_dispatch` only. It splits cheap checks from the Mac archive.
 
-Esi dispatches it. She chooses `intent=watch` for a dry-run, or `intent=ship` after the release-prep PR is on `main`. Leave **publish_latest** unchecked.
+Benn dispatches it, or an agent he asked for the release. Choose `intent=watch` for a dry-run, or `intent=ship` after the release-prep PR is on `main`. Leave **publish_latest** unchecked unless the release should go out as Latest.
 
-Release-prep is a separate PR. It raises `CURRENT_PROJECT_VERSION` and `MARKETING_VERSION` only in `Configuration/App.xcconfig`, adds German Sparkle notes at `docs/releases/<MARKETING_VERSION>.md`, and adds the English GitHub body at `docs/releases/<MARKETING_VERSION>-github.md`. Confirm `DeeDock.xcodeproj/project.pbxproj` target build settings inherit those keys instead of repeating them. Esi merges that PR before she dispatches. Feature work does not bump those versions.
+Release-prep is a separate PR. It raises `CURRENT_PROJECT_VERSION` and `MARKETING_VERSION` only in `Configuration/App.xcconfig`, adds German Sparkle notes at `docs/releases/<MARKETING_VERSION>.md`, and adds the English GitHub body at `docs/releases/<MARKETING_VERSION>-github.md`. Confirm `DeeDock.xcodeproj/project.pbxproj` target build settings inherit those keys instead of repeating them. It is merged before the dispatch. Feature work does not bump those versions.
 
 **watch** (`ubuntu-latest`). Every dispatch runs this job. `intent=watch` stops here. It reads `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` from `Configuration/App.xcconfig`, reports the seven secrets by name, requires `docs/releases/<MARKETING_VERSION>.md` for ship, and reports `has_github_notes` for `docs/releases/<MARKETING_VERSION>-github.md`. It also reports whether `docs/releases/<MARKETING_VERSION>-comic.md` and any `panel-0N.png` files exist. Ship fails when the German notes file is missing. Ship also fails when `-github.md` is missing, unless the Sparkle notes still contain `## English`. A missing comic does not fail watch or ship. It does not archive, import a certificate, or start `xcode-27`.
 
@@ -174,13 +174,12 @@ Release-prep is a separate PR. It raises `CURRENT_PROJECT_VERSION` and `MARKETIN
 
 1. Confirm the image has Xcode 27 and the macOS 27 SDK.
 2. Resolve Sparkle tools from the pinned 2.9.6 package (`generate_appcast` under the cloned `artifacts/sparkle` tree).
-3. Build llama.cpp with `scripts/build-llama.sh`, so upstream CMake runs before any signing material is on the runner. The archive's `Build llama.cpp` phases then find the stamp in `Vendor/llama/BUILD` and do nothing.
-4. Import `DEVELOPER_ID_APPLICATION_CERTIFICATE` into a temporary keychain. The job deletes that keychain when it finishes.
-5. Archive the `DeeDock` scheme for Release with Developer ID and hardened runtime.
-6. Export with a generated Developer ID options plist, then `xcrun notarytool submit ... --apple-id --password --team-id --wait`, then `stapler staple`. Nested Sparkle code stays signed. The job does not weaken hardened runtime.
-7. Verify `codesign --deep --strict` and `stapler validate`.
-8. Build `DDock.zip` with `ditto`, copy the German notes to `DDock.md`, copy a What’s New comic to `DDock-comic.md` plus flat `panel-0N.png` files when that comic exists, and run `generate_appcast --ed-key-file - --maximum-deltas 0`. Do not stage `-github.md` in that directory.
-9. Upload `DDock.zip`, `appcast.xml`, `DDock.md`, version metadata, and any staged comic files as a workflow artifact.
+3. Import `DEVELOPER_ID_APPLICATION_CERTIFICATE` into a temporary keychain. The job deletes that keychain when it finishes.
+4. Archive the `DeeDock` scheme for Release with Developer ID and hardened runtime.
+5. Export with a generated Developer ID options plist, then `xcrun notarytool submit ... --apple-id --password --team-id --wait`, then `stapler staple`. Nested Sparkle code stays signed. The job does not weaken hardened runtime.
+6. Verify `codesign --deep --strict` and `stapler validate`.
+7. Build `DDock.zip` with `ditto`, copy the German notes to `DDock.md`, copy a What’s New comic to `DDock-comic.md` plus flat `panel-0N.png` files when that comic exists, and run `generate_appcast --ed-key-file - --maximum-deltas 0`. Do not stage `-github.md` in that directory.
+8. Upload `DDock.zip`, `appcast.xml`, `DDock.md`, version metadata, and any staged comic files as a workflow artifact.
 
 Do not run those archive steps in parallel.
 
@@ -188,9 +187,9 @@ Do not run those archive steps in parallel.
 
 `publish_latest` defaults to false. Turn it on only after Benn confirms a Latest cut. The first smoke path must stay a draft.
 
-`xcode-27` is a GitHub-hosted macOS image. Each job gets a fresh, ephemeral VM, and nothing on disk carries over between jobs. DDock still needs Xcode 27 and the macOS 27 SDK. If the image reports an older toolchain, archive fails and tells Esi and Benn. Developer ID import uses a temporary keychain inside the job.
+`xcode-27` is a GitHub-hosted macOS image. Each job gets a fresh, ephemeral VM, and nothing on disk carries over between jobs. DDock still needs Xcode 27 and the macOS 27 SDK. If the image reports an older toolchain, archive fails and tells Benn. Developer ID import uses a temporary keychain inside the job.
 
-On failure, Esi opens a high-priority Linear issue on project or label `release-pipeline` and SendToAgent-pings Nara with the failure blob. Do not add label `Bot-Nara` on that issue. `Bot-Nara` stays on feature tickets only. Nara does not dispatch Release, bump versions on feature work, hold secrets, or publish Latest.
+On failure, Benn opens a high-priority Linear issue on project or label `release-pipeline` and SendToAgent-pings Nara with the failure blob. Do not add label `Bot-Nara` on that issue. `Bot-Nara` stays on feature tickets only. Nara does not dispatch Release, bump versions on feature work, hold secrets, or publish Latest.
 
 ## Secrets checklist
 

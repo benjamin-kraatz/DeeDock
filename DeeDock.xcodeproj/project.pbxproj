@@ -12,12 +12,12 @@
 		DEC140000000000000000201 /* DOKK Sample Plugin Extension.appex in Embed ExtensionKit Extensions */ = {isa = PBXBuildFile; fileRef = DEC140000000000000000212 /* DOKK Sample Plugin Extension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		DEE125000000000000000301 /* LookoutQueryService.xpc in Embed XPC Services */ = {isa = PBXBuildFile; fileRef = DEE125000000000000000002 /* LookoutQueryService.xpc */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		DEE125000000000000000304 /* LookoutIndexService.xpc in Embed XPC Services */ = {isa = PBXBuildFile; fileRef = DEE125000000000000000004 /* LookoutIndexService.xpc */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-		DEE400000000000000000001 /* Sparkle-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = DEE400000000000000000002 /* Sparkle-LICENSE.txt */; };
-		E1A000000000000000000001 /* PostHog in Frameworks */ = {isa = PBXBuildFile; productRef = E1A000000000000000000004 /* PostHog */; };
-		E1A000000000000000000005 /* ClaudeForFoundationModels in Frameworks */ = {isa = PBXBuildFile; productRef = E1A000000000000000000007 /* ClaudeForFoundationModels */; };
 		DEE179000000000000000001 /* CoreAIEmbeddings in Frameworks */ = {isa = PBXBuildFile; productRef = DEE179000000000000000003 /* CoreAIEmbeddings */; };
 		DEE179000000000000000005 /* CoreAIEmbeddings in Frameworks */ = {isa = PBXBuildFile; productRef = DEE179000000000000000004 /* CoreAIEmbeddings */; };
 		DEE179000000000000000007 /* CoreAIEmbeddings in Frameworks */ = {isa = PBXBuildFile; productRef = DEE179000000000000000006 /* CoreAIEmbeddings */; };
+		DEE400000000000000000001 /* Sparkle-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = DEE400000000000000000002 /* Sparkle-LICENSE.txt */; };
+		E1A000000000000000000001 /* PostHog in Frameworks */ = {isa = PBXBuildFile; productRef = E1A000000000000000000004 /* PostHog */; };
+		E1A000000000000000000005 /* ClaudeForFoundationModels in Frameworks */ = {isa = PBXBuildFile; productRef = E1A000000000000000000007 /* ClaudeForFoundationModels */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -399,7 +399,6 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = DEE125000000000000000210 /* Build configuration list for PBXNativeTarget "LookoutQueryService" */;
 			buildPhases = (
-				DEE125000000000000000220 /* Build llama.cpp */,
 				DEE125000000000000000221 /* Sources */,
 				DEE125000000000000000222 /* Frameworks */,
 				DEE125000000000000000223 /* Resources */,
@@ -424,7 +423,6 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = DEE125000000000000000410 /* Build configuration list for PBXNativeTarget "LookoutIndexService" */;
 			buildPhases = (
-				DEE125000000000000000420 /* Build llama.cpp */,
 				DEE125000000000000000421 /* Sources */,
 				DEE125000000000000000422 /* Frameworks */,
 				DEE125000000000000000423 /* Resources */,
@@ -475,7 +473,7 @@
 				81630C8DE54D7D27B0AA3138 /* XCRemoteSwiftPackageReference "Sparkle" */,
 				E1A000000000000000000003 /* XCRemoteSwiftPackageReference "posthog-ios" */,
 				E1A000000000000000000006 /* XCRemoteSwiftPackageReference "ClaudeForFoundationModels" */,
-				DEE179000000000000000002 /* XCRemoteSwiftPackageReference "coreai-models" */,
+				DEE179000000000000000002 /* XCRemoteSwiftPackageReference "coreai-models-dokk" */,
 			);
 			preferredProjectObjectVersion = 90;
 			productRefGroup = 000000000000000000000020 /* Products */;
@@ -558,36 +556,6 @@
 			);
 		};
 		DEE125000000000000000120 /* Build llama.cpp */ = {
-			isa = PBXShellScriptBuildPhase;
-			alwaysOutOfDate = 1;
-			inputPaths = (
-				"$(SRCROOT)/scripts/build-llama.sh",
-				"$(SRCROOT)/scripts/llama.cpp-no-logits.patch",
-			);
-			name = "Build llama.cpp";
-			shellPath = /bin/sh;
-			shellScript = (
-				"# A no-op once Vendor/llama/BUILD matches the pinned tag and patch (about 20 ms). It runs on every build",
-				"# instead of declaring outputs, because several targets run it and two declaring the same output would fail.",
-				"/bin/bash \"${SRCROOT}/scripts/build-llama.sh\"",
-			);
-		};
-		DEE125000000000000000220 /* Build llama.cpp */ = {
-			isa = PBXShellScriptBuildPhase;
-			alwaysOutOfDate = 1;
-			inputPaths = (
-				"$(SRCROOT)/scripts/build-llama.sh",
-				"$(SRCROOT)/scripts/llama.cpp-no-logits.patch",
-			);
-			name = "Build llama.cpp";
-			shellPath = /bin/sh;
-			shellScript = (
-				"# A no-op once Vendor/llama/BUILD matches the pinned tag and patch (about 20 ms). It runs on every build",
-				"# instead of declaring outputs, because several targets run it and two declaring the same output would fail.",
-				"/bin/bash \"${SRCROOT}/scripts/build-llama.sh\"",
-			);
-		};
-		DEE125000000000000000420 /* Build llama.cpp */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			inputPaths = (
@@ -1364,16 +1332,13 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
-				HEADER_SEARCH_PATHS = "$(SRCROOT)/Vendor/llama/include";
 				INFOPLIST_FILE = "Configuration/LookoutQueryService-Info.plist";
-				LIBRARY_SEARCH_PATHS = "$(SRCROOT)/Vendor/llama/lib";
 				MACOSX_DEPLOYMENT_TARGET = 27.0;
 				SDKROOT = macosx;
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = macosx;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
-				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/Lookout/CLlama";
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 			};
@@ -1388,16 +1353,13 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
-				HEADER_SEARCH_PATHS = "$(SRCROOT)/Vendor/llama/include";
 				INFOPLIST_FILE = "Configuration/LookoutQueryService-Info.plist";
-				LIBRARY_SEARCH_PATHS = "$(SRCROOT)/Vendor/llama/lib";
 				MACOSX_DEPLOYMENT_TARGET = 27.0;
 				SDKROOT = macosx;
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = macosx;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
-				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/Lookout/CLlama";
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 			};
@@ -1412,16 +1374,13 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
-				HEADER_SEARCH_PATHS = "$(SRCROOT)/Vendor/llama/include";
 				INFOPLIST_FILE = "Configuration/LookoutQueryService-Info.plist";
-				LIBRARY_SEARCH_PATHS = "$(SRCROOT)/Vendor/llama/lib";
 				MACOSX_DEPLOYMENT_TARGET = 27.0;
 				SDKROOT = macosx;
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = macosx;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
-				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/Lookout/CLlama";
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 			};
@@ -1436,16 +1395,13 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
-				HEADER_SEARCH_PATHS = "$(SRCROOT)/Vendor/llama/include";
 				INFOPLIST_FILE = "Configuration/LookoutIndexService-Info.plist";
-				LIBRARY_SEARCH_PATHS = "$(SRCROOT)/Vendor/llama/lib";
 				MACOSX_DEPLOYMENT_TARGET = 27.0;
 				SDKROOT = macosx;
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = macosx;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
-				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/Lookout/CLlama";
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 			};
@@ -1460,16 +1416,13 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
-				HEADER_SEARCH_PATHS = "$(SRCROOT)/Vendor/llama/include";
 				INFOPLIST_FILE = "Configuration/LookoutIndexService-Info.plist";
-				LIBRARY_SEARCH_PATHS = "$(SRCROOT)/Vendor/llama/lib";
 				MACOSX_DEPLOYMENT_TARGET = 27.0;
 				SDKROOT = macosx;
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = macosx;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
-				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/Lookout/CLlama";
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 			};
@@ -1484,16 +1437,13 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
-				HEADER_SEARCH_PATHS = "$(SRCROOT)/Vendor/llama/include";
 				INFOPLIST_FILE = "Configuration/LookoutIndexService-Info.plist";
-				LIBRARY_SEARCH_PATHS = "$(SRCROOT)/Vendor/llama/lib";
 				MACOSX_DEPLOYMENT_TARGET = 27.0;
 				SDKROOT = macosx;
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = macosx;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
-				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/Lookout/CLlama";
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 			};
@@ -1585,6 +1535,14 @@
 				version = 2.9.6;
 			};
 		};
+		DEE179000000000000000002 /* XCRemoteSwiftPackageReference "coreai-models-dokk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/benjamin-kraatz/coreai-models-dokk.git";
+			requirement = {
+				kind = revision;
+				revision = 72ec005814985ee1ee001d37f3169ac3305633b1;
+			};
+		};
 		E1A000000000000000000003 /* XCRemoteSwiftPackageReference "posthog-ios" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/PostHog/posthog-ios.git";
@@ -1601,14 +1559,6 @@
 				revision = e4c8203fc88b5268712df7a00c2fdd26671b1360;
 			};
 		};
-		DEE179000000000000000002 /* XCRemoteSwiftPackageReference "coreai-models" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/apple/coreai-models";
-			requirement = {
-				kind = revision;
-				revision = 632d152c7adee98af0f0a9a5d6dde1fbd8c1afd0;
-			};
-		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -1616,6 +1566,21 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 81630C8DE54D7D27B0AA3138 /* XCRemoteSwiftPackageReference "Sparkle" */;
 			productName = Sparkle;
+		};
+		DEE179000000000000000003 /* CoreAIEmbeddings */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = DEE179000000000000000002 /* XCRemoteSwiftPackageReference "coreai-models-dokk" */;
+			productName = CoreAIEmbeddings;
+		};
+		DEE179000000000000000004 /* CoreAIEmbeddings */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = DEE179000000000000000002 /* XCRemoteSwiftPackageReference "coreai-models-dokk" */;
+			productName = CoreAIEmbeddings;
+		};
+		DEE179000000000000000006 /* CoreAIEmbeddings */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = DEE179000000000000000002 /* XCRemoteSwiftPackageReference "coreai-models-dokk" */;
+			productName = CoreAIEmbeddings;
 		};
 		E1A000000000000000000004 /* PostHog */ = {
 			isa = XCSwiftPackageProductDependency;
@@ -1626,21 +1591,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = E1A000000000000000000006 /* XCRemoteSwiftPackageReference "ClaudeForFoundationModels" */;
 			productName = ClaudeForFoundationModels;
-		};
-		DEE179000000000000000003 /* CoreAIEmbeddings */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = DEE179000000000000000002 /* XCRemoteSwiftPackageReference "coreai-models" */;
-			productName = CoreAIEmbeddings;
-		};
-		DEE179000000000000000004 /* CoreAIEmbeddings */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = DEE179000000000000000002 /* XCRemoteSwiftPackageReference "coreai-models" */;
-			productName = CoreAIEmbeddings;
-		};
-		DEE179000000000000000006 /* CoreAIEmbeddings */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = DEE179000000000000000002 /* XCRemoteSwiftPackageReference "coreai-models" */;
-			productName = CoreAIEmbeddings;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

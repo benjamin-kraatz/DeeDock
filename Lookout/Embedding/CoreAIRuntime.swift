@@ -9,9 +9,11 @@ import Foundation
 /// make Lookout's `Embedding` ambiguous in any file that sees both.
 ///
 /// **Preparation.** On first use, Core AI prepares (specializes) each model for this Mac's Neural Engine and keeps the
-/// result in `~/Library/Caches/coreai-cache/<OS build>/<bundle ID>/`. The first time takes about 95 s for the text
-/// models and 20–40 s for each image encoder; later loads take about a second. OS updates always clear it, and so can
-/// low storage. A prepared model only loads for the code signature that prepared it: a build signed differently fails
+/// result in a cache (`cache`). The first time takes about 95 s for the text models and 20–40 s for each image encoder;
+/// later loads take about a second. OS updates always clear the cache, and so can low storage. Both services name
+/// the same app group in their Info.plist (`LookoutAppGroup`, from `LookoutService.xcconfig`), so they share one
+/// prepared copy (about 1.1 GB) in the group's container; without that entitlement (the bench) it's the process's own
+/// default cache. A prepared model only loads for the code signature that prepared it: a build signed differently fails
 /// on the Neural Engine with a generic error, and Core AI doesn't prepare it again by itself. So a call that fails
 /// on the Neural Engine drops the models, deletes their cache entries (`AIModelCache.deleteEntries(for:)`), loads
 /// again and retries, once per runtime.
@@ -74,11 +76,21 @@ nonisolated final class CoreAIRuntime {
 
     // MARK: Preparing
 
-    /// Deletes Core AI's prepared models (every specialization) for each `.aimodel` the bundles name, so the next load
-    /// prepares them again. An entry a loaded model still holds can't be deleted; it's skipped.
+    /// Where prepared models go: the app group's cache when this process's Info.plist names one (`LookoutAppGroup`)
+    /// and its signature carries that group, otherwise Core AI's default cache for this process.
+    static let cache: AIModelCache = {
+        if let group = Bundle.main.object(forInfoDictionaryKey: "LookoutAppGroup") as? String, !group.isEmpty,
+           let shared = AIModelCache(appGroup: group) {
+            return shared
+        }
+        return .default
+    }()
+
+    /// Deletes Core AI's prepared models in `cache` (every specialization) for each `.aimodel` the bundles name, so
+    /// the next load prepares them again. An entry a loaded model still holds can't be deleted; it's skipped.
     static func forgetPrepared(_ models: CoreAIModels) {
         for (_, url, _) in components(of: models) {
-            try? AIModelCache.default.deleteEntries(for: url)
+            try? cache.deleteEntries(for: url)
         }
     }
 
@@ -97,9 +109,11 @@ nonisolated final class CoreAIRuntime {
                 if unit == "gpu" { options.expectFrequentReshapes = true }
                 return options
             }()
-            let cached = (try? AIModelCache.default.model(for: url, options: options)) != nil
+            let cached = (try? cache.model(for: url, options: options)) != nil
             let started = Date()
-            try blocking(priority: .utility) { _ = try await AIModel.specialize(contentsOf: url, options: options) }
+            try blocking(priority: .utility) {
+                _ = try await AIModel.specialize(contentsOf: url, options: options, cache: cache)
+            }
             each(name, unit, Date().timeIntervalSince(started), cached)
         }
     }
@@ -107,13 +121,13 @@ nonisolated final class CoreAIRuntime {
     // MARK: Helpers
 
     private func load() throws {
-        let (bundle, photoBundle, priority) = (models.bundle, models.photos, priority)
+        let (bundle, photoBundle, priority, cache) = (models.bundle, models.photos, priority, Self.cache)
         let main = try Self.blocking(priority: priority) {
-            QueuedEmbeddingModel(try await CoreAIEmbeddingModel(resourcesAt: bundle))
+            QueuedEmbeddingModel(try await CoreAIEmbeddingModel(resourcesAt: bundle, cache: cache))
         }
         _ = try Self.blocking(priority: priority) { try await main.embed(texts: ["task: search result | query: warm up"]) }
         let photos = try Self.blocking(priority: priority) {
-            QueuedEmbeddingModel(try await CoreAIEmbeddingModel(resourcesAt: photoBundle))
+            QueuedEmbeddingModel(try await CoreAIEmbeddingModel(resourcesAt: photoBundle, cache: cache))
         }
         (self.main, self.photos) = (main, photos)
     }

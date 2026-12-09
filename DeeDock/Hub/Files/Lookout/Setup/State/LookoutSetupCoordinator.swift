@@ -69,6 +69,17 @@ final class LookoutSetupCoordinator {
         return LookoutSetupCoordinator(engine: engine, downloader: .live(), inspector: inspector, picker: picker)
     }
 
+    // MARK: Launch
+
+    /// At launch, and when Settings turns Lookout on: a Lookout set up before it ran on Core AI has llama.cpp's files
+    /// but not the bundle, so it downloads the bundle now (searches find names and words meanwhile, and the index
+    /// stays). With the bundle in place, this only deletes llama.cpp's files if they're still there. It downloads
+    /// nothing while Lookout is off, and before setup, when onboarding downloads.
+    func resumeModelDownload() {
+        guard engine.settings.isActive || downloader.isReady else { return }
+        downloader.start()
+    }
+
     // MARK: Presenting
 
     /// Shows onboarding over the Hub, at the step the person left (`LookoutSetupDraft.resumeStep`). Does nothing
@@ -255,8 +266,8 @@ final class LookoutSetupCoordinator {
 
     // MARK: Setup
 
-    /// Applies setup as the first pass starts: the engine starts reading at once, and the query encoder warms so its
-    /// first launch (Metal shader compilation, about 5 s) happens during the first pass.
+    /// Applies setup as the first pass starts: the engine starts reading at once, and the query encoder warms so the
+    /// model's one-time preparation for the Neural Engine (about 95 s) happens during the first pass.
     private func commit() {
         engine.apply(draft.settings(from: engine.settings))
         engine.warmQueryEncoder()

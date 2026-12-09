@@ -94,6 +94,6 @@ Read `docs/UPDATES.md` when the task is the Release workflow, Sparkle publishing
 
 Release-prep bumps `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` only in `Configuration/App.xcconfig`. `DeeDock.xcodeproj/project.pbxproj` target build settings inherit those keys from the xcconfig.
 
-Esi alone dispatches Release. Agents do not bump versions on feature work, dispatch the workflow, hold secrets, or publish Latest. `watch` is Esi's dry-run. `ship` opens a draft. `publish_latest` stays false until Esi confirms.
+Benn owns releases. Agents dispatch Release, merge a release-prep PR, or publish Latest only when Benn asks for a release in the current task. Agents never bump versions on feature work or hold secrets. `watch` is the dry-run. `ship` opens a draft. `publish_latest` stays false unless Benn asked for the release to go out.
 
-Esi routes pipeline failures by creating the Linear `release-pipeline` issue and SendToAgent-pinging Nara with the failure blob. `Bot-Nara` stays on feature tickets only.
+Benn routes pipeline failures by creating the Linear `release-pipeline` issue and SendToAgent-pinging Nara with the failure blob. `Bot-Nara` stays on feature tickets only.

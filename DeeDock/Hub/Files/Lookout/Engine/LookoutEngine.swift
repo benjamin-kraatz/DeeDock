@@ -264,9 +264,9 @@ final class LookoutEngine {
     }
 
     /// Warms the query encoder now, whether or not Lookout runs yet. Onboarding calls this when the model has
-    /// arrived and when the first pass starts: the encoder's very first launch compiles its Metal shaders (about
-    /// 5 s), and that should happen while the first pass runs, not on the first search. The encoder exits 120 s
-    /// after its last call, so a later search may still pay the ordinary cold start (about 0.4 s).
+    /// arrived and when the first pass starts: the model's very first load prepares it for the Neural Engine (about
+    /// 95 s), and that should happen while the first pass runs, not on the first search. The encoder exits 120 s
+    /// after its last call, so a later search may still pay the ordinary cold start (about 1 s).
     func warmQueryEncoder() {
         guard canRun else { return }
         startWarmUp()

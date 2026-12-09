@@ -3,11 +3,12 @@ import Foundation
 import ImageIO
 
 /// EmbeddingGemma 2 on Apple's Core AI runtime, on the Neural Engine (`CoreAIRuntime`, `CoreAIModels`): the runtime
-/// both services use when a Core AI bundle is in their models folder, in place of `LlamaEmbedder`.
+/// both services run.
 ///
-/// DEE-179 measured it against llama.cpp: about 420 MB with every model loaded against 975 MB, documents twice as fast
-/// at a seventh of the energy, and vectors at cosine ≥ 0.9998 for every kind of input, with the same eval score. So it
-/// reports llama.cpp's vector source, and an index made with either runtime serves the other.
+/// DEE-179 measured it against llama.cpp, which Lookout ran before: about 420 MB with every model loaded against
+/// 975 MB, documents twice as fast at a seventh of the energy, and vectors at cosine ≥ 0.9998 for every kind of input,
+/// with the same eval score. So it reports llama.cpp's vector source (`ModelFiles.vectorSource`), and indexes made
+/// with llama.cpp stay.
 ///
 /// Texts go in framed by `Prompts`, as for llama.cpp (the bundle adds no prompt of its own). Pictures sized for 140
 /// soft tokens (photos) go to the photo encoder, all others to the 280-token one. Audio isn't in the bundle.
@@ -16,7 +17,7 @@ nonisolated final class CoreAIEmbedder: Embedder {
     static let modelInfo = WorkerInfo(model: "google/embeddinggemma-2", revision: ModelFiles.revision,
                                       runtime: "coreai-neural-engine", dtype: "float16", dim: Vectors.dimension,
                                       textOnly: false, loadSeconds: nil,
-                                      space: LlamaEmbedder.modelInfo.vectorSource)
+                                      space: ModelFiles.vectorSource)
 
     private(set) var info: WorkerInfo
     private let runtime: CoreAIRuntime
@@ -84,7 +85,7 @@ nonisolated final class CoreAIEmbedder: Embedder {
         kCGImageSourceShouldCacheImmediately: true,
     ]
 
-    /// One input's vector, or why it has none, as `LlamaEmbedder` reports it.
+    /// One input's vector, or why it has none.
     private static func embedding(_ make: () throws -> [Float]) -> Embedding {
         do {
             return Embedding(vector: try make(), error: nil)

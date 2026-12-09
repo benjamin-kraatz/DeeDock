@@ -3,9 +3,10 @@ import Foundation
 import Testing
 @testable import DeeDock
 
-/// `LookoutModelDownloader` against a fake Hugging Face (`LookoutFakeModelServer`) and tiny fake files: a file gets
-/// its final name only once its checksum matches, a mismatch is rejected, an interrupted file resumes with a range
-/// request, and a full disk stops the download before it starts. Nothing here reaches the network.
+/// `LookoutModelDownloader` against a fake Hugging Face (`LookoutFakeModelServer`) and tiny fake files: a file joins
+/// the bundle only once its checksum matches, a mismatch is rejected, an interrupted file resumes with a range
+/// request, a full disk stops the download before it starts, and the finished bundle replaces llama.cpp's files.
+/// Nothing here reaches the network.
 @MainActor
 @Suite(.serialized)
 struct LookoutModelDownloaderTests {
@@ -39,10 +40,13 @@ struct LookoutModelDownloaderTests {
         await eventually { downloader.phase != .downloading }
     }
 
-    private func installed(_ file: ModelFiles.File) -> URL { paths.models.appending(path: file.name) }
-    private func partial(_ file: ModelFiles.File) -> URL { paths.partialDownloads.appending(path: file.name + ".partial") }
+    private func installed(_ file: ModelFiles.File) -> URL { ModelFiles.bundle(in: paths.models).appending(path: file.name) }
+    private func staged(_ file: ModelFiles.File) -> URL { ModelFiles.staging(in: paths.models).appending(path: file.name) }
+    private func partial(_ file: ModelFiles.File) -> URL {
+        paths.partialDownloads.appending(path: ModelFiles.folderName).appending(path: file.name + ".partial")
+    }
 
-    @Test("Both files download, verify and move into Models; the partial files go")
+    @Test("Both files download, verify and move into the bundle in Models; the partial files go")
     func downloadsAndInstalls() async throws {
         let first = body(3_000_000), second = body(1_200_000).reversed()
         let files = [fakeFile(first), fakeFile(Data(second))]
@@ -103,7 +107,8 @@ struct LookoutModelDownloaderTests {
     func wholeFileInsteadOfRange() async throws {
         let data = body(800_000)
         let file = fakeFile(data)
-        try FileManager.default.createDirectory(at: paths.partialDownloads, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: partial(file).deletingLastPathComponent(),
+                                                withIntermediateDirectories: true)
         try Data(repeating: 0xFF, count: 300_000).write(to: partial(file))
         LookoutFakeModelServer.serve(file.name, data, honorsRange: false)
         let downloader = downloader([file])
@@ -135,19 +140,19 @@ struct LookoutModelDownloaderTests {
     func requiredSpace() {
         let files = [ModelFiles.File(name: "a", bytes: 1_000, sha256: ""), ModelFiles.File(name: "b", bytes: 500, sha256: "")]
         #expect(LookoutDiskSpace.required(for: files, alreadyDownloaded: ["a": 400]) == 1_100 + LookoutDiskSpace.headroom)
-        #expect(LookoutDiskSpace.required(for: ModelFiles.all, alreadyDownloaded: [:]) < 1_000_000_000,
-                "about 1 GB for a fresh download")
+        #expect(LookoutDiskSpace.required(for: ModelFiles.all, alreadyDownloaded: [:]) < 1_500_000_000,
+                "about 1.4 GB for a fresh download")
     }
 
     @Test("Downloads go to Hugging Face over HTTPS only")
     func hosts() {
-        #expect(LookoutDownloadHosts.isAllowed(ModelFiles.text.url))
+        #expect(LookoutDownloadHosts.isAllowed(ModelFiles.all[0].url))
         #expect(LookoutDownloadHosts.isAllowed(URL(string: "https://cdn-lfs.hf.co/repos/x")))
         #expect(LookoutDownloadHosts.isAllowed(URL(string: "https://cas-bridge.xethub.hf.co/x")))
         #expect(!LookoutDownloadHosts.isAllowed(URL(string: "http://huggingface.co/x")))
         #expect(!LookoutDownloadHosts.isAllowed(URL(string: "https://huggingface.co.example.com/x")))
         #expect(!LookoutDownloadHosts.isAllowed(URL(string: "https://example.com/huggingface.co")))
-        #expect(ModelFiles.text.url.absoluteString.contains("/resolve/\(ModelFiles.revision)/"))
+        #expect(ModelFiles.all[0].url.absoluteString.contains("/resolve/\(ModelFiles.revision)/"))
     }
 
     @Test("A downloader that may not download never starts, and never reads the disk")
@@ -175,7 +180,7 @@ struct LookoutModelDownloaderTests {
         }
         #expect(checks == 2)
         #expect(FileManager.default.fileExists(atPath: partial.path))           // kept for the next run
-        #expect(!FileManager.default.fileExists(atPath: installed(file).path))
+        #expect(!FileManager.default.fileExists(atPath: staged(file).path))
         // A caller cancelled before it starts hashes nothing.
         let task = Task { try await LookoutModelInstaller.install(file, from: partial, into: paths.models) }
         task.cancel()
@@ -183,8 +188,31 @@ struct LookoutModelDownloaderTests {
         #expect(FileManager.default.fileExists(atPath: partial.path))
         // Run through, off the cooperative pool: verified and moved into place.
         try await LookoutModelInstaller.install(file, from: partial, into: paths.models)
-        #expect(try Data(contentsOf: installed(file)) == contents)
+        #expect(try Data(contentsOf: staged(file)) == contents)
         #expect(!FileManager.default.fileExists(atPath: partial.path))
+    }
+
+    @Test("Finishing links the photo tokenizer, moves the bundle into place and deletes llama.cpp's files")
+    func finishReplacesLegacyFiles() throws {
+        let fileManager = FileManager.default
+        let staging = ModelFiles.staging(in: paths.models)
+        try fileManager.createDirectory(at: staging.appending(path: "tokenizer"), withIntermediateDirectories: true)
+        try fileManager.createDirectory(at: staging.appending(path: "photos"), withIntermediateDirectories: true)
+        try Data("{}".utf8).write(to: staging.appending(path: "tokenizer/tokenizer.json"))
+        try fileManager.createDirectory(at: paths.partialDownloads, withIntermediateDirectories: true)
+        let legacy = [paths.models.appending(path: ModelFiles.GGUF.text.name),
+                      paths.partialDownloads.appending(path: ModelFiles.GGUF.media.name + ".partial")]
+        for file in legacy { try Data("x".utf8).write(to: file) }
+
+        LookoutModelInstaller.removeLegacy(models: paths.models, partials: paths.partialDownloads)
+        #expect(legacy.allSatisfy { fileManager.fileExists(atPath: $0.path) }, "kept until the bundle is in place")
+
+        try LookoutModelInstaller.finishNow(into: paths.models, partials: paths.partialDownloads)
+        let bundle = ModelFiles.bundle(in: paths.models)
+        #expect(ModelFiles.isInstalled(in: paths.models) && !fileManager.fileExists(atPath: staging.path))
+        #expect(try Data(contentsOf: bundle.appending(path: "photos/tokenizer/tokenizer.json")) == Data("{}".utf8))
+        #expect(legacy.allSatisfy { !fileManager.fileExists(atPath: $0.path) })
+        try? fileManager.removeItem(at: base)
     }
 }
 

@@ -246,6 +246,8 @@ final class DockCoordinator {
         restorePendingUninstall()
         // Lookout indexes in the background while the app runs; it does nothing until it's set up and on.
         hub.lookout.start()
+        // A Lookout set up and on, without the Core AI bundle yet, downloads it; with the bundle, llama.cpp's files go.
+        hub.lookoutSetup.resumeModelDownload()
         // Clipboard keeps copies only once the person turned it on.
         hub.clipboard.start()
         // The chosen shortcut (⌥⇧⌘L by default) opens the Lookout panel, unless Settings turned it off.

@@ -1,8 +1,7 @@
 // Adapted from DigUp (MIT, © 2026 Abdur Rahim) — https://github.com/ARahim3/DigUp
 
-/// The calls an embedding runtime answers. Lookout has two that make the same vectors: `LlamaEmbedder` (llama.cpp
-/// linked into the service process, on the GPU) and `CoreAIEmbedder` (Apple's Core AI, on the Neural Engine), which
-/// the services use when a Core AI bundle is in the models folder (`CoreAIModels`).
+/// The calls an embedding runtime answers. The services run `CoreAIEmbedder` (Apple's Core AI, on the Neural
+/// Engine); `LookoutBench` also runs `LlamaEmbedder` (llama.cpp, on the GPU), which makes the same vectors.
 ///
 /// One thread at a time: implementations aren't thread-safe, and their owner serializes the calls.
 nonisolated protocol Embedder: AnyObject {

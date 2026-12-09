@@ -58,7 +58,7 @@ These groups remain open. Passing model tests closes only the matching automated
 | Window integrations | Exact-window actions, permission loss, stale captures, file handoff, OCR history, and App Fusion. |
 | Files and local history | Shelf and Compost restoration, folder details and cloud placeholders, Capsules, timeline replay, badge history, and Shortcut actions. |
 | Appearance and accessibility | VoiceOver operation, Reduce Motion and Reduce Transparency in native windows, light/dark contrast, magnification, launch animations, and indicators. |
-| Onboarding and updates | First-launch paths, login-item behavior, update discovery, idle-install gates, and relaunch. Release publishing remains Esi's responsibility. |
+| Onboarding and updates | First-launch paths, login-item behavior, update discovery, idle-install gates, and relaunch. Release publishing remains Benn's responsibility. |
 | macOS Dock tuck-away | The user's manual `defaults` probe passed before implementation. The built switch still needs Settings and tour use, quit/relaunch, update relaunch, logout/login, force quit, edge following, and badge recovery after Dock restarts. See [checklist](ACCEPTANCE.md#tuck-away-hands-on-acceptance). |
 | Apps' own Dock menu items | Pressing rows and submenu rows through the built menu, apps with recents and no windows, and Finder with windows open. Fullscreen and plain auto-hide without the tuck remain unmeasured. See [checklist](ACCEPTANCE.md#apps-own-dock-menu-items). |
 | Resource use and teardown | Measured idle CPU and memory, capture shutdown, observer and task cleanup, and repeated lifecycle transitions. No performance acceptance was established by these tests. |
@@ -79,7 +79,7 @@ Read-only reconciliation against Linear descriptions and comments on 2026-09-29:
 | Ticket | Evidence | Disposition |
 | --- | --- | --- |
 | [DEE-7](https://linear.app/d-zwei/issue/DEE-7) window groups | Implementation was reported on a separate branch; linked PR 10 remains open. No window-group implementation was found in this checkout. | Unmerged feature work, not a shipped-feature validation gap. |
-| [DEE-38](https://linear.app/d-zwei/issue/DEE-38) comic notes | [Template](releases/COMIC-TEMPLATE.md), [release example](releases/0.5.0-comic.md), renderer, and process documentation exist. | Artifact requirements exist. Explicit Esi tone/format sign-off was not found in the inspected issue discussion; leave closure open. |
+| [DEE-38](https://linear.app/d-zwei/issue/DEE-38) comic notes | [Template](releases/COMIC-TEMPLATE.md), [release example](releases/0.5.0-comic.md), renderer, and process documentation exist. | Artifact requirements exist. Explicit tone/format sign-off was not found in the inspected issue discussion; leave closure open. |
 | [DEE-40](https://linear.app/d-zwei/issue/DEE-40) App Divorce Court | September 13 owner comment keeps it for local experiments, outside production toward 1.0. | Excluded from this acceptance pass. |
 | [DEE-53](https://linear.app/d-zwei/issue/DEE-53) calendar cues | In Progress; no EventKit implementation found in current app sources. | Planned feature, not verified as shipped. |
 | [DEE-60](https://linear.app/d-zwei/issue/DEE-60) flag badges | In Progress; no matching flag-status implementation found in current app sources. | Planned feature, not verified as shipped. |

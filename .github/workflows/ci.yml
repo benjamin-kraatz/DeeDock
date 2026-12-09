@@ -91,7 +91,7 @@ jobs:
           if [ "$highest_major" -lt 27 ] || [ "${sdk_major:-0}" -lt 27 ]; then
             echo "DDock builds need Xcode 27 and the macOS 27 SDK."
             echo "This xcode-27 runner reports Xcode major=$highest_major macosx SDK=$sdk."
-            echo "The image labeled xcode-27 did not provide that toolchain. Tell Esi and Benn."
+            echo "The image labeled xcode-27 did not provide that toolchain. Tell Benn."
             exit 1
           fi
           xcode_version="$(xcodebuild -version | awk 'NR==1 { print $2 }')"

@@ -14,13 +14,15 @@ import os
 /// Main actor: the connection, the warm flags and the cache are only touched there. XPC handlers hop to the main
 /// queue before touching them.
 @MainActor final class LookoutQueryEncoder: LookoutQueryEncoding {
-    /// A query's time limit. A warm query takes 10–15 ms; a cold one about 0.4 s, or about 5 s once after an install
-    /// while Metal compiles shaders.
+    /// A query's time limit. A warm query takes about 10 ms; a cold one about 1 s. Once after the download and after
+    /// each OS update, Core AI first prepares the model for the Neural Engine (about 95 s): a query then times out and
+    /// the search shows keyword results, while the service goes on preparing.
     static let embedTimeout: Duration = .seconds(10)
-    /// A warm-up's time limit: the cold start plus the shader compile, with room to spare.
-    static let warmUpTimeout: Duration = .seconds(30)
-    /// A picture's time limit. A warm one takes 0.25–0.6 s; a cold one up to about 1.2 s more while the image encoder
-    /// loads, and the text model's shader compile once after an install (about 5 s).
+    /// A warm-up's time limit: long enough for that one-time preparation, with room for a slower Mac. A warm-up runs
+    /// in the background and blocks no search.
+    static let warmUpTimeout: Duration = .seconds(180)
+    /// A picture's time limit. A warm one takes 0.15–0.5 s; a cold one about a second more while the image encoder
+    /// loads. Its one-time preparation (20–40 s) can exceed this once; that search then fails and the next one works.
     static let pictureTimeout: Duration = .seconds(20)
 
     private let serviceName: String

@@ -167,7 +167,7 @@ final class IndexWork: @unchecked Sendable {
         }
         if shouldYield(backfill: false) { return }
         let modelsFolder = URL(fileURLWithPath: configuration.modelsFolder, isDirectory: true)
-        guard CoreAIModels.locate(in: modelsFolder) != nil || LlamaModels.complete(in: modelsFolder) else {
+        guard CoreAIModels.locate(in: modelsFolder) != nil else {
             // Nothing to embed with yet; the app asks for a sync once the download is done.
             settle(.waitingForModel, store)
             return
@@ -234,18 +234,15 @@ final class IndexWork: @unchecked Sendable {
             if indexer == nil || configuration?.options != new.options || configuration?.modelsFolder != new.modelsFolder {
                 indexer?.finish()
                 let made = try Indexer(store: store, options: new.options) {
-                    // A Core AI bundle in the models folder runs on the Neural Engine; otherwise llama.cpp. Both
-                    // make the same vectors (one vector source), so the index stays when the bundle comes or goes.
                     let folder = URL(fileURLWithPath: new.modelsFolder, isDirectory: true)
-                    if let coreAI = CoreAIModels.locate(in: folder) {
-                        return try CoreAIEmbedder(models: coreAI, priority: .utility)
+                    guard let models = CoreAIModels.locate(in: folder) else {
+                        throw WorkerError.notFound("no \(ModelFiles.folderName) in \(folder.path) yet")
                     }
-                    return try LlamaEmbedder(models: LlamaModels.locate(in: folder), textOnly: false,
-                                             log: try? LookoutPaths.standard.logFile("index-service.log"))
+                    return try CoreAIEmbedder(models: models, priority: .utility)
                 }
                 // A new version may bring a new model: the index starts over by itself (keyword search on names
-                // goes on meanwhile).
-                made.embedderSource = LlamaEmbedder.modelInfo.vectorSource
+                // goes on meanwhile). Core AI's vectors are the ones llama.cpp made before, so indexes from then stay.
+                made.embedderSource = ModelFiles.vectorSource
                 made.resetOnModelChange = { [status] _, _ in status.update { $0.vectorsChangedAt = Date() } }
                 indexer = made
             }

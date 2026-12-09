@@ -149,7 +149,7 @@ Implemented on `feature/dee-125`. Lookout adds search by content to the Hub's Fi
 names from Spotlight first, then a **Lookout · by content** section with photos, screenshots, PDF
 pages, documents, and folders that match what was typed. Two XPC services embedded in DOKK.app do
 the work. `LookoutIndexService` indexes the chosen folders into SQLite, and `LookoutQueryService`
-embeds queries with EmbeddingGemma 2 on llama.cpp. Onboarding is five steps over the Hub, and
+embeds queries with EmbeddingGemma 2 on Core AI's Neural Engine (on llama.cpp until DEE-179). Onboarding is five steps over the Hub, and
 **Settings → Lookout** manages folders, power, and the index. The approved reference is
 `docs/mockups/lookout.html`. The design is in [Lookout](LOOKOUT.md), and behavior is in the
 [user guide](GUIDE.md#lookout) and [DOKK Hub](HUB.md#search).
@@ -400,8 +400,8 @@ under load. DOKK.app was built but not launched.
 
 - A picture dragged out of a browser that also carries its address as plain text may still insert
   the address while the field is being edited, because it's text to the field editor.
-- Release signing and notarization of the nested XPC services, and a CMake step in CI, are pending
-  with Esi.
+- The services' App Group entitlement (one shared Core AI cache, DEE-179) hasn't been through a
+  Developer ID export and notarization yet.
 - Audio, video, and code are Planned. Reading the words in a dropped screenshot is Planned.
 - The Files tab has no "Try Lookout" card with example searches, so the mockup's idle hint ("Or drop a
   picture on the search field to find ones like it.") has nowhere to go yet.

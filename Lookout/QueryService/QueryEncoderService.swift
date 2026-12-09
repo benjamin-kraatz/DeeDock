@@ -1,22 +1,18 @@
 import Foundation
 
-/// The object every XPC connection to `LookoutQueryService` exports: EmbeddingGemma 2's text model, loaded on the
-/// first call and kept until the process ends, and its image encoder, loaded only for the first picture.
+/// The object every XPC connection to `LookoutQueryService` exports: EmbeddingGemma 2 on Core AI's Neural Engine
+/// (`CoreAIEmbedder`), loaded on the first call and kept until the process ends. Its text models load with it; each
+/// image encoder loads on its first picture. The first load ever, and the first after an OS update, prepares the
+/// models for the Neural Engine: about 95 s for text and 20–40 s for each image encoder (the index service usually
+/// did it already, into the cache both share); later loads take about a second.
 ///
-/// It runs on Core AI's Neural Engine when the models folder holds a Core AI bundle (`CoreAIModels`, `CoreAIEmbedder`,
-/// whose towers each load on first use), and on llama.cpp otherwise (`LlamaEmbedder`, which attaches its image encoder
-/// with `attachMedia`). Core AI's first load ever, and its first after an OS update, prepares the models for the
-/// Neural Engine: about 95 s for text and 20–40 s for each image encoder; later loads take about a second.
-///
-/// Neither embedder takes two calls at once, and NSXPC delivers messages on its own queues, so every call is moved
+/// The embedder doesn't take two calls at once, and NSXPC delivers messages on its own queues, so every call is moved
 /// onto one serial queue that alone touches `embedder`. The queue runs at user-initiated QoS: DigUp measured App Nap
 /// and efficiency cores stretching a query from 125 to 650 ms at lower priority. A failed load isn't kept, so a call
 /// after the model has been downloaded loads it.
 ///
-/// The process exits 120 s after its last call (`IdleExit`), which returns the model's memory: on llama.cpp 215 MB, or
-/// about 900 MB with the image encoder; on Core AI about 270 MB, or about 420 MB with both image encoders. The next
-/// query relaunches it with the text model only and pays the cold start again (0.3–0.5 s on llama.cpp, about 1 s on
-/// Core AI). Loading the encoder into a running service takes another 0.2–0.6 s.
+/// The process exits 120 s after its last call (`IdleExit`), which returns the model's memory: about 270 MB, or about
+/// 420 MB with both image encoders. The next query relaunches it and pays the cold start again (about 1 s).
 final class QueryEncoderService: NSObject, LookoutQueryServing, @unchecked Sendable {
     /// Shared by all connections, so they share one loaded model.
     static let shared = QueryEncoderService()
@@ -99,9 +95,6 @@ final class QueryEncoderService: NSObject, LookoutQueryServing, @unchecked Senda
     /// photo encoder. Call only on `queue`.
     private func embedPicture(_ pixels: Data, width: Int, height: Int) throws -> [Float] {
         let embedder = try pictureEmbedder()
-        if let llama = embedder as? LlamaEmbedder {
-            return try llama.embedImage(pixels: [UInt8](pixels), width: width, height: height)
-        }
         let budgets = IndexOptions()
         let tokens = (width / 48) * (height / 48)
         let budget = tokens <= budgets.photoBudget ? budgets.photoBudget : budgets.screenshotBudget
@@ -111,34 +104,22 @@ final class QueryEncoderService: NSObject, LookoutQueryServing, @unchecked Senda
         return vector
     }
 
-    /// The model with its image encoder, loading either first if needed. Core AI loads its image encoders on their
-    /// first picture. Call only on `queue`.
-    ///
-    /// - Throws: `WorkerError.notFound` while llama.cpp's media file isn't downloaded.
+    /// The model, for a picture. Core AI loads each image encoder on its first picture, so this is the loaded model.
+    /// Call only on `queue`.
     private func pictureEmbedder() throws -> any Embedder {
-        let embedder = try loadedEmbedder()
-        guard let llama = embedder as? LlamaEmbedder, !llama.hasMedia else { return embedder }
-        guard let media = try LlamaModels.locate(in: QueryModelLocation.folder()).media else {
-            throw WorkerError.notFound("\(ModelFiles.media.name) (pictures) isn't downloaded yet")
-        }
-        try llama.attachMedia(media)
-        return llama
+        try loadedEmbedder()
     }
 
-    /// The model, loading it (with its warm-up) first if needed: Core AI when there's a bundle
-    /// (`QueryModelLocation.coreAIModels`), llama.cpp otherwise, whose warnings go to `Logs/query-service.log`. Call
-    /// only on `queue`.
+    /// The model, loading it (with its warm-up) first if needed (`QueryModelLocation.models`). Call only on `queue`.
+    ///
+    /// - Throws: `WorkerError.notFound` while the bundle isn't downloaded, or Core AI's errors.
     private func loadedEmbedder() throws -> any Embedder {
         dispatchPrecondition(condition: .onQueue(queue))
         if let embedder { return embedder }
-        let loaded: any Embedder
-        if let coreAI = QueryModelLocation.coreAIModels() {
-            loaded = try CoreAIEmbedder(models: coreAI, priority: .userInitiated)
-        } else {
-            let models = try LlamaModels.locate(in: QueryModelLocation.folder())
-            let log = try? LookoutPaths.standard.logFile("query-service.log")
-            loaded = try LlamaEmbedder(models: models, textOnly: true, log: log)
+        guard let models = QueryModelLocation.models() else {
+            throw WorkerError.notFound("no \(ModelFiles.folderName) in \(ModelFiles.installed.path) yet")
         }
+        let loaded = try CoreAIEmbedder(models: models, priority: .userInitiated)
         embedder = loaded
         return loaded
     }

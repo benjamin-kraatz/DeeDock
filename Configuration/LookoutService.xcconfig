@@ -17,3 +17,12 @@ INFOPLIST_KEY_CFBundleDisplayName = $(TARGET_NAME)
 INFOPLIST_KEY_DOKKAnalyticsAPIKey =
 INFOPLIST_KEY_DOKKAnalyticsHost =
 ASSETCATALOG_COMPILER_APPICON_NAME =
+
+// Both services share one app group, so Core AI keeps one prepared copy of the model (about 1.1 GB) in the group's
+// container instead of one per service bundle identifier (`CoreAIRuntime.cache`). The identifier starts with the team
+// ID, which macOS accepts for a Developer ID app without a provisioning profile. Debug and Preview builds use their
+// own group: a prepared model only loads for the signature that prepared it.
+LOOKOUT_APP_GROUP = $(DEVELOPMENT_TEAM).de.benjaminkraatz.DeeDock.lookout
+LOOKOUT_APP_GROUP[config=Debug] = $(DEVELOPMENT_TEAM).de.benjaminkraatz.DeeDock.dev.lookout
+LOOKOUT_APP_GROUP[config=Preview] = $(DEVELOPMENT_TEAM).de.benjaminkraatz.DeeDock.dev.lookout
+CODE_SIGN_ENTITLEMENTS = Configuration/LookoutService.entitlements

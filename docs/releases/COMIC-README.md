@@ -30,4 +30,4 @@ The in-app window parses the markdown itself. It does not load remote CSS, scrip
 
 Google Fonts belong only in static `*-comic.html` review files. See the template.
 
-Esi reviews tone and format. Nara does not cut releases.
+Benn reviews tone and format. Nara does not cut releases.

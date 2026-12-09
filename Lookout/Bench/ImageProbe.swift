@@ -14,7 +14,7 @@ enum ImageProbe {
     static func run(models: URL, image: URL?) throws {
         BenchResults.report(memoryAt: "image.before")
         let models = try LlamaModels.locate(in: models)
-        guard let media = models.media else { throw BenchFailure("no \(ModelFiles.media.name) in the models folder") }
+        guard let media = models.media else { throw BenchFailure("no \(ModelFiles.GGUF.media.name) in the models folder") }
         let (embedder, textStart) = try Stopwatch.time { try LlamaEmbedder(models: models, textOnly: true) }
         defer { embedder.close() }
         BenchResults.report("image.textStartSeconds", textStart)

@@ -27,7 +27,7 @@ nonisolated final class LlamaEmbedder: Embedder {
     static let buildTag = LLAMA_BUILD_TAG
 
     /// What every LlamaEmbedder reports (its `vectorSource` goes into index fingerprints), known without loading it.
-    static let modelInfo = WorkerInfo(model: "google/embeddinggemma-2", revision: ModelFiles.revision,
+    static let modelInfo = WorkerInfo(model: "google/embeddinggemma-2", revision: ModelFiles.GGUF.revision,
                                              runtime: "llama.cpp-vectors\(vectorVersion)",
                                              dtype: "text-q8_0+mmproj-q8_0", dim: 768, textOnly: false,
                                              loadSeconds: nil)
@@ -52,7 +52,7 @@ nonisolated final class LlamaEmbedder: Embedder {
         LlamaLog.shared.send(to: log)
         _ = Self.backend
         guard textOnly || models.media != nil else {
-            throw WorkerError.notFound("\(ModelFiles.media.name) (images and audio) isn't downloaded yet")
+            throw WorkerError.notFound("\(ModelFiles.GGUF.media.name) (images and audio) isn't downloaded yet")
         }
         var modelParams = llama_model_default_params()
         modelParams.n_gpu_layers = 999

@@ -18,12 +18,12 @@ nonisolated struct LlamaModels: Sendable {
     ///
     /// - Throws: `WorkerError.notFound` when `folder` has no text model.
     static func locate(in folder: URL) throws -> LlamaModels {
-        let text = folder.appendingPathComponent(ModelFiles.text.name)
+        let text = folder.appendingPathComponent(ModelFiles.GGUF.text.name)
         guard FileManager.default.fileExists(atPath: text.path) else {
-            throw WorkerError.notFound("no \(ModelFiles.text.name) in \(folder.path); download it from "
-                + "\(ModelFiles.text.url.absoluteString)")
+            throw WorkerError.notFound("no \(ModelFiles.GGUF.text.name) in \(folder.path); download it from "
+                + "\(ModelFiles.GGUF.text.url.absoluteString)")
         }
-        let media = folder.appendingPathComponent(ModelFiles.media.name)
+        let media = folder.appendingPathComponent(ModelFiles.GGUF.media.name)
         return LlamaModels(text: text, media: FileManager.default.fileExists(atPath: media.path) ? media : nil)
     }
 

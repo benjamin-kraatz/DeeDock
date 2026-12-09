@@ -1,6 +1,6 @@
 # What’s New comic template
 
-Authoring spec for bilingual What’s New comics. The native Update window renders this markdown when the GitHub Release includes `DDock-comic.md` and the panel PNGs. Esi reviews tone before a release ships. Nara does not cut releases.
+Authoring spec for bilingual What’s New comics. The native Update window renders this markdown when the GitHub Release includes `DDock-comic.md` and the panel PNGs. Benn reviews tone before a release ships. Nara does not cut releases.
 
 A release comic lives next to its notes:
 
@@ -83,7 +83,7 @@ Comic for the [release notes](<version>.md).
 <English caption>
 ```
 
-Repeat the panel headings for 02 and 03 (or 02 only, or through 04). Link the full notes from the comic. Link the comic from the notes only when that helps Esi review.
+Repeat the panel headings for 02 and 03 (or 02 only, or through 04). Link the full notes from the comic. Link the comic from the notes only when that helps the review.
 
 ## Native Update window
 
@@ -116,4 +116,4 @@ A missing comic file is skipped. The notes-only ship still succeeds. Do not add 
 
 ## Process
 
-Land the native renderer first, with no version-specific comic content. Author the first real comic in the same 0.5.0 release-prep PR as the version bump and `docs/releases/0.5.0.md`. Do not dispatch Release from that PR. Esi merges, then ships. The workflow attaches comic assets on the draft when that cut has one.
+Land the native renderer first, with no version-specific comic content. Author the first real comic in the same 0.5.0 release-prep PR as the version bump and `docs/releases/0.5.0.md`. Do not dispatch Release from that PR. Benn merges, then ships. The workflow attaches comic assets on the draft when that cut has one.

@@ -59,8 +59,8 @@ nonisolated enum LookoutIndexConnectionEvent: Sendable, Equatable {
 /// The query encoder as search uses it. The live one is `LookoutQueryEncoder` (XPC); tests use fakes.
 @MainActor protocol LookoutQueryEncoding: AnyObject {
     /// True after a successful call to a service process that is still running: the next embed takes milliseconds.
-    /// False after launch, an interruption, or a failure, when the next call pays the cold start (about 0.4 s, and
-    /// about 5 s the first time after an install while Metal compiles its shaders).
+    /// False after launch, an interruption, or a failure, when the next call pays the cold start (about 1 s, and
+    /// about 95 s once after the download or an OS update while Core AI prepares the model).
     var isWarm: Bool { get }
     /// Loads the model now, so the first query doesn't wait for it.
     ///

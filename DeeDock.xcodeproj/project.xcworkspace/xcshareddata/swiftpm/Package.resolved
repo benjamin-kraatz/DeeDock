@@ -1,5 +1,5 @@
 {
-  "originHash" : "24d8bff042d439c079b5646d2734b92725f5f04be7061987e6b9a7f76c1c3068",
+  "originHash" : "3fdb316f14772e0f078091c1b88cef31664ca45fccc7f5ca5fbd6a264455d6fc",
   "pins" : [
     {
       "identity" : "claudeforfoundationmodels",
@@ -10,11 +10,11 @@
       }
     },
     {
-      "identity" : "coreai-models",
+      "identity" : "coreai-models-dokk",
       "kind" : "remoteSourceControl",
-      "location" : "https://github.com/apple/coreai-models",
+      "location" : "https://github.com/benjamin-kraatz/coreai-models-dokk.git",
       "state" : {
-        "revision" : "632d152c7adee98af0f0a9a5d6dde1fbd8c1afd0"
+        "revision" : "72ec005814985ee1ee001d37f3169ac3305633b1"
       }
     },
     {
