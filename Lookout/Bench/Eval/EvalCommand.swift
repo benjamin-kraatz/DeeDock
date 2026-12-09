@@ -40,8 +40,8 @@ enum EvalCommand {
         let top: [String]
     }
 
-    static func run(models: URL, index: URL, cases files: [URL], split: String?, drop: [String], sets: [String],
-                    show: Int, json: URL?) throws {
+    static func run(runtime: BenchRuntime, index: URL, cases files: [URL], split: String?, drop: [String], sets: [String],
+                    show: Int, json: URL?, mixed: Bool = false) throws {
         guard !files.isEmpty else { throw BenchFailure("missing --cases <file>") }
         var cases = try EvalCase.load(files)
         if let split, split != "all" { cases = cases.filter { $0.split == split } }
@@ -60,7 +60,14 @@ enum EvalCommand {
         print("index: \(searcher.vectorCount) vectors, \(byPath.count) files (vectors loaded in "
               + String(format: "%.2f s", loadSeconds) + "); \(cases.count) cases")
 
-        let embedder = try LlamaEmbedder(models: LlamaModels.locate(in: models), textOnly: true)
+        let embedder = try runtime.makeEmbedder(textOnly: true)
+        print("runtime: \(embedder.info.vectorSource)")
+        // Queries must come from the runtime that made the index's vectors, or the scores compare two spaces.
+        // `--mixed` allows it on purpose: it measures whether one runtime's queries can search the other's index.
+        if let indexed = try store.meta("vector_source"), indexed != embedder.info.vectorSource {
+            guard mixed else { throw BenchFailure("the index holds \(indexed) vectors; pass the runtime that made them") }
+            print("mixed: queries from \(embedder.info.vectorSource) against an index of \(indexed)")
+        }
         defer { embedder.close() }
         _ = try embedder.embedTexts([Prompts.query("warm up")])
 

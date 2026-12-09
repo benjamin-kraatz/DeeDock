@@ -7,22 +7,21 @@ import Foundation
 /// The index goes in `--index`, never in the app's folder unless that's what's passed. llama.cpp's warnings go to
 /// stderr.
 enum IndexCommand {
-    static func run(models: URL, index: URL, roots: [URL], excluded: [URL]) throws {
+    static func run(runtime: BenchRuntime, index: URL, roots: [URL], excluded: [URL]) throws {
         guard !roots.isEmpty else { throw BenchFailure("missing --root <folder>") }
         let total = DispatchTime.now().uptimeNanoseconds
         let store = try IndexStore(directory: index)
-        var options = IndexOptions()
+        var options = runtime.indexOptions
         options.excludedFolders = excluded.map(\.path)
         var modelSeconds: Double?
         let indexer = try Indexer(store: store, options: options) {
-            let (embedder, seconds) = try Stopwatch.time {
-                try LlamaEmbedder(models: LlamaModels.locate(in: models), textOnly: false)
-            }
+            let (embedder, seconds) = try Stopwatch.time { try runtime.makeEmbedder(textOnly: false) }
             modelSeconds = seconds
             return embedder
         }
         defer { indexer.finish() }
-        indexer.embedderSource = LlamaEmbedder.modelInfo.vectorSource
+        indexer.embedderSource = runtime.vectorSource
+        print("runtime: \(runtime.vectorSource)")
         indexer.resetOnModelChange = { indexed, now in print("model changed, indexing again:\n  was \(indexed)\n  now \(now)") }
         try indexer.checkModel()
 

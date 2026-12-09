@@ -343,6 +343,40 @@ Phase 0 measured the encoder figures on an M4 with a Release build. The indexing
 
 The estimates in onboarding use DigUp's per-file costs, measured on an M4 Pro (`Estimator.Costs`).
 
+## Core AI spike
+
+Planned, not shipped: Lookout still runs on llama.cpp. On 2026-12-09 `LookoutBench` measured EmbeddingGemma 2 on Apple's Core AI runtime, using bundles exported with `apple/coreai-models` (`coreai.embedding.export embeddinggemma-2`, revision `632d152`). Only the bench links `CoreAIEmbeddings` (`Lookout/Bench/CoreAI/`). `probe-runtime` measures one runtime per process, and `compare-vectors` compares two runs' vectors. `index` and `eval` take `--runtime coreai --bundle <folder>`, and `eval --mixed yes` searches an index that the other runtime made.
+
+Figures are from a second run, after each bundle's one-time preparation. The Mac is the same one the earlier figures came from, and all builds are Release.
+
+| Measure | llama.cpp Q8_0 | Core AI, iOS bundle (Neural Engine, float16) | Core AI, macOS bundle (GPU, bfloat16) | Core AI, macOS bundle (GPU, float32) |
+| --- | --- | --- | --- | --- |
+| Bundle on disk | 865 MB | 883 MB | 888 MB | 1.7 GB |
+| First load ever | about 5 s (shader compile) | 66 s, plus 36 s for the first picture | 219 s | 390 s |
+| Load after that | 5.6 s in this run | 0.54 s | 1.5 s | 15.7 s |
+| Memory (footprint, full model) | 859 MB, 980 MB after pictures | 268 MB, 312 MB after pictures | 3,406 MB, 3,674 MB | 5,615 MB, 5,947 MB |
+| Warm query, median / p95 | 9.9 / 12.3 ms | 7.8 / 8.1 ms | 19.3 / 20.4 ms | 25.5 / 31.3 ms |
+| 16 documents of ~1,500 characters, one batch | 958 ms (16.7/s) | 481 ms (33.3/s) | 1,076 ms (14.9/s) | 1,582 ms (10.1/s) |
+| Picture at 280 tokens, warm median | 530 ms | 475 ms | 416 ms | 581 ms |
+| Picture at 140 tokens (photos), warm median | 230 ms | 480 ms | 425 ms | 593 ms |
+
+**Vectors.** Every Core AI bundle lands on llama.cpp's vectors. Cosine for the 30 queries is at least 0.9999, for the 16 documents at least 0.9997, and for a 280-token picture 0.9998. Each runtime ranks the same document first for 30 of 30 queries. A 140-token photo gives 0.988, because Core AI's image encoder always takes 280 soft tokens and scales a smaller picture up.
+
+**Search quality.** The DEE-166 eval index was built with llama.cpp. On its held split (1,295 cases), queries from the Neural Engine bundle score the same as llama.cpp's: MRR 0.528 for both, R@1 0.43, R@5 0.65. File MRR is 0.541 against 0.540. 1,269 cases keep their rank, 8 rank better, and 18 rank worse. So an index would not have to be embedded again for text.
+
+**Reading.**
+- The macOS GPU bundles are out: they use 3.4–5.6 GB and answer queries more slowly than llama.cpp.
+- The iOS bundle runs on the Neural Engine, which leaves the GPU free. Against llama.cpp it uses about a third of the memory, answers queries slightly faster, and embeds documents twice as fast.
+- The memory figure is `phys_footprint`, and Neural Engine buffers may not all be counted there. Power and CPU use were not measured.
+
+**Open questions before a switch.**
+- Photos: search with a photo takes twice as long, and stored photo vectors (140 tokens) differ. Try an export with a 140-token image function.
+- Text: the iOS bundle cuts text at 1,024 tokens, where llama.cpp cuts at 2,048. PDF pages are embedded up to 4,000 characters, so some long pages would be cut.
+- The first preparation takes over a minute: find where the Core AI cache lives and whether OS updates clear it.
+- The vector source would change, so the index fingerprint needs a rule that accepts both runtimes.
+- DOKK would host the exported bundle for the model download.
+- Power needs to be measured.
+
 ## Known limitations
 
 - The XPC services have not been exercised hands-on inside DOKK.app: idle exit, relaunch, and the replayed configuration.
