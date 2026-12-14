@@ -524,8 +524,8 @@ extension HubCoordinator: HubShell {
 
     func focusContent() {
         state.requestContentFocus()
-        if let window = panel?.window, window.firstResponder is NSTextView {
-            window.makeFirstResponder(window.contentView)
+        if let panel, panel.window.firstResponder is NSTextView {
+            panel.window.makeFirstResponder(panel.contentResponder)
         }
     }
 }
