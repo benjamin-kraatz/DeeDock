@@ -18,7 +18,7 @@ struct VolumeCardView: View {
 
     @ViewBuilder private var content: some View {
         if state.phase == .ejected {
-            VolumeCardFarewell(name: state.volume.name, reduceMotion: state.reduceMotion)
+            VolumeCardFarewell(name: state.volume.name, kind: state.volume.kind, reduceMotion: state.reduceMotion)
                 .transition(phaseTransition)
         } else {
             VStack(alignment: .leading, spacing: 14) {
@@ -180,6 +180,16 @@ private enum VolumeCardPreviewData {
 
 #Preview("Safe to remove") {
     VolumeCardView(state: VolumeCardPreviewData.state(.ejected)).padding()
+}
+
+#Preview("Disk image ejected") {
+    VolumeCardView(state: VolumeCardPreviewData.state(
+        .ejected, volume: VolumeCardPreviewData.volume(name: "Xcode Installer", kind: .diskImage))).padding()
+}
+
+#Preview("Network volume disconnected") {
+    VolumeCardView(state: VolumeCardPreviewData.state(
+        .ejected, volume: VolumeCardPreviewData.volume(name: "Server", kind: .network))).padding()
 }
 
 #Preview("Safe to remove, Reduce Motion") {

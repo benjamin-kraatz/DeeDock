@@ -13,7 +13,7 @@ enum VolumeCardPhase: Equatable {
     /// Asks before forcing an eject past open files.
     case confirmForce([VolumeBlocker])
     case failed(String)
-    /// The farewell: the device can be unplugged. The card closes on its own shortly after.
+    /// The farewell after a successful eject. The card closes on its own shortly after.
     case ejected
 
     /// Sticky phases hold the card open after the pointer leaves, until an outside click,

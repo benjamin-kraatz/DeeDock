@@ -229,4 +229,19 @@ struct VolumeTests {
         let sticky: [VolumeCardPhase] = [.confirmDisk, .ejecting, .blocked([]), .confirmForce([]), .failed("x"), .ejected]
         #expect(sticky.allSatisfy { $0.isSticky })
     }
+
+    @Test("Ejected farewell copy matches the volume kind instead of telling disk images or shares to unplug")
+    func ejectedFarewellCopy() {
+        for physical: VolumeKind in [.removable, .externalDisk, .timeMachine] {
+            #expect(String(localized: physical.ejectedTitle) == String(localized: .volumeEjectedTitle))
+            #expect(String(localized: physical.ejectedMessage(name: "Backup"))
+                == String(localized: .volumeEjectedMessage(name: "Backup")))
+        }
+        #expect(String(localized: VolumeKind.diskImage.ejectedTitle) == String(localized: .volumeEjectedDiskImageTitle))
+        #expect(String(localized: VolumeKind.diskImage.ejectedMessage(name: "Installer"))
+            == String(localized: .volumeEjectedDiskImageMessage(name: "Installer")))
+        #expect(String(localized: VolumeKind.network.ejectedTitle) == String(localized: .volumeEjectedNetworkTitle))
+        #expect(String(localized: VolumeKind.network.ejectedMessage(name: "NAS"))
+            == String(localized: .volumeEjectedNetworkMessage(name: "NAS")))
+    }
 }
