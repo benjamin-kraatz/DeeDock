@@ -172,6 +172,22 @@ struct VolumeTests {
         #expect(launchd.name == "launchd" && launchd.isSystem)
     }
 
+    @Test("A file mapped into memory keeps its volume in use after its descriptor closes")
+    func mappedFileBlocksVolume() throws {
+        // Preview maps an open image or PDF and closes the descriptor; the volume query missed it.
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("mapped-\(UUID().uuidString)")
+        try Data(repeating: 1, count: 4096).write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let descriptor = open(file.path, O_RDONLY)
+        try #require(descriptor >= 0)
+        let mapping = mmap(nil, 4096, PROT_READ, MAP_PRIVATE, descriptor, 0)
+        close(descriptor)
+        try #require(mapping != MAP_FAILED)
+        defer { munmap(mapping, 4096) }
+        let own = ProcessInfo.processInfo.processIdentifier
+        #expect(VolumeBlockerScanner.mappingProcesses(onVolumeAt: file, among: [own]) == [own])
+    }
+
     @Test("Free space ignores the zero important-usage figure FAT32 and exFAT report")
     func availableCapacity() {
         // Measured on FAT32 and exFAT images: important usage 0, plain capacity correct.
