@@ -29,7 +29,6 @@ extension AnalyticsEvent {
         case .peekWindowAction: "peek_window_action"
         case .markup: "markup"
         case .fileHandoff: "file_handoff"
-        case .fusion: "fusion"
         case .launcherSearched: "launcher_searched"
         case .launcherResultActivated: "launcher_result_activated"
         case .launcherSuggestionAccepted: "launcher_suggestion_accepted"
@@ -180,9 +179,6 @@ extension AnalyticsEvent {
         case let .fileHandoff(action, fileCount, exactWindow, outcome):
             ["action": .init(action), "file_count": .init(fileCount), "exact_window": .init(exactWindow),
              "outcome": .init(outcome)]
-        case let .fusion(step, outcome, failure, operation, duration):
-            ["step": .init(step), "outcome": .init(outcome), "failure": failure.map(AnalyticsValue.init),
-             "operation": operation.map(AnalyticsValue.init), "duration": .init(duration)]
         case let .launcherSearched(queryLength, resultCount, kind):
             ["query_length": .init(queryLength), "result_count": .init(resultCount), "kind": .init(kind)]
         case let .launcherResultActivated(kind, reveal, trigger, source, position, scrolled):

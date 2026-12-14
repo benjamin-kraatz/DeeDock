@@ -2,8 +2,8 @@ import SwiftUI
 
 /// One card plus the affordances that belong to it, so the card owns its own hover state.
 ///
-/// The Add to Compare control is revealed by the pointer being anywhere on the card, not only on the
-/// control itself, which is what makes hiding it at rest acceptable.
+/// The action controls are revealed by the pointer being anywhere on the card, not only on the
+/// controls themselves, which is what makes hiding them at rest acceptable.
 struct WindowPeekCardSlot: View {
     let card: WindowPeekCard
     let appIcon: NSImage
@@ -13,7 +13,6 @@ struct WindowPeekCardSlot: View {
     let manage: () -> Void
     let choose: () -> Void
     let markup: () -> Void
-    let addToFusion: () -> Void
     let startMelt: () -> Void
     /// Enlarged-preview hooks; `nil` while that option is off, so disabled Peek does no extra work.
     var lifted = false
@@ -31,12 +30,10 @@ struct WindowPeekCardSlot: View {
                 Button(.peekActionTitle, systemImage: "ellipsis", action: manage)
                 Divider()
                 Button(.markupOpen, systemImage: "pencil.tip.crop.circle", action: markup)
-                Button(.fusionAdd, systemImage: "plus.square.on.square", action: addToFusion)
                 Button(.meltStartWithApp, systemImage: "rectangle.split.2x1", action: startMelt)
             }
             .accessibilityAction(named: Text(.peekActionTitle), manage)
             .accessibilityAction(named: Text(.markupOpen), markup)
-            .accessibilityAction(named: Text(.fusionAdd), addToFusion)
             .accessibilityAction(named: Text(.meltStartWithApp), startMelt)
             .overlay(alignment: .topTrailing) {
                 HStack(spacing: 4) {
@@ -44,8 +41,6 @@ struct WindowPeekCardSlot: View {
                                            symbol: "ellipsis", action: manage)
                     WindowPeekActionButton(revealed: hovering || selected, label: .markupOpen,
                                            symbol: "pencil.tip", action: markup)
-                    WindowPeekActionButton(revealed: hovering || selected, label: .fusionAdd,
-                                           symbol: "plus.square.on.square", action: addToFusion)
                 }
                 .padding(7)
             }

@@ -6,11 +6,6 @@ extension AppMeltController {
     func replaceWindow(_ pair: AppMeltPair, side: Int, with candidate: ApplicationWindowSummary) {
         guard pair.canChangeLayout, (0...1).contains(side),
               pairs.contains(where: { $0.id == pair.id }) else { return }
-        if let comparison = pair.comparison?.state,
-           comparison.isBusy || comparison.hasCapture || (comparison.draft != nil && comparison.savedURL == nil) {
-            pair.replacement?.message = .meltReplacementComparePending
-            return
-        }
         let index = pair.sidesSwapped ? 1 - side : side
         guard !pairs.contains(where: { $0.id != pair.id && $0.windows.contains {
             $0.processIdentifier == candidate.processIdentifier
@@ -50,7 +45,6 @@ extension AppMeltController {
             let previous = pair.windows[index].token
             pair.chrome?.stop()
             pair.finderTools = nil
-            pair.comparison?.stop(); pair.comparison = nil
             pair.windows[index] = adopted
             pair.names[index] = app.localizedName ?? app.bundleURL?.deletingPathExtension().lastPathComponent ?? ""
             pair.icons[index] = app.icon ?? NSImage()

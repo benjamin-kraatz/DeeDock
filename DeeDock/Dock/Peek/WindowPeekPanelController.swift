@@ -188,7 +188,6 @@ final class WindowPeekPanelController {
         state.fileDragExited = nil
         state.fileDragEnded = nil
         state.markup = nil
-        state.addToFusion = nil
         state.startMelt = nil
         state.choose = nil
         state.showApp = nil
@@ -234,10 +233,6 @@ final class WindowPeekPanelController {
         case 8 where event.modifierFlags.intersection([.command, .control, .option]).isEmpty: state.chooseFiles?()
         case 46 where event.modifierFlags.intersection([.command, .control, .option]).isEmpty:
             if let id = state.selectedID { state.markup?(id) }
-        case 3 where event.modifierFlags.intersection([.command, .control, .option]).isEmpty:
-            if let card = state.cards.first(where: { $0.id == state.selectedID }) {
-                state.addToFusion?(card.window)
-            }
         case 15 where WindowPreviewRevealShortcut.matches(event):
             let selected = state.cards.first { $0.id == state.selectedID }
             guard let control = enlargedPreviewControl?() ?? selected.flatMap({ state.previewControl(for: $0) })

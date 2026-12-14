@@ -106,7 +106,6 @@ final class DockCoordinator {
     @ObservationIgnored private let folderStacks: FolderStackCoordinator
     @ObservationIgnored private let shelves: ShelfCoordinator
     let appMelt = AppMeltController()
-    @ObservationIgnored private let fusion: FusionCoordinator
     @ObservationIgnored private let sessionCapsules: SessionCapsuleCoordinator
     @ObservationIgnored private let notificationFeedPopover: NotificationFeedCoordinator
     @ObservationIgnored private let pluginPanels: DockPluginPanelCoordinator
@@ -181,7 +180,6 @@ final class DockCoordinator {
         timeline = DockTimelineController(history: localHistory)
         folderStacks = FolderStackCoordinator(presenter: popovers, organizer: semanticStacks)
         volumeDock = VolumeDockCoordinator(volumes: volumes, folderStacks: folderStacks)
-        fusion = FusionCoordinator(shelf: shelf)
         shelves = ShelfCoordinator(shelf: shelf, presenter: popovers, organizer: semanticStacks)
         sessionCapsules = SessionCapsuleCoordinator(capsules: capsules, presenter: popovers,
                                                     screenCapture: screenCapture)
@@ -289,12 +287,6 @@ final class DockCoordinator {
         }
         discovery.start()
         badgeMemory.start()
-        appMelt.compareWindows = { [weak self] pair, windows in
-            guard let self else { return }
-            if pair.comparison == nil { pair.comparison = FusionCoordinator(shelf: self.shelf) }
-            Analytics.track(.toolOpened(.fusion, trigger: .automatic))
-            pair.comparison?.show(pair: windows)
-        }
         appMelt.readDockApplication = { [weak self] in self?.dragging.meltApplication(from: $0) }
         appMelt.finishDockApplicationDrop = { [weak self] in self?.dragging.finishMeltDrop() }
         dragging.meltApplications = { [weak self] first, second in
@@ -375,17 +367,6 @@ final class DockCoordinator {
         windowPeeks.enlargeBlocked = { [weak self] in
             guard let self else { return true }
             return dragging.isDragging || appMelt.pairs.contains { $0.isDragging || $0.busy }
-        }
-        windowPeeks.addToFusion = { [weak self] window, panel, keyboard in
-            Analytics.track(.toolOpened(.fusion, trigger: keyboard ? .keyboard : .click))
-            self?.fusion.show(from: panel, keyboard: keyboard, matching: window)
-        }
-        fusion.restoreDockFocus = { [weak self] panel in
-            guard let self, panels[panel.store.displayID] === panel else { return }
-            endFocus(restore: false)
-            previousApplication = lastExternalApplication
-            focusedID = panel.store.displayID
-            panel.focus()
         }
         windowPeeks.prepareSettings = { [weak self] _ in
             self?.settingsFeaturesRequest = true
@@ -486,7 +467,6 @@ final class DockCoordinator {
                 self?.occupancy.stop()
                 self?.dragging.cancel()
                 self?.shelfSemanticWarmup.cancel()
-                self?.fusion.suspend()
                 self?.timeline.end()
                 self?.popovers.closeAll()
                 self?.volumeDock.cards.close()
@@ -1040,7 +1020,6 @@ final class DockCoordinator {
             hub.dismissAfterAction()
             switch tool {
             case .localHistory: browseLocalHistory()
-            case .fusion: showFusion()
             // Needs a SwiftUI openWindow action, so the launcher view opens it directly.
             case .systemSettingsClone: break
             }
@@ -1136,11 +1115,6 @@ final class DockCoordinator {
         if restore, let previous, !previous.isTerminated { previous.activate(options: []) }
     }
 
-    func showFusion() {
-        Analytics.track(.toolOpened(.fusion, trigger: Analytics.trigger()))
-        fusion.show()
-    }
-
     func stop() {
         hub.stop()
         systemDockTuck.stop()
@@ -1176,7 +1150,6 @@ final class DockCoordinator {
         shelves.stop()
         actionTiles.stop()
         appMelt.stop()
-        fusion.stop()
         sessionCapsules.stop()
         notificationFeedPopover.stop()
         pluginPanels.stop()

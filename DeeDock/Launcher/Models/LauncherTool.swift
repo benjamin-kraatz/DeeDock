@@ -2,13 +2,12 @@ import Foundation
 
 /// DDock's own windows, offered next to apps so they can be found without the menu bar.
 nonisolated enum LauncherTool: String, CaseIterable, Identifiable, Sendable {
-    case localHistory, fusion, systemSettingsClone
+    case localHistory, systemSettingsClone
     var id: String { rawValue }
 
     var title: LocalizedStringResource {
         switch self {
         case .localHistory: .timelineTitle
-        case .fusion: .fusionTitle
         case .systemSettingsClone: .systemSettingsCloneTitle
         }
     }
@@ -16,7 +15,6 @@ nonisolated enum LauncherTool: String, CaseIterable, Identifiable, Sendable {
     var symbol: String {
         switch self {
         case .localHistory: "clock.arrow.circlepath"
-        case .fusion: "square.on.square.intersection.dashed"
         case .systemSettingsClone: "gearshape.2"
         }
     }

@@ -1,7 +1,7 @@
 import Foundation
 
-// Closed vocabularies for tool events: Shortcut tiles, Fusion, the file handoff
-// panel, and Launcher suggestions. Every value is a compile-time constant.
+// Closed vocabularies for tool events: Shortcut tiles, the file handoff panel,
+// and Launcher suggestions. Every value is a compile-time constant.
 
 /// Where a pinned Shortcut was run from.
 nonisolated enum AnalyticsShortcutSource: String, AnalyticsToken {
@@ -21,30 +21,6 @@ nonisolated enum AnalyticsShortcutSource: String, AnalyticsToken {
 
 nonisolated enum AnalyticsShortcutTileAction: String, AnalyticsToken {
     case pinned, unpinned, moved, acceptsFilesOn = "accepts_files_on", acceptsFilesOff = "accepts_files_off", reset
-}
-
-/// One step of a Fusion run.
-nonisolated enum AnalyticsFusionStep: String, AnalyticsToken {
-    case capture, generate, save
-}
-
-nonisolated enum AnalyticsFusionFailure: String, AnalyticsToken {
-    case modelUnavailable = "model_unavailable", contextLimit = "context_limit", refused
-    case invalidOutput = "invalid_output", timeout, captureDenied = "capture_denied"
-    case captureFailed = "capture_failed", saveFailed = "save_failed"
-
-    init(_ failure: FusionFailure) {
-        switch failure {
-        case .modelUnavailable: self = .modelUnavailable
-        case .contextLimit: self = .contextLimit
-        case .refused: self = .refused
-        case .invalidOutput: self = .invalidOutput
-        case .timeout: self = .timeout
-        case .captureDenied: self = .captureDenied
-        case .captureFailed: self = .captureFailed
-        case .saveFailed: self = .saveFailed
-        }
-    }
 }
 
 /// A step in the panel that routes dropped files to a window or app.

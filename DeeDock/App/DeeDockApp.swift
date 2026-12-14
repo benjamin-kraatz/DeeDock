@@ -56,7 +56,6 @@ struct DeeDockApp: App {
             } header: { Text(.menuSectionFind) }
             Section {
                 AppMeltMenu(controller: delegate.coordinator.appMelt)
-                Button(.fusionTitle) { delegate.coordinator.showFusion() }
                 VaporMenuToggle(vapor: delegate.coordinator.vapor)
                 OpenSystemSettingsCloneButton()
             } header: { Text(.menuSectionTools) }

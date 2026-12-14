@@ -148,7 +148,6 @@ final class WindowPeekState {
     /// Opens the markup editor for a card's window. Closes Peek.
     @ObservationIgnored var markup: ((ApplicationWindowToken) -> Void)?
     @ObservationIgnored var startMelt: ((ApplicationWindowSummary) -> Void)?
-    @ObservationIgnored var addToFusion: ((ApplicationWindowSummary) -> Void)?
     @ObservationIgnored var choose: ((ApplicationWindowToken) -> Void)?
     @ObservationIgnored var showApp: (() -> Void)?
     @ObservationIgnored var settingsSelected: (() -> Void)?

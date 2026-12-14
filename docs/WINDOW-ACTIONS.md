@@ -84,7 +84,7 @@ DEE-22 Done, exercise:
 - Fixed and minimum sizes, fullscreen, modal windows, sheets, and capture-only cards.
 - A partial resize followed by failed movement, Undo, and changed constraints before Undo.
 - Mouse travel into the menu, all four dock edges, keyboard A, VoiceOver, Reduce Motion,
-  Reduce Transparency, and continued Fusion and ordinary card selection.
+  Reduce Transparency, and ordinary card selection.
 
 Model cases worth automated tests include overlap ties, coordinate conversion, clamping oversized
 windows, relative movement, half placement, accepted-size positioning, token invalidation,

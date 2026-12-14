@@ -26,7 +26,6 @@ struct WindowPeekSplitView: View {
                             size: CGSize(width: max(1, (geometry.size.width - 13) / 2), height: paneHeight),
                             manage: { state.manage?(card.id) }, choose: { state.choose?(card.id) },
                             markup: { state.markup?(card.id) },
-                            addToFusion: { state.addToFusion?(card.window) },
                             startMelt: { state.startMelt?(card.window) },
                             lifted: state.liftedID == card.id,
                             enlargeHover: state.enlargesCards ? { state.cardHovered?(card.id, $0) } : nil,

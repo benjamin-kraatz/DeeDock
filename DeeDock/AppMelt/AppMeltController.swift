@@ -8,7 +8,6 @@ import Observation
     // Group restoration can wake a minimized app. Keep its AX timeout bounded, but allow
     // more than the short discovery budget; this service runs off the UI actor.
     @ObservationIgnored let service = AccessibilityApplicationWindowService(messagingTimeout: 1)
-    @ObservationIgnored var compareWindows: ((AppMeltPair, [ApplicationWindowSummary]) -> Void)?
     @ObservationIgnored var changed: (() -> Void)?
     @ObservationIgnored private lazy var proximity = AppMeltProximityController(controller: self)
     @ObservationIgnored var readDockApplication: ((NSPasteboard) -> ApplicationReference?)?
@@ -215,8 +214,6 @@ import Observation
         pair.replacement?.isPresented = false
         pair.observation.stop()
         pair.observation.changed = nil
-        pair.comparison?.stop()
-        pair.comparison = nil
         pair.chrome?.stop()
         pair.chrome = nil
         pair.pendingFrame = nil
@@ -497,7 +494,6 @@ import Observation
     /// Pauses pair-owned UI and ancillary work without cancelling the operation that detected
     /// the failure. Global lifecycle suspension cancels that operation before calling here.
     private func suspend(_ pair: AppMeltPair, message: LocalizedStringResource) {
-        pair.comparison?.suspend()
         pair.finderTools?.dismiss()
         pair.refreshPending = false
         pair.refreshTask?.cancel()

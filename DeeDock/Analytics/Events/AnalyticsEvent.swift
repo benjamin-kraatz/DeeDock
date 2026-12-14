@@ -62,10 +62,6 @@ enum AnalyticsEvent {
     case markup(AnalyticsMarkupAction, hasMarks: Bool?)
     case fileHandoff(AnalyticsFileHandoffAction, fileCount: Int, exactWindow: Bool, outcome: AnalyticsOutcome)
 
-    // Fusion
-    case fusion(AnalyticsFusionStep, outcome: AnalyticsOutcome, failure: AnalyticsFusionFailure?,
-                operation: FusionOperation?, duration: Double)
-
     // Launcher (the Hub's Apps tab). Opening is reported as `hubOpened`.
     case launcherSearched(queryLength: Int, resultCount: Int, kind: LauncherSearchKind)
     /// An app or search result was opened or shown in Finder. `position` is 0-based in the order

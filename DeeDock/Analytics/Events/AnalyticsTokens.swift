@@ -27,7 +27,6 @@ extension LauncherFileSource: AnalyticsToken {}
 extension LauncherFileActionKind: AnalyticsToken {}
 extension LauncherTool: AnalyticsToken {}
 extension DiscoveryProposal.Destination: AnalyticsToken {}
-extension FusionOperation: AnalyticsToken {}
 extension UpdatePhase: AnalyticsToken {}
 extension UpdateAction: AnalyticsToken {}
 extension UpdateOffer.Stage: AnalyticsToken {}
