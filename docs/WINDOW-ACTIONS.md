@@ -3,7 +3,7 @@
 DEE-22 adds individual-window commands to Window Peek. Use the ellipsis button, the
 card's context menu, or its Window actions VoiceOver action. In keyboard Peek, A opens
 the selected card's native menu. Arrow keys and Return operate that menu; Escape cancels.
-The existing C and F shortcuts keep their meanings.
+The existing C shortcut keeps its meaning.
 
 The menu offers Minimize or Restore, Close window, Move to display, Left half, Right half,
 Center window, Fill usable area, and one-step Undo for geometry. Unavailable actions are hidden.
