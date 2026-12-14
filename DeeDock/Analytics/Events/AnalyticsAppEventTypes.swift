@@ -102,7 +102,7 @@ nonisolated enum AnalyticsSystemDockTuckFailure: String, AnalyticsToken {
     case restore
 }
 
-/// An item chosen from an app tile's context menu. Pin, Badge Memory, and App Melt items report
+/// An item chosen from an app tile's context menu. Pin and Badge Memory items report
 /// through their own events.
 nonisolated enum AnalyticsAppMenuAction: String, AnalyticsToken {
     case showInFinder = "show_in_finder", hide, show, bringAllToFront = "bring_all_to_front", quit

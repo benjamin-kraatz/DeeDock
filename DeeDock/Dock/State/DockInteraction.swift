@@ -5,7 +5,6 @@ import Observation
 /// Per-panel geometry shared between SwiftUI presentation and AppKit pointer handling.
 @MainActor @Observable
 final class DockInteraction {
-    var appMelt: AppMeltController?
     /// Opens the DOKK Hub from this dock's DOKK tile, or closes it when it is open and anchored.
     @ObservationIgnored var openLauncher: (() -> Void)?
     /// Shared local-history scrub. Nil in previews that do not browse history.

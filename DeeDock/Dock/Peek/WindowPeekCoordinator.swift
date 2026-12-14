@@ -28,7 +28,7 @@ final class WindowPeekCoordinator {
     /// Live CPU and memory for the open Peek. Idle, and holding no samples, unless that readout is on.
     private let resources = WindowPeekResourceMonitor()
     private let markups: WindowMarkupController
-    /// Collisions outside Peek (dock drags, App Fusion gestures) that suspend the enlarged preview.
+    /// Collisions outside Peek (dock drags) that suspend the enlarged preview.
     var enlargeBlocked: (() -> Bool)?
     /// Stages a file a markup wrote on the Shelf, returning how many did not fit. Set by the dock coordinator.
     var stageOnShelf: ((URL) throws -> Int)? {
@@ -49,7 +49,6 @@ final class WindowPeekCoordinator {
     private var generation = UUID()
     private var sourceHovered = false
     private var panelHovered = false
-    var startMelt: ((ApplicationWindowSummary) -> Void)?
     var prepareSettings: ((String) -> Void)?
     var isOpen: Bool { controller != nil }
     var isFileDragActive: Bool { fileDrag }
@@ -217,7 +216,6 @@ final class WindowPeekCoordinator {
         close(returnFocus: false)
         prepareSettings = nil
         enlargeBlocked = nil
-        startMelt = nil
     }
 
     private func present(_ item: DockItem, on panel: DockPanelController, keyboard: Bool) {
@@ -272,12 +270,6 @@ final class WindowPeekCoordinator {
             if hovered { self?.cancelClose() } else { self?.scheduleClose() }
         }
         next.state.markup = { [weak self] token in self?.openMarkup(token) }
-        next.state.startMelt = { [weak self] window in
-            guard let self else { return }
-            let action = startMelt
-            close(returnFocus: false)
-            action?(window)
-        }
         next.state.manage = { [weak self] token in self?.manage(token) }
         next.state.choose = { [weak self] token in self?.choose(token) }
         next.state.showApp = { [weak self] in self?.showApp() }
@@ -310,7 +302,6 @@ final class WindowPeekCoordinator {
         }
         if fileDocuments != nil {
             next.state.markup = nil
-            next.state.startMelt = nil
         }
         next.show()
         // After Peek, so the overlay is ordered in front of it.

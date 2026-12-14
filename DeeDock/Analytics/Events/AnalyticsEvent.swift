@@ -168,7 +168,6 @@ enum AnalyticsEvent {
     case shortcutTile(AnalyticsShortcutTileAction, tileCount: Int)
 
     // Tools and personality features
-    case appMelt(AnalyticsAppMeltAction, pairCount: Int, outcome: AnalyticsOutcome)
     /// The notification feed opened. Counts only: never notification text or app names.
     case notificationFeedOpened(entryCount: Int, unreadCount: Int, trigger: AnalyticsTrigger)
     /// The notification feed closed, with how many entries it held then.

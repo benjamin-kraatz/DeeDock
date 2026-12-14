@@ -13,7 +13,6 @@ struct WindowPeekCardSlot: View {
     let manage: () -> Void
     let choose: () -> Void
     let markup: () -> Void
-    let startMelt: () -> Void
     /// Enlarged-preview hooks; `nil` while that option is off, so disabled Peek does no extra work.
     var lifted = false
     var revealedImage: CGImage? = nil
@@ -30,11 +29,9 @@ struct WindowPeekCardSlot: View {
                 Button(.peekActionTitle, systemImage: "ellipsis", action: manage)
                 Divider()
                 Button(.markupOpen, systemImage: "pencil.tip.crop.circle", action: markup)
-                Button(.meltStartWithApp, systemImage: "rectangle.split.2x1", action: startMelt)
             }
             .accessibilityAction(named: Text(.peekActionTitle), manage)
             .accessibilityAction(named: Text(.markupOpen), markup)
-            .accessibilityAction(named: Text(.meltStartWithApp), startMelt)
             .overlay(alignment: .topTrailing) {
                 HStack(spacing: 4) {
                     WindowPeekActionButton(revealed: hovering || selected, label: .peekActionTitle,

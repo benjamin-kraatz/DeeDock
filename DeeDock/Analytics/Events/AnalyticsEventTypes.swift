@@ -107,10 +107,6 @@ nonisolated enum AnalyticsEjectOutcome: String, AnalyticsToken {
     case ejected, blocked, failed
 }
 
-nonisolated enum AnalyticsAppMeltAction: String, AnalyticsToken {
-    case setupOpened = "setup_opened", created, restored, minimized, closed, unpaired, layoutChanged = "layout_changed"
-}
-
 nonisolated enum AnalyticsDiscoveryAction: String, AnalyticsToken {
     case shown, opened, snoozed, dismissed
 }

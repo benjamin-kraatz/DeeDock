@@ -31,7 +31,6 @@ struct DockContextMenuBridge: NSViewRepresentable {
         var togglePin: (() -> Void)?
         var openSettings: (() -> Void)?
         var tracking: ((Bool) -> Void)?
-        private var meltChooser: AppMeltWindowPickerMenu?
         private var trackedMenu: NSMenu?
         private var snapshot: ApplicationMenuSnapshot?
         private var dockMenuRead: Task<Void, Never>?
@@ -73,10 +72,6 @@ struct DockContextMenuBridge: NSViewRepresentable {
 
         private func present(_ event: NSEvent) {
             guard let item else { return }
-            meltChooser?.cancel()
-            if let controller = interaction?.appMelt {
-                meltChooser = AppMeltWindowPickerMenu(controller: controller)
-            } else { meltChooser = nil }
             snapshot = interaction?.applicationMenuSnapshot?(item)
                 ?? ApplicationMenuSnapshot(processes: [], windowState: .hidden)
 
@@ -88,21 +83,6 @@ struct DockContextMenuBridge: NSViewRepresentable {
 
             NSMenu.popUpContextMenu(menu, with: event, for: self)
             finishTracking()
-            let chooser = meltChooser
-            meltChooser = nil
-            if let chooser, !chooser.cancelled, let partner = chooser.selection, let controller = interaction?.appMelt {
-                let source = item.resolvedURL ?? item.reference.url
-                Task {
-                    await controller.showSetup(first: source, partner: partner)
-                    chooser.cancel()
-                }
-            } else {
-                if chooser?.setupRequested == true, let controller = interaction?.appMelt {
-                    let source = item.resolvedURL ?? item.reference.url
-                    DispatchQueue.main.async { controller.showSetup(first: source) }
-                }
-                chooser?.cancel()
-            }
         }
 
         /// Fills `menu` from ``ApplicationTileMenuPlan``, classic or grouped by
@@ -113,9 +93,6 @@ struct DockContextMenuBridge: NSViewRepresentable {
                 isAvailable: item.isAvailable,
                 snapshot: snapshot
             )
-            // A menu has one supermenu, so the Melt chooser must leave its old parent item first.
-            // That item can sit in the Options submenu, so the search covers nested menus.
-            if let chooserMenu = meltChooser?.menu { Self.detach(chooserMenu, from: menu) }
             menu.removeAllItems()
             let plan = ApplicationTileMenuPlan(.init(
                 grouped: interaction?.arrangementMenu.grouped ?? false,
@@ -125,23 +102,11 @@ struct DockContextMenuBridge: NSViewRepresentable {
                 isPinned: item.isFavorite,
                 hasIslands: interaction?.islands != nil,
                 hasPinDestinations: interaction?.pinDestinations.isEmpty == false,
-                hasMelt: interaction?.appMelt != nil,
                 hasBadgeMemory: interaction?.openBadgeMemory != nil,
                 hasDockMenuEntries: !dockMenuEntries.isEmpty,
                 applicationActions: applicationActions
             ))
             add(plan.entries, for: item, snapshot: snapshot, to: menu)
-        }
-
-        /// Removes `submenu` from whichever item in `menu`, or in its submenus, holds it.
-        private static func detach(_ submenu: NSMenu, from menu: NSMenu) {
-            for entry in menu.items {
-                if entry.submenu === submenu {
-                    entry.submenu = nil
-                } else if let nested = entry.submenu {
-                    detach(submenu, from: nested)
-                }
-            }
         }
 
         /// Turns plan entries into menu items. Every target is `self`, apart from the arrangement
@@ -154,9 +119,6 @@ struct DockContextMenuBridge: NSViewRepresentable {
                     menu.addItem(.separator())
                 case .dockMenuEntries:
                     addDockMenuEntries(dockMenuEntries, to: menu)
-                case .melt:
-                    let fusionItem = addItem(.meltStartWithApp, symbol: "rectangle.split.2x1", action: #selector(startMelt), to: menu)
-                    if let meltChooser { fusionItem.submenu = meltChooser.menu }
                 case .badgeMemory:
                     addItem(.badgeMemoryDetails, symbol: "app.badge", action: #selector(showBadgeMemory), to: menu)
                 case .open:
@@ -336,12 +298,6 @@ struct DockContextMenuBridge: NSViewRepresentable {
             DispatchQueue.main.async { Analytics.performing(.menu) { action?(item) } }
         }
 
-        @objc private func startMelt() {
-            guard let item, let controller = interaction?.appMelt else { return }
-            let url = item.resolvedURL ?? item.reference.url
-            DispatchQueue.main.async { controller.showSetup(first: url) }
-        }
-
         @objc private func openApplication() { Analytics.performing(.menu) { open?() } }
 
         @objc private func openFiles() {
@@ -395,8 +351,6 @@ struct DockContextMenuBridge: NSViewRepresentable {
         func stop() {
             dockMenuRead?.cancel()
             dockMenuRead = nil
-            meltChooser?.cancel()
-            meltChooser = nil
             trackedMenu?.cancelTracking()
             trackedMenu?.delegate = nil
             finishTracking()

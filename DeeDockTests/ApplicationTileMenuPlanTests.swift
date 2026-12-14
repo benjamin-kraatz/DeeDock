@@ -6,7 +6,7 @@ struct ApplicationTileMenuPlanTests {
     func groupedRunningPinnedApp() {
         let plan = ApplicationTileMenuPlan(.init(
             grouped: true, isAvailable: true, isRunning: true, isRunningInBackground: false,
-            isPinned: true, hasIslands: true, hasPinDestinations: true, hasMelt: true,
+            isPinned: true, hasIslands: true, hasPinDestinations: true,
             hasBadgeMemory: true, hasDockMenuEntries: true,
             applicationActions: [.showInFinder, .setHidden(true), .bringAllToFront, .quit]
         ))
@@ -16,7 +16,7 @@ struct ApplicationTileMenuPlanTests {
             .openFiles, .separator,
             .options([.pin, .movePrevious, .moveNext, .separator,
                       .islands, .pinOnDisplay, .separator,
-                      .showInFinder, .melt, .badgeMemory]),
+                      .showInFinder, .badgeMemory]),
             .dock, .separator,
             .applicationAction(.setHidden(true)), .applicationAction(.bringAllToFront), .applicationAction(.quit),
         ])

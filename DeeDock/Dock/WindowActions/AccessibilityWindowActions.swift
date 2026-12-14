@@ -3,19 +3,13 @@ import ApplicationServices
 
 extension AccessibilityApplicationWindowService {
     /// Retained AX equality plus process birth time avoids title/frame guessing and PID reuse.
-    /// Normally re-enumeration must contain exactly one equal element. App Fusion may retain
-    /// the live object through minimize transitions; neither path selects a replacement.
-    func validatedHandle(_ token: ApplicationWindowToken, allowRetainedWindow: Bool = false) throws -> Handle {
+    /// Re-enumeration must contain exactly one equal element; a replacement is never selected.
+    func validatedHandle(_ token: ApplicationWindowToken) throws -> Handle {
         try Task.checkCancellation()
         guard AXIsProcessTrusted() else { throw WindowActionError.permission }
         guard let handle = handles[token], let birth = handle.launchDate,
               let app = NSRunningApplication(processIdentifier: handle.processIdentifier),
               !app.isTerminated, app.windowControlLaunchDate == birth else { throw WindowActionError.stale }
-        // App Fusion transitions retain the exact AX object. Apps can omit it from AXWindows
-        // during miniaturization; process birth and the live role still validate its identity.
-        if allowRetainedWindow, string(handle.element, attribute: kAXRoleAttribute as CFString) == kAXWindowRole {
-            return handle
-        }
         let application = AXUIElementCreateApplication(handle.processIdentifier)
         _ = AXUIElementSetMessagingTimeout(application, messagingTimeout)
         guard let live = try copy(application, attribute: kAXWindowsAttribute as CFString) as? [AXUIElement],
@@ -40,7 +34,6 @@ extension AccessibilityApplicationWindowService {
     }
 
     /// Revalidates the exact window and excludes fullscreen, modal, and unknown states.
-    /// Shared with App Fusion so grouped commands use the same eligibility policy as Window Peek.
     func actionCapabilities(_ token: ApplicationWindowToken) throws -> WindowActionCapabilities {
         let handle = try validatedHandle(token)
         let window = handle.element

@@ -16,7 +16,6 @@ struct DockDragProposal: Equatable {
 enum DockRenderSlot: Identifiable {
     case launcher
     case action(ActionDockItem)
-    case melt(AppMeltPair, Int)
     case app(DockItem)
     case folder(FolderDockItem)
     case group(DockGroupControl)
@@ -38,7 +37,6 @@ enum DockRenderSlot: Identifiable {
 
     var id: String {
         switch self {
-        case .melt(let pair, let index): return pair.dockIdentity(at: index).hitID
         case .launcher: return DockEntryID.launcher.hitID
         case .action(let item): return DockEntryID.action(item.tile.id).hitID
         case .app(let item): return "app:\(item.id)"
@@ -62,7 +60,7 @@ enum DockRenderSlot: Identifiable {
         case .folder(let item): return !item.isDownloads
         case .gap(let id): return !id.hasPrefix("utility:") && id != Self.launcherGapID
         case .group(let control): return control.group == .pinned
-        case .melt, .launcher, .action, .sessionCapsule, .sessionCapsules, .shelf, .notificationFeed, .harbor, .plugin, .volume, .update, .trash: return false
+        case .launcher, .action, .sessionCapsule, .sessionCapsules, .shelf, .notificationFeed, .harbor, .plugin, .volume, .update, .trash: return false
         }
     }
     var item: DockItem? { if case .app(let item) = self { return item }; return nil }
@@ -77,11 +75,10 @@ enum DockRenderSlot: Identifiable {
     var capsules: CapsuleDockItem? { if case .sessionCapsules(let item) = self { return item }; return nil }
     var capsule: SessionCapsuleDockItem? { if case .sessionCapsule(let item) = self { return item }; return nil }
     /// Trailing tiles that are neither pins nor running applications, and share one divider.
-    var melt: AppMeltPair? { if case .melt(let pair, _) = self { return pair }; return nil }
     var action: ActionDockItem? { if case .action(let item) = self { return item }; return nil }
     var isUtility: Bool {
         if case .gap(let id) = self { return id.hasPrefix("utility:") || id == Self.launcherGapID }
-        return melt != nil || folder?.isDownloads == true || target == .launcher || action != nil || trash != nil || update != nil || shelf != nil || notificationFeed != nil || harbor != nil || volume != nil || capsules != nil || capsule != nil
+        return folder?.isDownloads == true || target == .launcher || action != nil || trash != nil || update != nil || shelf != nil || notificationFeed != nil || harbor != nil || volume != nil || capsules != nil || capsule != nil
     }
     /// The launcher tile, or the gap holding its place during a drag.
     var isLauncher: Bool {
@@ -97,7 +94,7 @@ enum DockRenderSlot: Identifiable {
         case .app(let item): item.isFavorite ? .pinned : .running
         case .folder(let item): item.isDownloads ? nil : .pinned
         case .group(let control): control.group
-        case .melt, .launcher, .action, .sessionCapsule, .sessionCapsules, .shelf, .notificationFeed, .harbor, .plugin, .volume, .update, .trash, .gap: nil
+        case .launcher, .action, .sessionCapsule, .sessionCapsules, .shelf, .notificationFeed, .harbor, .plugin, .volume, .update, .trash, .gap: nil
         }
     }
     var pin: DockPin? {
@@ -117,7 +114,6 @@ enum DockRenderSlot: Identifiable {
     var icon: NSImage? { item?.icon ?? folder?.icon ?? capsule?.icon ?? capsules?.icon ?? shelf?.icon ?? plugin?.icon ?? volume?.icon ?? trash?.icon }
     var name: String {
         switch self {
-        case .melt(let pair, let index): pair.names[index]
         case .launcher: String(localized: .hubTitle)
         case .action(let item): item.tile.name
         case .app(let item): item.reference.name
@@ -138,7 +134,6 @@ enum DockRenderSlot: Identifiable {
 
     var target: DockEntryID? {
         switch self {
-        case .melt(let pair, let index): pair.dockIdentity(at: index)
         case .launcher: .launcher
         case .action(let item): .action(item.tile.id)
         case .app(let item): .app(item.id)

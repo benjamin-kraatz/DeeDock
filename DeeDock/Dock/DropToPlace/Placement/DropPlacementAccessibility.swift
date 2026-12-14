@@ -5,7 +5,7 @@ import Dispatch
 ///
 /// Every frame here is in the Quartz top-left space Accessibility uses: x is shared with AppKit,
 /// y is measured down from the top of the main display (`CGMainDisplayID`). Callers convert at
-/// this boundary with `AppMeltGeometry.quartz(fromAppKit:)` and `AppMeltGeometry.appKit(_:primaryTop:)`.
+/// this boundary with `GlobalDisplayGeometry.quartz(fromAppKit:)` and `GlobalDisplayGeometry.appKit(_:primaryTop:)`.
 ///
 /// AX messages can block until their timeout, so, like `AccessibilityApplicationWindowService`,
 /// this actor runs on its own serial queue instead of the shared cooperative pool. No

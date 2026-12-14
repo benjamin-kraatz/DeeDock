@@ -40,7 +40,7 @@ final class WindowPeekEnlargeController {
     private var heroPrivacy: WindowPeekHeroPrivacyPanel?
     private var held = false
     private var corridorTask: Task<Void, Never>?
-    /// Collisions owned outside Peek (dock drags, App Fusion gestures) that must not be covered.
+    /// Collisions owned outside Peek (dock drags) that must not be covered.
     private let externallyBlocked: () -> Bool
     private var stagePanel: WindowPeekStagePanelController?
     private var hovered: ApplicationWindowToken?

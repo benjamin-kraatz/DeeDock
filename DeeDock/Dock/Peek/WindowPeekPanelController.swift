@@ -188,7 +188,6 @@ final class WindowPeekPanelController {
         state.fileDragExited = nil
         state.fileDragEnded = nil
         state.markup = nil
-        state.startMelt = nil
         state.choose = nil
         state.showApp = nil
         state.settingsSelected = nil

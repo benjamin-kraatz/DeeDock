@@ -701,7 +701,7 @@ The fix PR #394 proposed for the menu's window session was not ported.
 
 Window Peek, the tile's VoiceOver window actions, and file handoff keep their own window
 discovery and select windows through the same menu controller. `app_menu_action` still sends
-`select_window`, now only from VoiceOver. The menu's commands, Badge Memory, App Melt, Islands,
+`select_window`, now only from VoiceOver. The menu's commands, Badge Memory, Islands,
 and the app's own Dock menu rows keep their order. The menu still takes the dock's tracking hold
 when it opens and releases it when it closes. The macOS Dock's window rows stay filtered out of
 the app's own rows, so no window list returns through them.
@@ -2119,8 +2119,7 @@ cards without a thumbnail do not enlarge.
 
 The stage is a click-through panel one level above Peek. It never takes focus and is hidden from
 VoiceOver, which keeps using the labeled cards. It is suspended during file handoff,
-window actions and their menu, dock drags, and App Fusion drags or
-busy pairs. Closing Peek stops its tasks, removes its event monitor, and fades the panel out.
+window actions and their menu, and dock drags. Closing Peek stops its tasks, removes its event monitor, and fades the panel out.
 
 Validation: the Debug app target and the test bundle built with Xcode 27 and
 `CODE_SIGNING_ALLOWED=NO`. `WindowPeekEnlargeTests` covers settings migration and inheritance,
@@ -3256,34 +3255,13 @@ black/white transitions, DE/EN layouts, persistence, Reduce Motion/Transparency,
 displays, Spaces, fullscreen, sleep/wake, and idle-only behavior. No reference image was
 attached to the request; DZWEI uses the supplied hex colors.
 
-## App Fusion coordinated window pairs
+## App Fusion coordinated window pairs, removed
 
-App Fusion adds explicit two-app launch and exact window selection, shared glass controls,
-proportion and size adjustment, and a combined dock item. Pairs are session-only and use
-Window Access. See [App Fusion](APP-MELT.md) for the workflow,
-platform boundaries, recovery actions, and native acceptance checklist.
-
-Compilation is checked with the DeeDock Debug macOS target. Tests and automated visual
-checks were not requested and were not run. Live Xcode/My Mac checks with App Store and
-Stocks verified creation of the shared header and combined dock item after honoring app
-minimum sizes. Shared minimize retained the combined icon with minimized status. A later
-restore timeout fix compiled and passed the shared minimize → combined-icon restore
-check after unlocking: the pair returned to its connected state without an error. Native
-source-app minimize/restore, dragging, glass alignment, focus, accessibility,
-multi-display, Spaces, fullscreen, and sleep/wake acceptance remain open.
-
-### App Fusion Finder-style toolbar follow-up
-
-Added a rounded outer frame and Finder-style toolbar with folder tools, AI Compare, side swap,
-five tile presets and a custom split, fit/restore, display selection, one-step layout undo,
-and Unpair. The separate folder-navigation toolbar shortcut remains deferred.
-
-Static review covers retained window identity on swaps, invalidation of Finder previews,
-layout/file-work exclusion, fresh Compare metadata, cancellation, comparison-tray teardown,
-and coalesced drag updates. String Catalog JSON and whitespace checks are recorded with
-this change. No build, app launch, tests, or automated visual checks were run at the user's
-request. Compilation, actual Finder-like appearance, frame seams/corners, accessibility,
-minimum sizes, rapid actions, multi-display behavior, and runtime performance remain unverified.
+App Fusion was removed in [DEE-182](https://linear.app/d-zwei/issue/DEE-182). The menu-bar and
+app-menu entries, **Fuse with another app…** on tile menus and Peek cards, the dock-drag and
+proximity offers, the combined dock item, Finder tools, the `app_melt` event, and 104 strings
+are gone. Pairs were session-only, so no stored data remains. Drop to Place keeps the shared
+AppKit/Quartz conversions, now in `GlobalDisplayGeometry`.
 
 ## Window Peek markup
 
