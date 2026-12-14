@@ -46,9 +46,11 @@ struct VolumeCardEjectingSection: View {
     }
 }
 
-/// The farewell after a successful eject: the device can be unplugged.
+/// The farewell after a successful eject: safe to unplug for physical drives, ejected for disk
+/// images, and disconnected for network volumes.
 struct VolumeCardFarewell: View {
     let name: String
+    let kind: VolumeKind
     let reduceMotion: Bool
     @State private var appeared = false
 
@@ -61,8 +63,8 @@ struct VolumeCardFarewell: View {
                 .symbolEffect(.bounce, value: appeared)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
-                Text(.volumeEjectedTitle).font(.headline)
-                Text(.volumeEjectedMessage(name: name))
+                Text(kind.ejectedTitle).font(.headline)
+                Text(kind.ejectedMessage(name: name))
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -73,5 +75,25 @@ struct VolumeCardFarewell: View {
             withAnimation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0.45)) { appeared = true }
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+extension VolumeKind {
+    /// Headline shown on the volume card once an eject succeeds.
+    var ejectedTitle: LocalizedStringResource {
+        switch self {
+        case .removable, .externalDisk, .timeMachine: .volumeEjectedTitle
+        case .diskImage: .volumeEjectedDiskImageTitle
+        case .network: .volumeEjectedNetworkTitle
+        }
+    }
+
+    /// Detail line shown under `ejectedTitle` once an eject succeeds.
+    func ejectedMessage(name: String) -> LocalizedStringResource {
+        switch self {
+        case .removable, .externalDisk, .timeMachine: .volumeEjectedMessage(name: name)
+        case .diskImage: .volumeEjectedDiskImageMessage(name: name)
+        case .network: .volumeEjectedNetworkMessage(name: name)
+        }
     }
 }
