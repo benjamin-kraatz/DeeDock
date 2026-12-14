@@ -362,7 +362,7 @@ p.lede b{color:var(--foreground,#e6e7ea);font-weight:600}
 
 <div class="notes">
  <section><h3>How Finder suggestions would work</h3><ol>
-  <li>When Finder becomes active, or its front window changes folder or title, DOKK asks Finder for that window’s folder. AppMelt already does this through Apple Events. Nothing polls.</li>
+  <li>When Finder becomes active, or its front window changes folder or title, DOKK asks Finder for that window’s folder. DOKK does this through Apple Events. Nothing polls.</li>
   <li>DOKK lists only that folder’s direct children, off the main thread, and matches them against strong rules: <code>node_modules</code>, <code>.next</code>, <code>.turbo</code>, <code>coverage</code>, DerivedData entries, SwiftPM caches, <code>.build</code> next to <code>Package.swift</code>, <code>target</code> next to <code>Cargo.toml</code>, <code>Pods</code>, <code>__pycache__</code>.</li>
   <li><code>dist</code> and <code>build</code> are recognized once you drop them in, but never suggested, because some projects commit them.</li>
   <li>Nothing goes in on its own. The orb panel never takes focus, so clicking a bubble leaves Finder in front.</li>

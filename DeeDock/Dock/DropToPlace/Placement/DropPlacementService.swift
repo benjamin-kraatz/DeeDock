@@ -125,11 +125,11 @@ final class DropPlacementService {
     /// AppKit global frame (y up, origin at the primary display's bottom-left) to the Quartz
     /// top-left frame Accessibility expects. The AppKit top-left corner is `(minX, maxY)`.
     static func quartz(_ frame: CGRect) -> CGRect {
-        CGRect(origin: AppMeltGeometry.quartz(fromAppKit: CGPoint(x: frame.minX, y: frame.maxY)), size: frame.size)
+        CGRect(origin: GlobalDisplayGeometry.quartz(fromAppKit: CGPoint(x: frame.minX, y: frame.maxY)), size: frame.size)
     }
 
     /// The inverse of ``quartz(_:)``, for frames read back from Accessibility.
     static func appKit(_ frame: CGRect) -> CGRect {
-        AppMeltGeometry.appKit(frame, primaryTop: AppMeltGeometry.mainDisplayTop())
+        GlobalDisplayGeometry.appKit(frame, primaryTop: GlobalDisplayGeometry.mainDisplayTop())
     }
 }

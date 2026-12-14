@@ -12,7 +12,7 @@ nonisolated struct ApplicationTileMenuPlan: Equatable, Sendable {
     struct Inputs: Sendable {
         /// `DockSettings.groupTileMenus`.
         var grouped: Bool
-        /// Whether the app bundle can be found. Unavailable apps offer no Open, Finder, or Melt rows.
+        /// Whether the app bundle can be found. Unavailable apps offer no Open or Finder rows.
         var isAvailable: Bool
         var isRunning: Bool
         /// A quit app whose processes kept running. Its Stop item takes Quit's place.
@@ -22,8 +22,6 @@ nonisolated struct ApplicationTileMenuPlan: Equatable, Sendable {
         var hasIslands: Bool
         /// Whether another display can receive a copy of this pin.
         var hasPinDestinations: Bool
-        /// Whether App Melt is wired, so **Fuse with Another App** can show.
-        var hasMelt: Bool
         /// Whether Badge Memory is wired, so **Badge Details** can show.
         var hasBadgeMemory: Bool
         /// Whether the app put rows in its macOS Dock menu that DOKK read before opening.
@@ -37,8 +35,6 @@ nonisolated struct ApplicationTileMenuPlan: Equatable, Sendable {
         case separator
         /// Every row the app put in its macOS Dock menu, with its own separators.
         case dockMenuEntries
-        /// **Fuse with Another App**, with the App Melt window chooser as its submenu.
-        case melt
         case badgeMemory
         case open
         case openFiles
@@ -72,7 +68,6 @@ nonisolated struct ApplicationTileMenuPlan: Equatable, Sendable {
     /// The layout before DEE-167, unchanged, including where separators fall.
     static func classic(_ inputs: Inputs) -> [Entry] {
         var entries: [Entry] = []
-        if inputs.isAvailable, inputs.hasMelt { entries += [.melt, .separator] }
         if inputs.hasBadgeMemory { entries += [.badgeMemory, .separator] }
         if inputs.hasDockMenuEntries { entries += [.dockMenuEntries, .separator] }
         if inputs.isAvailable {
@@ -111,7 +106,6 @@ nonisolated struct ApplicationTileMenuPlan: Equatable, Sendable {
         if inputs.hasPinDestinations { options.append(.pinOnDisplay) }
         options.append(.separator)
         if inputs.isAvailable, inputs.applicationActions.contains(.showInFinder) { options.append(.showInFinder) }
-        if inputs.isAvailable, inputs.hasMelt { options.append(.melt) }
         if inputs.hasBadgeMemory { options.append(.badgeMemory) }
         entries += [.options(tidied(options)), .dock]
 

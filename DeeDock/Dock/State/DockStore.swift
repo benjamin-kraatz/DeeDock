@@ -7,7 +7,6 @@ import UniformTypeIdentifiers
 final class DockStore {
     @ObservationIgnored var openLauncher: (() -> Void)?
     var launcherCatalog: ApplicationCatalog { catalog }
-    var appMelt: AppMeltController?
     let actions: ActionTilesController?
     let displayID: String
     /// Filters running-only apps and Finder, including its pin. Other pins and section visibility remain independent.
@@ -220,11 +219,7 @@ final class DockStore {
     }
 
     private func refreshEntries() {
-        let pairs = appMelt?.pairs ?? []
-        let pairedIDs = Set(pairs.flatMap(\.applicationIDs))
-        // Only the projection moves. Saved pins and running order remain the return destination.
-        let visibleItems = items.filter { !pairedIDs.contains($0.id) }
-        var content = DockSectionProjection.entries(items: visibleItems, folders: folders, pins: pins,
+        var content = DockSectionProjection.entries(items: items, folders: folders, pins: pins,
                                                   visibility: sections.visibility, expanded: sections.isExpanded,
                                                   actions: actions?.dockItems ?? [],
                                                   sessionCapsules: showsSessionCapsules ? capsules?.dockItems ?? [] : [],
@@ -236,10 +231,7 @@ final class DockStore {
                                                   update: updateTile,
                                                   trash: showsTrash ? trash?.item : nil)
         // Plugins get their own section right after the applications, ahead of every DOKK tile.
-        // Melted pairs below then land after them, among the utilities they already belong to.
         content.insert(contentsOf: (plugins?.dockItems ?? []).map(DockRenderSlot.plugin),
-                       at: content.firstIndex(where: \.isUtility) ?? content.count)
-        content.insert(contentsOf: pairs.flatMap { pair in pair.applicationIDs.indices.map { DockRenderSlot.melt(pair, $0) } },
                        at: content.firstIndex(where: \.isUtility) ?? content.count)
         let downloads = DockRenderSlot.folder(DownloadsDockItem.item(displayID: displayID))
         let insertion = content.firstIndex { $0.capsule != nil || $0.capsules != nil || $0.shelf != nil || $0.notificationFeed != nil || $0.harbor != nil || $0.volume != nil || $0.trash != nil } ?? content.count
@@ -710,7 +702,6 @@ final class DockStore {
     func openSelection() {
         guard let entry = entries.first(where: { $0.target == selectedTarget }) else { return }
         switch entry {
-        case .melt(let pair, _): appMelt?.restore(pair)
         case .launcher: openLauncher?()
         case .action(let item): actions?.run(item.tile.id, source: .keyboard)
         case .app(let item): open(item)

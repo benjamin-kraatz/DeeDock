@@ -211,7 +211,6 @@ struct WindowPeekView: View {
                                    manage: { state.manage?(card.id) },
                                    choose: { state.choose?(card.id) },
                                    markup: { state.markup?(card.id) },
-                                   startMelt: { state.startMelt?(card.window) },
                                    lifted: state.liftedID == card.id,
                                    revealedImage: state.revealedImage(for: card),
                                    previewControl: state.previewControl(for: card),

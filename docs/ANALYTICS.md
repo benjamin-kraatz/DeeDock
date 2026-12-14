@@ -422,7 +422,6 @@ their meaning, with `keyboard`, `menu`, and `voice_over` now reported where they
 
 | Event | Properties |
 | --- | --- |
-| `app_melt` | `action`, `pair_count`, `outcome` |
 | `discovery_callout` | `callout` (`notificationFeed`, `islands`, `robi`, `harbor` for Radar, `groupedTileMenus`; `flix` until Flix Files was removed), `action` (`shown`, `opened`, `snoozed`, `dismissed`) |
 | `plugin_panel_opened` | `trigger`, `pinned_count` (plugin tiles in the dock) |
 | `plugin_panel_closed` | `duration`, `stopped` (the plugin had stopped by then) |

@@ -75,7 +75,6 @@ extension AnalyticsEvent {
         case .dockAppPlaced: "dock_app_placed"
         case .shortcutRun: "shortcut_run"
         case .shortcutTile: "shortcut_tile"
-        case .appMelt: "app_melt"
         case .notificationFeedOpened: "notification_feed_opened"
         case .notificationFeedClosed: "notification_feed_closed"
         case .notificationFeedRowOpened: "notification_feed_row_opened"
@@ -287,8 +286,6 @@ extension AnalyticsEvent {
              "duration": .init(duration)]
         case let .shortcutTile(action, tileCount):
             ["action": .init(action), "tile_count": .init(tileCount)]
-        case let .appMelt(action, pairCount, outcome):
-            ["action": .init(action), "pair_count": .init(pairCount), "outcome": .init(outcome)]
         case let .notificationFeedOpened(entryCount, unreadCount, trigger):
             ["entry_count": .init(entryCount), "unread_count": .init(unreadCount), "trigger": .init(trigger)]
         case let .notificationFeedClosed(entryCount, duration, cleared):

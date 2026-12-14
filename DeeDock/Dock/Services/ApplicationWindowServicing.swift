@@ -2,7 +2,6 @@ import ApplicationServices
 import AppKit
 import Dispatch
 import Security
-import Synchronization
 
 /// Failures from public Accessibility window discovery and control.
 nonisolated enum ApplicationWindowServiceError: Error, Equatable, Sendable {
@@ -27,8 +26,8 @@ protocol ApplicationWindowServicing: Actor {
 /// Public AX window access with bounded cross-process messaging.
 ///
 /// `copy`, `set`, `prepareElement`, and `performNativeAction` can block until
-/// `messagingTimeout` (0.25s, or 1s during App Fusion). Attribute-name copies
-/// and the App Fusion drag write can block for the same reason. `axQueue` is
+/// `messagingTimeout` (0.25s by default). Attribute-name copies can block for
+/// the same reason. `axQueue` is
 /// this actor's executor, so those calls run on one private serial queue.
 /// A stall holds this service's queue. The cooperative pool would hold one of
 /// the few threads every task in the app shares, which is why `DockBadgeReader`
@@ -39,9 +38,6 @@ protocol ApplicationWindowServicing: Actor {
 /// so a window walk cannot interleave with `discard` or selection.
 /// Calling `sync` on `axQueue` from this actor deadlocks, because the method
 /// is already running on that queue.
-///
-/// App Fusion observation still passes the element reference to the main run
-/// loop for notification registration. That path does not copy attributes.
 actor AccessibilityApplicationWindowService: ApplicationWindowServicing {
     struct Handle {
         let element: AXUIElement
@@ -57,16 +53,10 @@ actor AccessibilityApplicationWindowService: ApplicationWindowServicing {
         axQueue.asUnownedSerialExecutor()
     }
 
-    // App Fusion owns these exact handles only for an active pointer gesture.
-    var meltMoveHandles: [UUID: [Handle]] = [:]
-
     var undoFrames: [ApplicationWindowToken: CGRect] = [:]
     var handles: [ApplicationWindowToken: Handle] = [:]
     let messagingTimeout: Float
     private let maximumWindows: Int
-    /// Sessions Unpair has closed. Checked without hopping to this actor so a cancelled
-    /// pair cannot start another mutation while `discard` is still queued behind it.
-    let sealedSessions = Mutex(Set<UUID>())
 
     init(messagingTimeout: Float = 0.25, maximumWindows: Int = .max) {
         self.messagingTimeout = messagingTimeout
@@ -162,24 +152,12 @@ actor AccessibilityApplicationWindowService: ApplicationWindowServicing {
         try performNativeAction(handle.element, action: kAXRaiseAction as CFString)
     }
 
-    /// Closes a pair session immediately. Later App Fusion mutations on its tokens throw
-    /// `CancellationError` even if this actor has not yet removed their AX handles.
-    /// Discovery and menu sessions are not sealed unless App Fusion unpaired that same id.
-    nonisolated func seal(sessionID: UUID) {
-        sealedSessions.withLock { $0.insert(sessionID) }
-    }
-
-    nonisolated func ensureSessionOpen(_ sessionID: UUID) throws {
-        if sealedSessions.withLock({ $0.contains(sessionID) }) { throw CancellationError() }
-    }
-
     func discard(sessionID: UUID) {
-        meltMoveHandles[sessionID] = nil
         undoFrames = undoFrames.filter { $0.key.sessionID != sessionID }
         handles = handles.filter { $0.key.sessionID != sessionID }
     }
 
-    func stop() { handles.removeAll(); undoFrames.removeAll(); meltMoveHandles.removeAll() }
+    func stop() { handles.removeAll(); undoFrames.removeAll() }
 
     func copy(_ element: AXUIElement, attribute: CFString) throws -> CFTypeRef? {
         try prepareElement(element)

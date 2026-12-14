@@ -105,7 +105,6 @@ final class DockCoordinator {
     @ObservationIgnored private let popovers = DockPopoverPresenter()
     @ObservationIgnored private let folderStacks: FolderStackCoordinator
     @ObservationIgnored private let shelves: ShelfCoordinator
-    let appMelt = AppMeltController()
     @ObservationIgnored private let sessionCapsules: SessionCapsuleCoordinator
     @ObservationIgnored private let notificationFeedPopover: NotificationFeedCoordinator
     @ObservationIgnored private let pluginPanels: DockPluginPanelCoordinator
@@ -287,11 +286,6 @@ final class DockCoordinator {
         }
         discovery.start()
         badgeMemory.start()
-        appMelt.readDockApplication = { [weak self] in self?.dragging.meltApplication(from: $0) }
-        appMelt.finishDockApplicationDrop = { [weak self] in self?.dragging.finishMeltDrop() }
-        dragging.meltApplications = { [weak self] first, second in
-            self?.appMelt.showSetup(first: first.url, second: second.url)
-        }
         rememberExternal(NSWorkspace.shared.frontmostApplication)
         dragging.openSpringFolder = { [weak self] folder, panel in
             self?.folderStacks.show(folder, on: panel, keyboard: false, spring: true)
@@ -361,12 +355,9 @@ final class DockCoordinator {
             }
             self?.panels.values.forEach { $0.holdPopover(open) }
         }
-        windowPeeks.startMelt = { [weak self] window in
-            self?.appMelt.showSetup(window: window)
-        }
         windowPeeks.enlargeBlocked = { [weak self] in
             guard let self else { return true }
-            return dragging.isDragging || appMelt.pairs.contains { $0.isDragging || $0.busy }
+            return dragging.isDragging
         }
         windowPeeks.prepareSettings = { [weak self] _ in
             self?.settingsFeaturesRequest = true
@@ -483,7 +474,6 @@ final class DockCoordinator {
             guard let self else { return }
             updatePointers(eventType: event.type)
             dragging.observe(event)
-            appMelt.observePointer(event, dockDragging: dragging.isDragging)
         }) {
             monitors.append(monitor)
         }
@@ -492,8 +482,6 @@ final class DockCoordinator {
             if event.type == .keyDown, !dragging.isDragging, let id = focusedID, let panel = panels[id], panel.owns(event.window), panel.handleKey(event) { return nil }
             updatePointers(eventType: event.type)
             dragging.observe(event)
-            // Local events only dismiss offers; DDock windows are never proximity sources.
-            appMelt.observePointer(event, dockDragging: dragging.isDragging)
             return event
         }) { monitors.append(monitor) }
     }
@@ -527,18 +515,13 @@ final class DockCoordinator {
             let store = DockStore(displayID: display.id, catalog: catalog, profiles: profiles,
                                   trash: trash, shelf: shelf, volumes: volumes, capsules: capsules, actions: actionTiles,
                                   history: localHistory, islands: islandPlans)
-            store.appMelt = appMelt
             store.refresh()
-            appMelt.changed = { [weak self] in
-                self?.panels.values.forEach { $0.store.refresh(); $0.store.presentationDidChange?() }
-            }
             let panel = DockPanelController(store: store, settings: profiles.effectiveSettings(for: display.id))
             panel.interaction.hubTile = hub.tile
             panel.hubRequested = { [weak self] trigger in
                 guard let self, let context = hubContext(for: display.id) else { return }
                 hub.toggle(trigger: trigger, anchor: context)
             }
-            panel.interaction.appMelt = appMelt
             panel.interaction.actionTiles = actionTiles
             panel.interaction.timeline = timeline
             panel.resignedFocus = { [weak self] in
@@ -1149,7 +1132,6 @@ final class DockCoordinator {
         folderStacks.stop()
         shelves.stop()
         actionTiles.stop()
-        appMelt.stop()
         sessionCapsules.stop()
         notificationFeedPopover.stop()
         pluginPanels.stop()

@@ -55,7 +55,6 @@ struct DeeDockApp: App {
                     .disabled(!delegate.coordinator.canBrowseLocalHistory)
             } header: { Text(.menuSectionFind) }
             Section {
-                AppMeltMenu(controller: delegate.coordinator.appMelt)
                 VaporMenuToggle(vapor: delegate.coordinator.vapor)
                 OpenSystemSettingsCloneButton()
             } header: { Text(.menuSectionTools) }
@@ -83,7 +82,6 @@ struct DeeDockApp: App {
                 OpenDockSettingsButton().keyboardShortcut(",")
             }
             CommandGroup(after: .appInfo) {
-                AppMeltMenu(controller: delegate.coordinator.appMelt)
                 CheckForUpdatesButton(updater: delegate.updater, source: .appMenu)
                 Button(.onboardingShowWelcome) { delegate.onboarding.present() }
 
