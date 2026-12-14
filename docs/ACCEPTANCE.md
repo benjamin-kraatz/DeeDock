@@ -915,7 +915,13 @@ do not close it, and hovering the dimmed tile again shows the eject in progress.
 DOKK closes its own stack on a volume before ejecting it, and when Finder announces an unmount,
 so the stack's directory watcher does not block the eject.
 
-API limits: `proc_listpidspath` only sees the current user's processes. A root daemon such as
+API limits: `proc_listpidspath` only sees the current user's processes, and on macOS 27 it
+never matches files mapped into memory: it asks the kernel with the volume's `st_dev`, while the
+kernel expects the full 64-bit file system ID. DOKK repeats that per-process check with the full
+ID (one `proc_pidinfo` call each, flavor `PROC_PIDREGIONPATHINFO3` from xnu's private header), so
+Preview showing an image or PDF from the volume, or an app launched from it, now shows as in use.
+An app that read a document and closed it, as TextEdit does, holds nothing on the volume and does
+not block an eject, so the card shows the volume as free. A root daemon such as
 Spotlight can refuse an eject; it is named only when macOS reports it as the unmount's
 dissenter, and its name and path then come from the kernel process table. Event-only watchers, such as a Finder window
 on the volume, are excluded because they never block an unmount. When nothing is named, the card says “Something is still

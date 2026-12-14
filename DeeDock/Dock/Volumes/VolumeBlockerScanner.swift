@@ -1,9 +1,10 @@
 import AppKit
 import Darwin
 
-/// Finds the processes that keep a volume busy, using libproc's public volume query.
+/// Finds the processes that keep a volume busy, using libproc's volume query plus a per-process
+/// check for files mapped into memory, which that query misses.
 ///
-/// The volume query only sees processes of the current user. A system process, such as the one
+/// Both only see processes of the current user. A system process, such as the one
 /// that keeps Preview's document versions, can still block an eject; macOS then names it only as
 /// the unmount's dissenter, and `describe` turns that bare process ID into a name and a path.
 nonisolated enum VolumeBlockerScanner {
@@ -20,10 +21,9 @@ nonisolated enum VolumeBlockerScanner {
     /// Lists processes with open files, working directories, or mapped files on the volume.
     /// Walks every process the user can inspect, so run it off the main actor.
     static func processes(onVolumeAt url: URL) -> [Process] {
-        let estimate = proc_listpids(UInt32(PROC_ALL_PIDS), 0, nil, 0)
-        guard estimate > 0 else { return [] }
-        // Room for processes launched between the estimate and the query.
-        var pids = [pid_t](repeating: 0, count: Int(estimate) / MemoryLayout<pid_t>.stride + 64)
+        let all = allPIDs()
+        guard !all.isEmpty else { return [] }
+        var pids = [pid_t](repeating: 0, count: all.count + 64)
         let bytes = url.withUnsafeFileSystemRepresentation { path -> Int32 in
             guard let path else { return 0 }
             // Event-only descriptors (Finder and Quick Look watching a window) never block an unmount.
@@ -31,11 +31,54 @@ nonisolated enum VolumeBlockerScanner {
                                      UInt32(PROC_LISTPIDSPATH_PATH_IS_VOLUME | PROC_LISTPIDSPATH_EXCLUDE_EVTONLY),
                                      &pids, Int32(pids.count * MemoryLayout<pid_t>.stride))
         }
-        guard bytes > 0 else { return [] }
+        var found = Array(pids.prefix(Int(max(bytes, 0)) / MemoryLayout<pid_t>.stride))
+        for pid in mappingProcesses(onVolumeAt: url, among: all) where !found.contains(pid) {
+            found.append(pid)
+        }
         let own = ProcessInfo.processInfo.processIdentifier
-        return pids.prefix(Int(bytes) / MemoryLayout<pid_t>.stride)
-            .filter { $0 > 0 && $0 != own }
-            .map(describe)
+        return found.filter { $0 > 0 && $0 != own }.map(describe)
+    }
+
+    /// The processes among `pids` that map a file from the volume into memory: Preview showing an
+    /// image or PDF, or an application launched from the volume. Such a mapping blocks an unmount
+    /// as firmly as an open descriptor, but often outlives the descriptor that created it.
+    ///
+    /// `proc_listpidspath` is meant to find these too, but on macOS 27 it never does. It asks the
+    /// kernel for the first region mapped from the volume (`PROC_PIDREGIONPATHINFO3`) by passing
+    /// the volume's `st_dev`, while the kernel matches the full 64-bit file system ID
+    /// (`f_fsid.val[1]` in the high word, `val[0]`, which equals `st_dev`, in the low word).
+    /// Asking with the full ID costs one call per process. The flavor is declared only in the
+    /// private `proc_info_private.h`, so its number is spelled out here; walking every region
+    /// with the public `PROC_PIDREGIONPATHINFO` finds the same processes but takes seconds.
+    static func mappingProcesses(onVolumeAt url: URL, among pids: [pid_t]) -> [pid_t] {
+        var volume = statfs()
+        let status = url.withUnsafeFileSystemRepresentation { path -> Int32 in
+            guard let path else { return -1 }
+            return statfs(path, &volume)
+        }
+        guard status == 0 else { return [] }
+        let fsid = UInt64(UInt32(bitPattern: volume.f_fsid.val.1)) << 32
+            | UInt64(UInt32(bitPattern: volume.f_fsid.val.0))
+        let regionPathInfo3: Int32 = 23
+        let size = Int32(MemoryLayout<proc_regionwithpathinfo>.stride)
+        return pids.filter { pid in
+            guard pid > 0 else { return false }
+            var region = proc_regionwithpathinfo()
+            // Fails with EINVAL when the process maps nothing from the volume, or EPERM when
+            // it belongs to another user.
+            return proc_pidinfo(pid, regionPathInfo3, fsid, &region, size) > 0
+        }
+    }
+
+    /// Every process ID on the system, including ones the user cannot inspect.
+    private static func allPIDs() -> [pid_t] {
+        let estimate = proc_listpids(UInt32(PROC_ALL_PIDS), 0, nil, 0)
+        guard estimate > 0 else { return [] }
+        // Room for processes launched between the estimate and the query.
+        var pids = [pid_t](repeating: 0, count: Int(estimate) / MemoryLayout<pid_t>.stride + 64)
+        let bytes = proc_listpids(UInt32(PROC_ALL_PIDS), 0, &pids, Int32(pids.count * MemoryLayout<pid_t>.stride))
+        guard bytes > 0 else { return [] }
+        return pids.prefix(Int(bytes) / MemoryLayout<pid_t>.stride).filter { $0 > 0 }
     }
 
     /// Names any process, including root-owned ones that libproc refuses to inspect. The kernel
