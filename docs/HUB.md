@@ -57,7 +57,7 @@ is moved onto a display that still exists.
   See [Escape order](#escape-order).
 - A click outside the Hub, or another app taking focus, closes it without reactivating anything.
 - Opening an app, a window, a file, a capsule, or a DOKK tool closes it.
-- Opening a folder stack, the Shelf, Radar, Focus Dock, or Local History closes it.
+- Opening a folder stack, the Shelf, Focus Dock, or Local History closes it.
 - Sleep, switching to another user, and a display change close it at once, whatever holds it open.
 
 A detached Hub ignores outside clicks and focus loss. Escape only clears its search. The close
@@ -119,7 +119,7 @@ and file actions. See [Apps tab](LAUNCHER.md) for its full behavior.
 ## Windows tab
 
 The Windows tab shows open windows grouped by app, on every display. A summary bar reads, for
-example, **5 windows in 3 apps**, and it has an **Open Radar** button. Groups are ordered by their
+example, **5 windows in 3 apps**. Groups are ordered by their
 frontmost window. Apps with only minimized or hidden windows come after them. Within a group,
 visible windows come first in front-to-back order, then minimized windows, then windows of hidden
 apps. Each window card has a thumbnail and the window title, or the app name when the window has
@@ -158,8 +158,7 @@ Settings**, which opens the matching privacy pane.
 
 Clicking a card, or pressing Return, unhides a hidden app and raises the window. A minimized window
 is restored. Without Accessibility, DOKK activates the app instead. An anchored Hub then closes and
-leaves focus on that window. **Open Radar** opens [Radar](GUIDE.md#radar) and closes an anchored
-Hub.
+leaves focus on that window.
 
 ## Files tab
 

@@ -7,7 +7,7 @@ struct DiscoveryProposal: Identifiable {
         /// it, and again on later launches until it is used, dismissed, or still snoozed.
         case launched
     }
-    enum Destination: String { case notificationFeed, islands, robi, harbor, groupedTileMenus }
+    enum Destination: String { case notificationFeed, islands, robi, groupedTileMenus }
     /// What the callout still has to do after its destination handled the click.
     enum FollowUp { case none, openSettings }
     let id: String
@@ -38,14 +38,8 @@ struct DiscoveryProposal: Identifiable {
              title: .discoveryRobiTitle, message: .discoveryRobiMessage,
              action: .discoveryRobiTurnOn, destination: .robi, snoozeInterval: 86_400,
              symbol: "face.smiling.inverse"),
-        // Announces that Shift-Command-Space opens Radar now that Find a Window is gone. Queued
-        // behind Robi. Opening Radar any way records use, so people who already found it never see this.
-        Self(id: "harbor", signal: .launched, threshold: 1, calmInterval: 150,
-             title: .discoveryHarborTitle, message: .discoveryHarborMessage,
-             action: .discoveryHarborOpen, destination: .harbor, snoozeInterval: 86_400,
-             symbol: "rectangle.3.group.fill"),
         // Tells updating users that app tile menus are grouped now, and where the old list went.
-        // Queued behind Radar. New installs never had the old menu, and people who turned the
+        // Queued behind Robi. New installs never had the old menu, and people who turned the
         // grouping off have decided, so both record use up front. **Got It** records use as well.
         Self(id: "groupedTileMenus", signal: .launched, threshold: 1, calmInterval: 210,
              title: .discoveryGroupedTileMenusTitle, message: .discoveryGroupedTileMenusMessage,

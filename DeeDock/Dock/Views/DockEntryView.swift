@@ -128,15 +128,6 @@ struct DockEntryView: View {
                     accessibilityFocus(DockEntryID.notificationFeed.hitID, $0)
                 }
             )
-        case .harbor:
-            DockHarborButton(
-                size: size,
-                selected: selected,
-                interaction: interaction,
-                accessibilityFocus: {
-                    accessibilityFocus(DockEntryID.harbor.hitID, $0)
-                }
-            )
         case .plugin(let item):
             DockPluginButton(
                 item: item,

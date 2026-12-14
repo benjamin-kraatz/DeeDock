@@ -38,7 +38,7 @@ enum HubStyle {
     /// Corner radius for cards (suggestions, window groups, preview well).
     static let cardRadius: CGFloat = 16
 
-    /// Open, tab pill, detach/attach, and reflow spring. Matches Radar's motion.
+    /// Open, tab pill, detach/attach, and reflow spring.
     static let springResponse: Double = 0.37
     static let springDamping: Double = 0.89
     static var motion: Animation { .spring(response: springResponse, dampingFraction: springDamping) }

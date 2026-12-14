@@ -132,9 +132,6 @@ struct DockSettingsOverrides: Codable, Equatable {
         result.showShelf = defaults.showShelf
         result.showNotificationFeed = defaults.showNotificationFeed
         result.notificationFeedClearsOnClose = defaults.notificationFeedClearsOnClose
-        result.showHarborTile = defaults.showHarborTile
-        result.harborShortcutEnabled = defaults.harborShortcutEnabled
-        result.harborShowsAppNames = defaults.harborShowsAppNames
         result.hubGlassTint = defaults.hubGlassTint
         result.groupTileMenus = defaults.groupTileMenus
         result.secondaryDisplayAppsOnly = defaults.secondaryDisplayAppsOnly

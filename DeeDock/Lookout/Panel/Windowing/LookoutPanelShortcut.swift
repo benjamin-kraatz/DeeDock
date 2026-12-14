@@ -4,10 +4,10 @@ import Carbon
 /// The global shortcut that opens and closes the Lookout panel (DEE-174): the `LookoutPanelShortcutPreset` chosen in
 /// Settings, ⌥⇧⌘L by default.
 ///
-/// The same mechanism as Radar's and Robi's shortcuts: a Carbon hot key on the application event target, which needs
+/// The same mechanism as Robi's shortcut: a Carbon hot key on the application event target, which needs
 /// no event-monitor permission. Registration fails when another app holds the combination (launchers such as Raycast
 /// or Alfred often hold ⌥Space); Settings then says so. The handler passes on events with any other ID, so the
-/// shortcuts sharing the target (Radar 16 and 18, Robi 17) keep working.
+/// shortcuts sharing the target (Robi 17) keep working.
 @MainActor
 final class LookoutPanelShortcut {
     private static let signature: OSType = 0x44445352

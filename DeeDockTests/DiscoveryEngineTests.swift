@@ -145,36 +145,35 @@ struct DiscoveryEngineTests {
         var forever: Bool { self == .dismissed }
     }
 
-    @Test("Radar's launch tip still shows after Robi's tip ends in the same session",
+    @Test("Robi's launch tip still shows after the Islands tip ends in the same session",
           arguments: LaunchTipEnding.allCases)
     func launchTipsSurviveAnEarlierOne(ending: LaunchTipEnding) throws {
         let (defaults, suite) = try isolatedDefaults()
         defer { defaults.removePersistentDomain(forName: suite) }
         let catalog = DiscoveryProposal.catalog.filter { $0.signal == .launched }
+        let islands = try #require(catalog.first { $0.destination == .islands })
         let robi = try #require(catalog.first { $0.destination == .robi })
-        let harbor = try #require(catalog.first { $0.destination == .harbor })
         let engine = DiscoveryEngine(defaults: defaults, catalog: catalog)
         engine.markUsed(.notificationFeed)
-        engine.markUsed(.islands)
         engine.markUsed(.groupedTileMenus)
         let launch = try sameDay(hour: 9)
 
         engine.record(.launched, at: launch)
-        #expect(engine.queue == [robi.id, harbor.id])
-        let shown = launch.addingTimeInterval(robi.calmInterval)
-        #expect(engine.advance(at: shown, canPresent: true)?.id == robi.id)
+        #expect(engine.queue == [islands.id, robi.id])
+        let shown = launch.addingTimeInterval(islands.calmInterval)
+        #expect(engine.advance(at: shown, canPresent: true)?.id == islands.id)
         let ended = shown.addingTimeInterval(ending.visibleFor)
         engine.finish(forever: ending.forever, at: ended)
-        #expect(engine.queue == [harbor.id])
+        #expect(engine.queue == [robi.id])
 
-        // Radar's calm interval has passed, but the 69-second slot from Robi's tip has not.
-        #expect(engine.advance(at: launch.addingTimeInterval(harbor.calmInterval), canPresent: true) == nil)
+        // Robi's calm interval has passed, but the 69-second slot from Islands' tip has not.
+        #expect(engine.advance(at: launch.addingTimeInterval(robi.calmInterval), canPresent: true) == nil)
         let due = shown.addingTimeInterval(DiscoveryEngine.spacing)
-        #expect(engine.advance(at: due, canPresent: true)?.id == harbor.id)
+        #expect(engine.advance(at: due, canPresent: true)?.id == robi.id)
         engine.finish(forever: false, at: due)
-        // Robi's own signal is spent, so it does not come back in this process.
+        // Islands' own signal is spent, so it does not come back in this process.
         #expect(engine.queue.isEmpty)
-        #expect(engine.advance(at: due.addingTimeInterval(robi.snoozeInterval), canPresent: true) == nil)
+        #expect(engine.advance(at: due.addingTimeInterval(islands.snoozeInterval), canPresent: true) == nil)
     }
 
     @Test("Queued launch tips still respect the session and daily caps")
@@ -182,7 +181,7 @@ struct DiscoveryEngineTests {
         let (defaults, suite) = try isolatedDefaults()
         defer { defaults.removePersistentDomain(forName: suite) }
         let catalog = DiscoveryProposal.catalog.filter { $0.signal == .launched }
-        #expect(catalog.map(\.id) == ["notificationFeed", "islands", "robi", "harbor", "groupedTileMenus"])
+        #expect(catalog.map(\.id) == ["notificationFeed", "islands", "robi", "groupedTileMenus"])
         let launch = try sameDay(hour: 9)
 
         let engine = DiscoveryEngine(defaults: defaults, catalog: catalog)
@@ -193,12 +192,12 @@ struct DiscoveryEngineTests {
         now = now.addingTimeInterval(DiscoveryEngine.spacing)
         #expect(engine.advance(at: now, canPresent: true)?.id == "islands")
         engine.finish(forever: false, at: now)
-        // Two per session: Robi and Radar keep their place but wait for the next launch.
+        // Two per session: Robi and Grouped Tile Menus keep their place but wait for the next launch.
         now = now.addingTimeInterval(DiscoveryEngine.spacing)
         #expect(engine.advance(at: now, canPresent: true) == nil)
-        #expect(engine.queue == ["robi", "harbor", "groupedTileMenus"])
+        #expect(engine.queue == ["robi", "groupedTileMenus"])
 
-        // Three per day: the next launch shows Robi, and Radar waits for another day.
+        // Three per day: the next launch shows Robi, and Grouped Tile Menus waits for another day.
         let relaunch = now.addingTimeInterval(600)
         let second = DiscoveryEngine(defaults: defaults, catalog: catalog)
         second.record(.launched, at: relaunch)
@@ -209,7 +208,7 @@ struct DiscoveryEngineTests {
         second.finish(forever: false, at: now)
         now = now.addingTimeInterval(DiscoveryEngine.spacing)
         #expect(second.advance(at: now, canPresent: true) == nil)
-        #expect(second.queue == ["notificationFeed", "islands", "harbor", "groupedTileMenus"])
+        #expect(second.queue == ["notificationFeed", "islands", "groupedTileMenus"])
     }
 
     /// Asks `isDue` and then `advance(canPresent: true)` at the same instant and requires them to

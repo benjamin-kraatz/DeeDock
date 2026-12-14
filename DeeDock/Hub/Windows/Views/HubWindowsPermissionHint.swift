@@ -3,7 +3,7 @@ import SwiftUI
 /// A quiet line under the summary when a permission is off, saying what turning it on adds and
 /// offering the matching System Settings pane. Never warns people away from the tab.
 struct HubWindowsPermissionHint: View {
-    let access: HarborAccess
+    let access: HubWindowAccess
     let openAccessibilitySettings: () -> Void
     let openScreenRecordingSettings: () -> Void
     @Environment(\.colorScheme) private var colorScheme
@@ -46,7 +46,7 @@ struct HubWindowsPermissionHint: View {
 
 #if DEBUG
 #Preview("Permission hints") {
-    HubWindowsPermissionHint(access: HarborAccess(windows: false, thumbnails: false),
+    HubWindowsPermissionHint(access: HubWindowAccess(windows: false, thumbnails: false),
                              openAccessibilitySettings: {}, openScreenRecordingSettings: {})
         .frame(width: 900)
         .padding(.vertical)

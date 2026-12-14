@@ -9,11 +9,11 @@ enum HubWindowsPreviewData {
     /// A source that never discovers or activates anything, for previews.
     final class InertSource: HubWindowsSource {
         func runningApps() -> [HubRunningApp] { [] }
-        func discover(apps: [HarborRunningApp]) async -> HarborDiscovery {
-            HarborDiscovery(windows: [], access: HarborAccess(windows: true, thumbnails: true), sessionID: UUID())
+        func discover(apps: [HubRunningAppSnapshot]) async -> HubWindowDiscovery {
+            HubWindowDiscovery(windows: [], access: HubWindowAccess(windows: true, thumbnails: true), sessionID: UUID())
         }
         func thumbnail(_ number: CGWindowID, fittingPixels pixels: CGSize, session: UUID) async -> ClassifiedWindowPreview? { nil }
-        func activate(_ window: HarborWindow) async {}
+        func activate(_ window: HubDiscoveredWindow) async {}
         func end(session: UUID) async {}
     }
 
@@ -27,14 +27,14 @@ enum HubWindowsPreviewData {
 
     static var running: [HubRunningApp] {
         appSpecs.enumerated().map { index, spec in
-            HubRunningApp(app: HarborRunningApp(id: spec.id, name: spec.name, processIdentifier: pid_t(100 + index),
-                                                isHidden: false, isActive: index == 0),
+            HubRunningApp(app: HubRunningAppSnapshot(id: spec.id, name: spec.name, processIdentifier: pid_t(100 + index),
+                                                     isHidden: false, isActive: index == 0),
                           icon: icon(symbol: spec.symbol, color: spec.color))
         }
     }
 
     /// (app index, title, state, capture number)
-    private static let windowSpecs: [(Int, String, HarborWindowState, CGWindowID?)] = [
+    private static let windowSpecs: [(Int, String, HubWindowState, CGWindowID?)] = [
         (0, "Apple Developer Documentation", .visible, 11),
         (0, "DOKK – Pull Request #315", .visible, 12),
         (0, "Reading List", .minimized, nil),
@@ -46,13 +46,13 @@ enum HubWindowsPreviewData {
         (4, "xcodebuild", .visible, 52),
     ]
 
-    static var windows: [HarborWindow] {
+    static var windows: [HubDiscoveredWindow] {
         windowSpecs.enumerated().map { index, spec in
             let app = appSpecs[spec.0]
-            return HarborWindow(id: UUID(uuidString: String(format: "00000000-0000-0000-0000-%012d", index))!,
-                                appID: app.id, processIdentifier: pid_t(100 + spec.0), title: spec.1,
-                                frame: CGRect(x: 80 + index * 30, y: 60 + index * 20, width: 1280, height: 820),
-                                state: spec.2, token: nil, captureID: spec.3, stackOrder: index)
+            return HubDiscoveredWindow(id: UUID(uuidString: String(format: "00000000-0000-0000-0000-%012d", index))!,
+                                       appID: app.id, processIdentifier: pid_t(100 + spec.0), title: spec.1,
+                                       frame: CGRect(x: 80 + index * 30, y: 60 + index * 20, width: 1280, height: 820),
+                                       state: spec.2, token: nil, captureID: spec.3, stackOrder: index)
         }
     }
 
@@ -67,9 +67,9 @@ enum HubWindowsPreviewData {
     }
 
     /// A model filled with the sample content.
-    static func model(access: HarborAccess = HarborAccess(windows: true, thumbnails: true), thumbnails: Bool = true,
+    static func model(access: HubWindowAccess = HubWindowAccess(windows: true, thumbnails: true), thumbnails: Bool = true,
                       empty: Bool = false, query: String = "", selection: String? = nil) -> HubWindowsModel {
-        let model = HubWindowsModel(openRadar: {}, source: InertSource(), openAccessibilitySettings: {},
+        let model = HubWindowsModel(source: InertSource(), openAccessibilitySettings: {},
                                     openScreenRecordingSettings: {})
         model.seedForPreview(running: running, windows: empty ? [] : windows, access: access,
                              thumbnails: thumbnails ? self.thumbnails : [:], selection: selection, query: query)
@@ -117,13 +117,13 @@ enum HubWindowsPreviewData {
 }
 
 #Preview("Windows · no Screen Recording") {
-    HubWindowsView(model: HubWindowsPreviewData.model(access: HarborAccess(windows: true, thumbnails: false),
+    HubWindowsView(model: HubWindowsPreviewData.model(access: HubWindowAccess(windows: true, thumbnails: false),
                                                       thumbnails: false))
         .frame(width: 1180, height: 582)
 }
 
 #Preview("Windows · no permissions") {
-    HubWindowsView(model: HubWindowsPreviewData.model(access: HarborAccess(windows: false, thumbnails: false),
+    HubWindowsView(model: HubWindowsPreviewData.model(access: HubWindowAccess(windows: false, thumbnails: false),
                                                       thumbnails: false))
         .frame(width: 1180, height: 582)
 }

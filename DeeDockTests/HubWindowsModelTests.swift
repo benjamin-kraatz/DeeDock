@@ -4,14 +4,14 @@ import Testing
 @testable import DeeDock
 
 struct HubWindowsGroupingTests {
-    private let safari = HarborRunningApp(id: "com.apple.Safari", name: "Safari", processIdentifier: 10, isHidden: false, isActive: true)
-    private let notes = HarborRunningApp(id: "com.apple.Notes", name: "Notizen", processIdentifier: 20, isHidden: false, isActive: false)
-    private let music = HarborRunningApp(id: "com.apple.Music", name: "Musik", processIdentifier: 30, isHidden: true, isActive: false)
+    private let safari = HubRunningAppSnapshot(id: "com.apple.Safari", name: "Safari", processIdentifier: 10, isHidden: false, isActive: true)
+    private let notes = HubRunningAppSnapshot(id: "com.apple.Notes", name: "Notizen", processIdentifier: 20, isHidden: false, isActive: false)
+    private let music = HubRunningAppSnapshot(id: "com.apple.Music", name: "Musik", processIdentifier: 30, isHidden: true, isActive: false)
 
-    private func window(_ app: HarborRunningApp, _ title: String?, order: Int, state: HarborWindowState = .visible,
-                        capture: CGWindowID? = nil, frame: CGRect = CGRect(x: 0, y: 0, width: 800, height: 500)) -> HarborWindow {
-        HarborWindow(id: UUID(), appID: app.id, processIdentifier: app.processIdentifier, title: title, frame: frame,
-                     state: state, token: nil, captureID: capture, stackOrder: order)
+    private func window(_ app: HubRunningAppSnapshot, _ title: String?, order: Int, state: HubWindowState = .visible,
+                        capture: CGWindowID? = nil, frame: CGRect = CGRect(x: 0, y: 0, width: 800, height: 500)) -> HubDiscoveredWindow {
+        HubDiscoveredWindow(id: UUID(), appID: app.id, processIdentifier: app.processIdentifier, title: title, frame: frame,
+                            state: state, token: nil, captureID: capture, stackOrder: order)
     }
 
     @Test("Apps follow their frontmost on-screen window; apps with only tucked windows come last in running order")
@@ -36,7 +36,7 @@ struct HubWindowsGroupingTests {
 
     @Test("Windows of apps that are not running regular apps are dropped")
     func unknownApp() {
-        let stranger = HarborRunningApp(id: "x", name: "X", processIdentifier: 99, isHidden: false, isActive: false)
+        let stranger = HubRunningAppSnapshot(id: "x", name: "X", processIdentifier: 99, isHidden: false, isActive: false)
         let groups = HubWindowsGrouping.groups(windows: [window(stranger, "Panel", order: 0)], apps: [safari])
         #expect(groups.isEmpty)
     }
@@ -112,5 +112,73 @@ struct HubWindowsCaptureBudgetTests {
     func smallWindow() {
         let pixels = HubWindowsModel.capturePixels(for: CGSize(width: 120, height: 80), scale: 2)
         #expect(pixels == CGSize(width: 240, height: 160))
+    }
+}
+
+struct HubWindowDiscoveryProjectionTests {
+    private let safari = HubRunningAppSnapshot(id: "com.apple.Safari", name: "Safari", processIdentifier: 10, isHidden: false, isActive: true)
+    private let music = HubRunningAppSnapshot(id: "com.apple.Music", name: "Musik", processIdentifier: 20, isHidden: true, isActive: false)
+    private let session = UUID()
+
+    private func summary(_ pid: pid_t, _ frame: CGRect, title: String? = nil, minimized: Bool = false) -> ApplicationWindowSummary {
+        ApplicationWindowSummary(token: ApplicationWindowToken(sessionID: session, id: UUID()), processIdentifier: pid,
+                                 title: title, frame: frame, isMinimized: minimized, isMain: false)
+    }
+
+    @Test("A window with no on-screen partner is on another Space and is left out")
+    func otherSpace() {
+        let here = CGRect(x: 100, y: 100, width: 800, height: 500)
+        let elsewhere = CGRect(x: 300, y: 200, width: 700, height: 400)
+        let windows = HubWindowDiscoveryProjection.windows(
+            apps: [safari], accessibility: [summary(10, here, title: "A"), summary(10, elsewhere, title: "B")],
+            screen: [HubScreenWindow(number: 7, processIdentifier: 10, frame: here, title: "A")], capturable: [7])
+        #expect(windows.map(\.title) == ["A"])
+        #expect(windows[0].captureID == 7)
+        #expect(windows[0].state == .visible)
+    }
+
+    @Test("Minimized windows and hidden apps are kept even though they are off screen")
+    func tucked() {
+        let frame = CGRect(x: 100, y: 100, width: 800, height: 500)
+        let windows = HubWindowDiscoveryProjection.windows(
+            apps: [safari, music], accessibility: [summary(10, frame, minimized: true), summary(20, frame)],
+            screen: [], capturable: [])
+        #expect(windows.map(\.state) == [.minimized, .hidden])
+        #expect(windows.allSatisfy { $0.captureID == nil && $0.token != nil })
+    }
+
+    @Test("Two identical untitled windows are shown but neither gets a thumbnail")
+    func ambiguous() {
+        let frame = CGRect(x: 0, y: 0, width: 600, height: 400)
+        let windows = HubWindowDiscoveryProjection.windows(
+            apps: [safari], accessibility: [summary(10, frame)],
+            screen: [HubScreenWindow(number: 1, processIdentifier: 10, frame: frame),
+                     HubScreenWindow(number: 2, processIdentifier: 10, frame: frame)], capturable: [1, 2])
+        #expect(windows.count == 1)
+        #expect(windows[0].captureID == nil)
+    }
+
+    @Test("Without Screen Recording no window gets a thumbnail")
+    func noScreenRecording() {
+        let frame = CGRect(x: 0, y: 0, width: 600, height: 400)
+        let windows = HubWindowDiscoveryProjection.windows(
+            apps: [safari], accessibility: [summary(10, frame)],
+            screen: [HubScreenWindow(number: 1, processIdentifier: 10, frame: frame)], capturable: nil)
+        #expect(windows.count == 1)
+        #expect(windows[0].captureID == nil)
+    }
+
+    @Test("Without Accessibility the on-screen list supplies app-level cards in front-to-back order")
+    func noAccessibility() {
+        let windows = HubWindowDiscoveryProjection.windows(
+            apps: [safari], accessibility: nil,
+            screen: [HubScreenWindow(number: 5, processIdentifier: 10, frame: CGRect(x: 0, y: 0, width: 600, height: 400), title: "Front"),
+                     HubScreenWindow(number: 6, processIdentifier: 99, frame: CGRect(x: 0, y: 0, width: 600, height: 400)),
+                     HubScreenWindow(number: 8, processIdentifier: 10, frame: CGRect(x: 0, y: 0, width: 20, height: 20)),
+                     HubScreenWindow(number: 9, processIdentifier: 10, frame: CGRect(x: 50, y: 50, width: 500, height: 300), title: "Back")],
+            capturable: [5, 9])
+        #expect(windows.map(\.title) == ["Front", "Back"])
+        #expect(windows.allSatisfy { $0.token == nil })
+        #expect(windows.map(\.stackOrder) == [0, 3])
     }
 }

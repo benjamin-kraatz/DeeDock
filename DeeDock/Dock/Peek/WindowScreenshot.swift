@@ -1,7 +1,7 @@
 import CoreGraphics
 import ScreenCaptureKit
 
-/// Shared one-shot capture for Peek and Radar. Call from a capture actor, never a rendering path.
+/// Shared one-shot capture for Peek and Hub Windows. Call from a capture actor, never a rendering path.
 nonisolated enum WindowScreenshot {
     /// Converts a logical point size into backing pixels.
     ///

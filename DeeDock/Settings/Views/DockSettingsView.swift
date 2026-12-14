@@ -79,11 +79,6 @@ struct DockSettingsView: View {
             coordinator?.settingsNotificationFeedRequest = false
             select(.extras, page: .notificationFeed)
         }
-        .onChange(of: coordinator?.settingsHarborRequest, initial: true) { _, requested in
-            guard requested == true else { return }
-            coordinator?.settingsHarborRequest = false
-            select(.windowsFocus, page: .harbor)
-        }
         .onChange(of: coordinator?.settingsRobiRequest, initial: true) { _, requested in
             guard requested == true else { return }
             coordinator?.settingsRobiRequest = false
@@ -209,7 +204,6 @@ struct DockSettingsView: View {
         case .capsules: isOn = value.showSessionCapsules
         case .badges: isOn = value.showAppBadges
         case .notificationFeed: isOn = value.showNotificationFeed
-        case .harbor: isOn = value.harborShortcutEnabled || value.showHarborTile
         case .windowPeek: isOn = value.windowPeekEnabled
         case .soapBubbles: isOn = value.soapBubbleEffects
         case .winter: isOn = value.winter.mode != .off

@@ -109,8 +109,6 @@ final class DockInteraction {
     @ObservationIgnored var emptyTrash: (() -> Void)?
     @ObservationIgnored var openShelf: (() -> Void)?
     @ObservationIgnored var openNotificationFeed: (() -> Void)?
-    /// Opens Harbor, or closes it when it is open.
-    @ObservationIgnored var openHarbor: (() -> Void)?
     /// Runs a plugin tile's click action: its panel, or its app. Keyed by the plugin's bundle identifier.
     @ObservationIgnored var openPlugin: ((String) -> Void)?
     /// Opens or closes a plugin's panel regardless of the plugin's click action.

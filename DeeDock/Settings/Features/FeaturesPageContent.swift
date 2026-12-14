@@ -67,16 +67,6 @@ struct FeaturesPageContent: View {
                                          clearsOnClose: source.binding(\.notificationFeedClearsOnClose),
                                          windowAccess: context.windowAccess,
                                          feed: context.coordinator?.notificationFeed, locked: locked)
-        case .harbor:
-            HarborSettingsCard(shortcut: source.binding(\.harborShortcutEnabled),
-                               tile: source.binding(\.showHarborTile),
-                               appNames: source.binding(\.harborShowsAppNames),
-                               unavailableShortcuts: context.coordinator.map {
-                                   Set(HarborShortcut.Combination.allCases).subtracting($0.harbor.heldShortcuts)
-                               } ?? [],
-                               locked: locked)
-            PreviewPermissionsSettingsCard(windowAccess: context.windowAccess, screenCapture: context.screenCapture,
-                                           footnote: .harborPermissionsHelp)
         case .robi:
             RobiSettingsPane(store: context.coordinator?.robi.store ?? RobiStore(defaults: nil),
                              controller: context.coordinator?.robi,

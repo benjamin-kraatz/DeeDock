@@ -177,7 +177,6 @@ Registered with the SDK's `register`, so every event carries them.
 | `dock_show_background`, `dock_fade_when_idle` | |
 | `window_peek_enabled`, `window_peek_layout` | |
 | `show_shelf`, `show_trash`, `show_session_capsules`, `show_notification_feed`, `show_volumes`, `soap_bubble_effects` | |
-| `show_harbor_tile`, `harbor_shortcut_enabled`, `harbor_show_app_names` | |
 | `hub_glass_tint` | whether the Hub tints its glass (Settings → Dock Extras → DOKK Hub → Tint the glass) |
 | `group_tile_menus` | whether tile context menus use Options and Dock submenus (Settings → General → Tile Menus) |
 
@@ -202,8 +201,7 @@ It also holds Flix's switch and history count, listed under [Flix Pick](#flix-pi
 ## Events
 
 Every feature event carries a `trigger` where the entry point can tell: `click`, `keyboard`,
-`voice_over`, `menu`, `drag`, `spring_load`, `hover`, `hotkey`, `hotkey_alternate`, `automatic`, `launcher`.
-`hotkey_alternate` is a feature's second global shortcut; only Radar has one (⇧⌘Space).
+`voice_over`, `menu`, `drag`, `spring_load`, `hover`, `hotkey`, `automatic`, `launcher`.
 Entry points that do not mark themselves report `click`.
 
 ### Settings and periodic
@@ -422,7 +420,7 @@ their meaning, with `keyboard`, `menu`, and `voice_over` now reported where they
 
 | Event | Properties |
 | --- | --- |
-| `discovery_callout` | `callout` (`notificationFeed`, `islands`, `robi`, `harbor` for Radar, `groupedTileMenus`; `flix` until Flix Files was removed), `action` (`shown`, `opened`, `snoozed`, `dismissed`) |
+| `discovery_callout` | `callout` (`notificationFeed`, `islands`, `robi`, `groupedTileMenus`; `harbor` and `flix` until Radar and Flix Files were removed), `action` (`shown`, `opened`, `snoozed`, `dismissed`) |
 | `plugin_panel_opened` | `trigger`, `pinned_count` (plugin tiles in the dock) |
 | `plugin_panel_closed` | `duration`, `stopped` (the plugin had stopped by then) |
 | `plugin_stopped` | `panel_open`. A plugin process ended without DOKK asking, or never answered. |
@@ -438,8 +436,6 @@ their meaning, with `keyboard`, `menu`, and `voice_over` now reported where they
 | `notification_feed_group_cleared` | `method` (same values as `notification_feed_row_removed`), `count` (entries in the cleared stack) |
 | `notification_feed_cleared_all` | `source` (`header`, `keyboard`, `tile_menu`, `voice_over` for the tile's VoiceOver action, `settings`), `count` |
 | `notification_feed_auto_cleared` | `count` (entries removed because their app came to the front outside the feed) |
-| `harbor_opened` (Radar; Harbor is its internal name) | `trigger` (`hotkey` for ⌥⇧⌘Space, `hotkey_alternate` for ⇧⌘Space), `window_count` (windows and chips across displays), `app_count`, `display_count`, `access` (`full`, `accessibility_only`, `screen_recording_only`, `none`) |
-| `harbor_closed` | `outcome` (`window`, `app`, `restored`, `dismissed`, `interrupted`), `duration`, `searched`, `filtered` (the strip's app filter was used), `closed_windows` |
 | `tool_opened` | `tool` (`local_history`, `badge_memory`, `system_settings_clone`, `settings`), `trigger` |
 | `focus_dock_entered` | `trigger` |
 | `focus_dock_command` | `command` |

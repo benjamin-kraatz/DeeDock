@@ -69,16 +69,15 @@ final class HubCoordinator {
     /// - Parameters:
     ///   - launcher: The app-wide launcher state, already wired by the owner (search dispatch,
     ///     file actions, suggestions, capsules, tools).
-    ///   - openRadar: Opens Radar from the Windows tab.
     ///   - lookout: The Lookout engine; nil makes the live one (inert under the test host and in previews).
-    init(launcher: LauncherState, openRadar: @escaping @MainActor () -> Void, defaults: UserDefaults = .standard,
+    init(launcher: LauncherState, defaults: UserDefaults = .standard,
          lookout: LookoutEngine? = nil) {
         self.defaults = defaults
         let preferences = HubShellPreferences.load(from: defaults)
         self.preferences = preferences
         state = HubShellState(tab: preferences.lastTab)
         apps = HubAppsModel(launcher: launcher)
-        windows = HubWindowsModel(openRadar: openRadar)
+        windows = HubWindowsModel()
         let lookout = lookout ?? LookoutEngine.live()
         self.lookout = lookout
         files = HubFilesModel(defaults: defaults, lookout: lookout)
@@ -208,7 +207,7 @@ final class HubCoordinator {
     /// Closes the Hub without reactivating the previous app, as other DOKK surfaces opening do.
     func close() { close(restoreFocus: false) }
 
-    /// Closes an anchored Hub when another dock surface (a stack, Focus Dock, Radar) takes over.
+    /// Closes an anchored Hub when another dock surface (a stack, Focus Dock) takes over.
     /// A detached Hub is a window and stays; so does an anchored one with a hold or a running
     /// transfer, for example while a drag from the Files tab spring-loads a folder stack.
     func dismissAnchored() {
