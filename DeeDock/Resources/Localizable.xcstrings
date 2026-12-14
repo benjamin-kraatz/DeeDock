@@ -46470,8 +46470,44 @@
         }
       }
     },
+    "volumeEjectedDiskImageMessage" : {
+      "comment" : "Volume card message after a disk image is ejected. name is the volume name supplied by macOS.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%1$(name)@“ wurde ausgeworfen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$(name)@” was ejected."
+          }
+        }
+      }
+    },
+    "volumeEjectedDiskImageTitle" : {
+      "comment" : "Volume card title after a disk image is ejected.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgeworfen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ejected"
+          }
+        }
+      }
+    },
     "volumeEjectedMessage" : {
-      "comment" : "Volume card message after a successful eject. name is the volume name supplied by macOS.",
+      "comment" : "Volume card message after a physical drive is ejected. name is the volume name supplied by macOS.",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -46488,8 +46524,44 @@
         }
       }
     },
+    "volumeEjectedNetworkMessage" : {
+      "comment" : "Volume card message after a network volume is disconnected. name is the volume name supplied by macOS.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%1$(name)@“ wurde getrennt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$(name)@” was disconnected."
+          }
+        }
+      }
+    },
+    "volumeEjectedNetworkTitle" : {
+      "comment" : "Volume card title after a network volume is disconnected.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Getrennt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disconnected"
+          }
+        }
+      }
+    },
     "volumeEjectedTitle" : {
-      "comment" : "Volume card title after a successful eject.",
+      "comment" : "Volume card title after a physical drive is ejected.",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
