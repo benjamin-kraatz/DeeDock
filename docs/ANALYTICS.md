@@ -311,16 +311,6 @@ the 865 MB download takes and why it fails. The first pass's file names, which o
 | `markup` | `action`, `has_marks` |
 | `file_handoff` | `action` (`shown`, `activated`, `copied`, `opened`), `file_count`, `exact_window`, `outcome`. `shown` fails when the dropped files cannot be routed. `opened` is `partial` when only some files opened. |
 
-### Fusion
-
-| Event | Properties |
-| --- | --- |
-| `fusion` | `step` (`capture`, `generate`, `save`), `outcome`, `failure` (`model_unavailable`, `context_limit`, `refused`, `invalid_output`, `timeout`, `capture_denied`, `capture_failed`, `save_failed`), `operation` (`compare`, `differences`, `checklist`) for `generate`, `duration` |
-
-Cancelled Fusion work sends nothing. Opening Fusion from Window Peek or an App Melt pair is
-`tool_opened` with `tool = fusion`, `trigger` `click` or `keyboard` from Peek and `automatic`
-from App Melt.
-
 ### Launcher
 
 | Event | Properties |
@@ -451,7 +441,7 @@ their meaning, with `keyboard`, `menu`, and `voice_over` now reported where they
 | `notification_feed_auto_cleared` | `count` (entries removed because their app came to the front outside the feed) |
 | `harbor_opened` (Radar; Harbor is its internal name) | `trigger` (`hotkey` for ⌥⇧⌘Space, `hotkey_alternate` for ⇧⌘Space), `window_count` (windows and chips across displays), `app_count`, `display_count`, `access` (`full`, `accessibility_only`, `screen_recording_only`, `none`) |
 | `harbor_closed` | `outcome` (`window`, `app`, `restored`, `dismissed`, `interrupted`), `duration`, `searched`, `filtered` (the strip's app filter was used), `closed_windows` |
-| `tool_opened` | `tool` (`local_history`, `fusion`, `badge_memory`, `system_settings_clone`, `settings`), `trigger` |
+| `tool_opened` | `tool` (`local_history`, `badge_memory`, `system_settings_clone`, `settings`), `trigger` |
 | `focus_dock_entered` | `trigger` |
 | `focus_dock_command` | `command` |
 | `robi_opened` | `trigger` (`click` on Robi's face, `hotkey` for ⌥⇧⌘R), `context` (`selection`, `region`, `window`) |
@@ -678,7 +668,6 @@ prompt or answer contains:
 | --- | --- |
 | `launcher_robi_selection`, `launcher_robi_review` | the typed task and the names of installed apps |
 | `session_capsule_compose` | window titles, recognized window text, the generated summary |
-| `fusion_compose` | the instruction, window titles and text, the generated result |
 | `semantic_stack_organize` | file and folder names, the generated group titles |
 | `robi_answer` | Robi's instructions, the question, what the person picked (selected text, or the window's or region's text with landmark numbers and positions), the app's menu overview and any menu pages the model asked for, and the answer, on this Mac or from Claude |
 | `robi_suggest_questions` | Robi's instructions, what the person picked, and the suggested questions |

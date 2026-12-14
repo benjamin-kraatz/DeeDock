@@ -1,7 +1,7 @@
 # App Fusion
 
 App Fusion coordinates two distinct ordinary windows from the same or different apps. Each pair has shared
-Liquid Glass controls and a group of two adjacent DDock icons. The separate App Compare feature captures window context and creates comparison cards.
+Liquid Glass controls and a group of two adjacent DDock icons.
 Internal `AppMelt` types and localization keys retain their existing names.
 
 ## Create a pair
@@ -243,7 +243,7 @@ both source windows clickable. The source apps retain their native title bars an
 Fusion does not clip or replace another app's window. Its outer contour uses a shared
 16-point continuous radius, not a private WindowServer corner-radius API.
 
-The toolbar offers Finder folder tools, Compare with AI, Swap sides, and Tile presets.
+The toolbar offers Finder folder tools, Swap sides, and Tile presets.
 Presets include 25/75, one-third/two-thirds, 50/50, two-thirds/one-third, and 75/25. The custom
 slider stays inside the preset popover and applies only when requested. App minimum sizes
 can change the accepted proportion. Fit expands the pair to its display's usable area;
@@ -260,15 +260,10 @@ paths and pending sync previews are invalidated when toolbar layouts change. Lay
 cannot overlap Finder work or its folder picker. The existing open-folder-on-other-side action
 remains inside Finder tools; a separate toolbar shortcut is deferred.
 
-Compare opens a comparison tray owned by this pair, with fresh window metadata matched to
-both visible sources. It keeps the existing explicit capture, input review, and generation
-steps. Reopening preserves that tray's reviewed input or draft. Pair suspension releases
-captured input, and unpairing closes the tray. The ordinary App Compare tray is unaffected.
-
 This toolbar change received static source and localization review only. No build, app launch,
 tests, or visual automation were run. Native acceptance is still required for the frame's
 corner alignment and material seams, narrow toolbar overflow, keyboard/VoiceOver operation,
-Finder sync after swapping, Compare selection after moving, undo, minimum-size constraints,
+Finder sync after swapping, undo, minimum-size constraints,
 multiple displays, focus changes, and sleep/wake. No measured performance claim is made.
 
 Toolbar reference refinement: related actions now share Liquid Glass capsules, with inset
@@ -299,8 +294,7 @@ dismissal. An app that fails discovery does not discard results from the others.
 
 Replacement transfers the chosen exact handle into the pair's lifetime before releasing
 chooser handles. Finder tools, observers, dock identities, and chrome are updated for the new
-membership. Layout undo and the pair's Compare tray are cleared because their sources changed.
-Unfinished comparison work blocks replacement until it is saved or discarded.
+membership. Layout undo is cleared because its sources changed.
 A partial layout failure retains the new pair for explicit Restore or Unpair. No source app
 is closed or launched. The change is statically reviewed only; no build, run, or tests were
 performed. Native checks remain required for same-app replacements, swapped sides, minimized

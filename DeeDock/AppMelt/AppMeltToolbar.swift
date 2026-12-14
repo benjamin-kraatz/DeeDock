@@ -16,7 +16,6 @@ struct AppMeltToolbar: View {
                 if let replacement = pair.replacement {
                     AppMeltReplacementButton(state: replacement, pair: pair)
                 }
-                toolbarButton(.meltCompare, symbol: "sparkles") { controller.compare(pair) }
                 toolbarButton(.meltSwap, symbol: "arrow.left.arrow.right") { controller.swapSides(pair) }
             }
             AppMeltToolbarGroup {

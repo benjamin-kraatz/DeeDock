@@ -23,7 +23,6 @@ import Observation
     var fittedFrom: AppMeltLayoutSnapshot?
     @ObservationIgnored var gestureStart: AppMeltLayoutSnapshot?
     @ObservationIgnored var replacement: AppMeltWindowPickerState?
-    @ObservationIgnored var comparison: FusionCoordinator?
     var layoutTokens: [ApplicationWindowToken] { sidesSwapped ? Array(tokens.reversed()) : tokens }
     var orderedNames: [String] { sidesSwapped ? Array(names.reversed()) : names }
     var canChangeLayout: Bool {

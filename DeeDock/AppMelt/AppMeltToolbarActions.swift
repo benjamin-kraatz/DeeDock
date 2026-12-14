@@ -58,18 +58,6 @@ extension AppMeltController {
         applyToolbarLayout(pair, target: previous, undoing: true)
     }
 
-    func compare(_ pair: AppMeltPair) {
-        guard pair.canChangeLayout else { return }
-        pair.finderTools?.dismiss()
-        pair.refreshTask?.cancel()
-        run(pair) { [self] in
-            var windows: [ApplicationWindowSummary] = []
-            for token in pair.layoutTokens { windows.append(try await service.meltSummary(token)) }
-            try Task.checkCancellation()
-            compareWindows?(pair, windows)
-        }
-    }
-
     /// Serializes explicit layout actions with gestures and Finder operations. Commit UI order
     /// only after both apps accept their frames; partial failures use the existing recovery flow.
     private func applyToolbarLayout(_ pair: AppMeltPair, target: AppMeltLayoutSnapshot,

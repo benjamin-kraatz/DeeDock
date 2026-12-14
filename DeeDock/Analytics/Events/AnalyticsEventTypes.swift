@@ -81,7 +81,7 @@ nonisolated enum AnalyticsFileOperationStatus: String, AnalyticsToken {
 }
 
 nonisolated enum AnalyticsShelfSource: String, AnalyticsToken {
-    case drop, stack, folderTile = "folder_tile", peek, fusion, clipboard
+    case drop, stack, folderTile = "folder_tile", peek, clipboard
 }
 
 nonisolated enum AnalyticsShelfAction: String, AnalyticsToken {
@@ -167,6 +167,6 @@ nonisolated enum AnalyticsDisplayRole: String, AnalyticsToken {
 
 /// A tool window opened from the menu bar or a dock shortcut.
 nonisolated enum AnalyticsTool: String, AnalyticsToken {
-    case localHistory = "local_history", fusion, badgeMemory = "badge_memory"
+    case localHistory = "local_history", badgeMemory = "badge_memory"
     case systemSettingsClone = "system_settings_clone", settings
 }

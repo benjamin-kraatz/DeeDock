@@ -50,7 +50,6 @@ final class WindowPeekCoordinator {
     private var sourceHovered = false
     private var panelHovered = false
     var startMelt: ((ApplicationWindowSummary) -> Void)?
-    var addToFusion: ((ApplicationWindowSummary, DockPanelController, Bool) -> Void)?
     var prepareSettings: ((String) -> Void)?
     var isOpen: Bool { controller != nil }
     var isFileDragActive: Bool { fileDrag }
@@ -218,7 +217,6 @@ final class WindowPeekCoordinator {
         close(returnFocus: false)
         prepareSettings = nil
         enlargeBlocked = nil
-        addToFusion = nil
         startMelt = nil
     }
 
@@ -280,12 +278,6 @@ final class WindowPeekCoordinator {
             close(returnFocus: false)
             action?(window)
         }
-        next.state.addToFusion = { [weak self, weak panel] window in
-            guard let self, let panel else { return }
-            let action = addToFusion
-            close(returnFocus: false)
-            action?(window, panel, keyboard)
-        }
         next.state.manage = { [weak self] token in self?.manage(token) }
         next.state.choose = { [weak self] token in self?.choose(token) }
         next.state.showApp = { [weak self] in self?.showApp() }
@@ -318,7 +310,6 @@ final class WindowPeekCoordinator {
         }
         if fileDocuments != nil {
             next.state.markup = nil
-            next.state.addToFusion = nil
             next.state.startMelt = nil
         }
         next.show()

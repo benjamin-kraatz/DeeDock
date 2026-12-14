@@ -255,14 +255,6 @@ Window Peek uses one-shot ScreenCaptureKit screenshots only while a Peek is visi
 - Optional **Peek history** saves recognized text from peeks locally after opt-in under **Settings → Features → Window Peek**. Search recent text, delete individual entries, or clear the history. Images are not saved. See [Peek history](PEEK-HISTORY.md) for privacy, retention, and OCR limits.
 - Choose **Mark up window…** on a Window Peek card, or press M in keyboard Peek, to draw on a fresh full-resolution capture: pen, highlighter, arrow, rectangle, text, numbered badges, and pixelated or solid redaction, with crop, undo, and an optional coloured frame. Copy, save, share, drag out, or send the result to the Shelf. Live Text and Visual Look Up work on the picture; **Copy Text** and **Search Web** use the selection or recognised text. With the enlarged preview on, resting the pointer on the staged picture shows Mark up, Copy, and Save. See [Window Peek markup](WINDOW-MARKUP.md) for tools, keys, privacy, and pending native acceptance.
 
-### App Compare
-
-Choose **Add to Compare** on a Window Peek card, then select a second window from the same or another app. In keyboard Peek, **F** adds the selected card. **App Compare** in the menu-bar item opens an accessible picker. The app-wide tray keeps the selection while you navigate other previews and displays.
-
-Capture the selected windows, review or correct their visible text, and choose Compare, Summarize differences, or Create checklist. Apple Intelligence generates an editable draft from the reviewed text only. Save explicitly to create a native text artifact in Shelf with source attribution, capture times, and limitations. Errors retain reviewed input or the draft where practical; unavailable AI never produces a substitute result. This is a partial visible-context analysis, not a complete document comparison.
-
-See [App Compare](APP_FUSION.md) for input lifetime, save recovery, and storage behavior. Compilation is separate from [pending native acceptance](ACCEPTANCE.md#app-compare-dee-16).
-
 ### Radar
 
 Radar shows every window in the current Space at once, grouped by app. It replaces Find a Window. Press Shift-Command-Space or Option-Shift-Command-Space from any app, choose **Show Radar** from the DOKK menu, or click the Radar tile. The tile is on for new installs; on a Mac that ran an earlier DOKK it stays as it was, which is off unless you turned it on. Change it in **Settings → Windows & Focus → Radar**, where one switch also turns off both shortcuts, and you can show app names in the strip. Each shortcut works on its own: when another app already uses one, Settings names it and says which one still opens Radar, and the menu shows the one DOKK holds. A DOKK Discovery tip announces Shift-Command-Space until you open Radar; its **Open Radar** button opens it.
