@@ -37,7 +37,8 @@ The anchored panel floats above other windows and appears on every Space, includ
 full-screen apps.
 
 The pin button (**Keep open as a window**) turns the Hub into a normal window with traffic lights.
-The window keeps the anchored panel's size and centers on the display.
+The window starts at the anchored panel's size, at least 900 by 500 points and no larger than the
+display's visible frame, centered on the display.
 A detached Hub can be moved and resized down to 900 by 500 points. It stays open after you open an
 app, a window, or a file, like a Finder window. It is a normal-level window that stays on its
 Space. The pin button changes to **Attach to the dock**, which turns it back into an anchored

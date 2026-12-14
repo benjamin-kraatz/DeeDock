@@ -387,9 +387,10 @@ final class HubCoordinator {
         } else {
             let body = panel.anchoredPlacement?.body ?? panel.window.frame
             let visible = panel.window.screen?.visibleFrame ?? NSScreen.main?.visibleFrame ?? body
-            // The window keeps the anchored panel's size. The saved frame only applies when the
-            // Hub reopens detached (see `open`): reusing it here made every detach as large as
-            // the window had ever been, up to the full display height after a fill (DEE-184).
+            // The window starts at the anchored panel's size, raised to the detached minimum and
+            // capped at the visible frame. The saved frame only applies when the Hub reopens
+            // detached (see `open`): reusing it here made every detach as large as the window had
+            // ever been, up to the full display height after a fill (DEE-184).
             let frame = HubGeometry.initialDetachedFrame(from: body, visibleFrame: visible)
             panel.detach(to: frame)
             setDockHold(nil)
