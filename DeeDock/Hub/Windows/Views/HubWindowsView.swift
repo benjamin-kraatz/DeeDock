@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The Hub's Windows tab: a summary line with Open Radar, permission hints when needed, and
+/// The Hub's Windows tab: a summary line, permission hints when needed, and
 /// wrapping app group cards of window cards.
 struct HubWindowsView: View {
     /// Coordinate space the cards report their frames in, for up/down arrow navigation.
@@ -14,7 +14,7 @@ struct HubWindowsView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HubWindowsSummaryBar(windowCount: model.windowCount, appCount: model.appCount, openRadar: model.openRadar)
+            HubWindowsSummaryBar(windowCount: model.windowCount, appCount: model.appCount)
             if !model.access.windows || !model.access.thumbnails {
                 HubWindowsPermissionHint(access: model.access,
                                          openAccessibilitySettings: model.openAccessibilitySettings,

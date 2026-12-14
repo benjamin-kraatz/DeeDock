@@ -69,16 +69,6 @@ struct DockSettings: Codable, Equatable {
     /// Whether closing the notification feed removes the entries that were shown while it was open.
     /// Entries that arrive while it is closed stay. Off by default; shared across displays.
     var notificationFeedClearsOnClose: Bool = false
-    /// Whether each dock shows the Harbor tile. On for new installs. Installs from before that
-    /// keep it off: without an explicit value, the default is the install's recorded decision
-    /// (`DockSettingsRepository.harborTileDefault()`). Shared across displays.
-    var showHarborTile: Bool = true
-    /// Whether Harbor's global shortcuts, Option-Shift-Command-Space and Shift-Command-Space, open
-    /// it from any app. One switch for both. Shared across displays.
-    var harborShortcutEnabled: Bool = true
-    /// Whether Harbor's running-apps strip shows each app's name under its icon. Off by default;
-    /// the strip is then shallower. Shared across displays.
-    var harborShowsAppNames: Bool = false
     /// Whether the DOKK Hub lays a tint over its glass so its content stays readable over bright or
     /// busy backgrounds. Off leaves the glass clear. Documents saved before this key decode as on,
     /// so existing users get the tint too. Reduce Transparency's opaque background ignores it.
@@ -181,11 +171,6 @@ struct DockSettings: Codable, Equatable {
 
     static let defaults = DockSettings()
 
-    /// Decoder `userInfo` entry holding the install's Harbor tile default as a `Bool`. A document
-    /// without `showHarborTile` decodes to that value; without the entry it decodes as off,
-    /// because such a document predates the tile defaulting on.
-    static let harborTileDefaultKey = CodingUserInfoKey(rawValue: "dock.harborTileDefault")!
-
     /// Rejects malformed persisted or transient input before it can enter geometry calculations.
     var isValid: Bool {
         (0...100).contains(backgroundOpacity) && (0...100).contains(idleOpacity)
@@ -226,7 +211,7 @@ extension DockSettings {
     private enum CodingKeys: String, CodingKey {
         case showBackground, backgroundOpacity, fadeWhenIdle, fadeTarget, idleOpacity, idleDelay, fadeOutDuration, restoreDuration
         case showAppBadges, showAppBadgeCounts
-        case launcherPosition, appVisibility, secondaryDisplayAppsOnly, showShelf, showNotificationFeed, notificationFeedClearsOnClose, showHarborTile, harborShortcutEnabled, harborShowsAppNames, showSessionCapsules, showTrash, confirmBeforeEmptyingTrash, tooltipPreset
+        case launcherPosition, appVisibility, secondaryDisplayAppsOnly, showShelf, showNotificationFeed, notificationFeedClearsOnClose, showSessionCapsules, showTrash, confirmBeforeEmptyingTrash, tooltipPreset
         case hubGlassTint, groupTileMenus
         case showVolumes, showDiskImages, showNetworkVolumes, showTimeMachineVolumes, confirmBeforeEjectingDisks
         case windowPeekEnabled, windowPeekSplitEnabled, windowPeekEnlargeEnabled, windowPeekResourcesEnabled
@@ -261,12 +246,6 @@ extension DockSettings {
         showShelf = try values.decodeIfPresent(Bool.self, forKey: .showShelf) ?? true
         showNotificationFeed = try values.decodeIfPresent(Bool.self, forKey: .showNotificationFeed) ?? false
         notificationFeedClearsOnClose = try values.decodeIfPresent(Bool.self, forKey: .notificationFeedClearsOnClose) ?? false
-        // An untouched tile follows the install's recorded decision, which is off for documents
-        // saved before the tile defaulted on.
-        showHarborTile = try values.decodeIfPresent(Bool.self, forKey: .showHarborTile)
-            ?? (decoder.userInfo[Self.harborTileDefaultKey] as? Bool ?? false)
-        harborShortcutEnabled = try values.decodeIfPresent(Bool.self, forKey: .harborShortcutEnabled) ?? true
-        harborShowsAppNames = try values.decodeIfPresent(Bool.self, forKey: .harborShowsAppNames) ?? false
         hubGlassTint = try values.decodeIfPresent(Bool.self, forKey: .hubGlassTint) ?? true
         groupTileMenus = try values.decodeIfPresent(Bool.self, forKey: .groupTileMenus) ?? true
         let legacy = try decoder.container(keyedBy: LegacyCodingKeys.self)

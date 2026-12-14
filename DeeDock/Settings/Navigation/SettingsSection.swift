@@ -115,7 +115,7 @@ enum SettingsSection: Hashable, Identifiable {
              [.actionTiles, .soapBubbles, .winter],
              [.multipleDisplays]]
         case .windowsFocus:
-            [[.windowPeek, .harbor, .robi], [.permissions]]
+            [[.windowPeek, .robi], [.permissions]]
         case .suggestionsHistory:
             [[.appSuggestions, .discovery], [.localHistory]]
         case .lookout, .plugins, .flix:

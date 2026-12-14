@@ -49,18 +49,13 @@ struct ShelfDockItem: Identifiable {
     var isEmpty: Bool { count == 0 }
 }
 
-/// A snapshot of the shared Session Capsules collection used by every display dock.
-/// The optional Harbor tile. It carries no state; clicking it opens Harbor.
-struct HarborDockItem: Identifiable, Equatable {
-    var id: String { DockEntryID.harbor.hitID }
-}
-
 /// The notification feed tile. Its unread count is read from the feed store by the tile itself, so
 /// an arriving notification redraws one badge instead of rebuilding every dock.
 struct NotificationFeedDockItem: Identifiable, Equatable {
     var id: String { DockEntryID.notificationFeed.hitID }
 }
 
+/// A snapshot of the shared Session Capsules collection used by every display dock.
 struct CapsuleDockItem: Identifiable {
     let count: Int
     let icon: NSImage

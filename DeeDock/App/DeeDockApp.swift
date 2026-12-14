@@ -49,7 +49,6 @@ struct DeeDockApp: App {
                     .disabled(!delegate.coordinator.canFocus)
             } header: { Text(.menuSectionDock) }
             Section {
-                HarborMenuButton(harbor: delegate.coordinator.harbor) { delegate.coordinator.showHarbor() }
                 LookoutPanelMenuButton(panel: delegate.coordinator.hub.lookoutPanel)
                 Button(.actionBrowseLocalHistory) { delegate.coordinator.browseLocalHistory() }
                     .disabled(!delegate.coordinator.canBrowseLocalHistory)
@@ -85,7 +84,6 @@ struct DeeDockApp: App {
                 CheckForUpdatesButton(updater: delegate.updater, source: .appMenu)
                 Button(.onboardingShowWelcome) { delegate.onboarding.present() }
 
-                Button(.harborShow) { delegate.coordinator.showHarbor() }
                 Button(.actionFocusDock) { delegate.coordinator.focusDock() }
                 .disabled(!delegate.coordinator.canFocus)
                 Button(.actionBrowseLocalHistory) { delegate.coordinator.browseLocalHistory() }

@@ -1,8 +1,8 @@
 # Sensitive window previews
 
-Window Peek, Radar, and Hub Windows show the app icon until they have classified the captured frame. DOKK covers a sensitive result. Click **Show preview** or select the window and press **Option-R**. Click the crossed-out eye or press **Option-R** again to cover it. The reveal expires on a window switch, refresh, or close. A missing capture or failed classification shows the app icon and **Preview unavailable**.
+Window Peek and Hub Windows show the app icon until they have classified the captured frame. DOKK covers a sensitive result. Click **Show preview** or select the window and press **Option-R**. Click the crossed-out eye or press **Option-R** again to cover it. The reveal expires on a window switch, refresh, or close. A missing capture or failed classification shows the app icon and **Preview unavailable**.
 
-Window Peek uses session-scoped window tokens. It joins Accessibility and ScreenCaptureKit windows by process, title, and frame, and uses ScreenCaptureKit metadata when Accessibility is unavailable. Cards request one-shot captures as they enter view. A window action can replace a card and request another capture. Radar and Hub Windows use window-server numbers tied to their discovery session. Radar captures while opening. Hub Windows discards previous frames when it rediscovers windows.
+Window Peek uses session-scoped window tokens. It joins Accessibility and ScreenCaptureKit windows by process, title, and frame, and uses ScreenCaptureKit metadata when Accessibility is unavailable. Cards request one-shot captures as they enter view. A window action can replace a card and request another capture. Hub Windows uses window-server numbers tied to its discovery session and discards previous frames when it rediscovers windows.
 
 A covered card can enlarge on hover. The larger cover explains why DOKK hid the preview and offers the same reveal control as the card. Revealing the enlarged preview displays the card's captured frame. For cleared thumbnails, enlarged Peek can request a sharper frame and classifies it independently. Split Peek and opt-in Peek history use cleared frames. Explicit capture tools such as Mark up window still take their own capture when invoked. The privacy classifier keeps frames and recognized text in memory and sends neither to logging or analytics. Window titles still appear.
 
@@ -16,7 +16,7 @@ All 1,848 images came from fictional windows. Each family varies the window dime
 | Validation | Portal, inspector | 336 |
 | Final test | Library, metrics, review | 504 |
 
-The generator fits each window into a capture budget from 160 × 100 to 800 × 500 pixels, preserving aspect ratio. These cover the standard Peek sizes at 1× and 2× plus a larger preview. Radar and Hub budgets vary with their layout and display scale.
+The generator fits each window into a capture budget from 160 × 100 to 800 × 500 pixels, preserving aspect ratio. These cover the standard Peek sizes at 1× and 2× plus a larger preview. Hub Windows budgets vary with its layout and display scale.
 
 Create ML trained a logistic classifier on ScenePrint features. The image-only model missed many code and private chat windows during development. The bundled pipeline runs Vision OCR when the image score falls below the threshold. It scales the input for text detection and looks for a small set of English sign-in, code, and private-chat phrases. Upscaling helps Vision detect small glyphs when capture retains enough detail. [Create ML image classifier](https://developer.apple.com/documentation/createml/mlimageclassifier/init%28trainingdata%3Aparameters%3A%29-7j4w6), [Core ML image classification with Vision](https://developer.apple.com/documentation/coreml/classifying-images-with-vision-and-core-ml).
 

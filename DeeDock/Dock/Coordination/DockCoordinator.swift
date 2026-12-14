@@ -29,8 +29,6 @@ final class DockCoordinator {
     var settingsDrivesRequest = false
     /// One-shot route to the notification feed page, from its tile, popover, or Discovery.
     var settingsNotificationFeedRequest = false
-    /// One-shot route to the Harbor page, from Harbor's Accessibility notice.
-    var settingsHarborRequest = false
     /// One-shot route to Robi's page, from Robi's card or Discovery.
     var settingsRobiRequest = false
     /// One-shot route to Lookout's section, from the Files search's Lookout status chip.
@@ -41,8 +39,6 @@ final class DockCoordinator {
     var settingsFlixRequest = false
     /// Flix Pick and the background history and intelligence it ranks from.
     let flix: FlixCoordinator
-    /// The app-grouped window overview, shared by every display.
-    let harbor = HarborCoordinator()
     /// Robi on the focused window. Opt-in; started with the coordinator and inert while off.
     let robi = RobiController()
     /// The Vapor orb. Opt-in from the menu bar; while off only its launch recovery runs.
@@ -163,7 +159,7 @@ final class DockCoordinator {
         catalog = ApplicationCatalog(service: applicationService, launcherHistory: LauncherHistory(),
                                      suggestions: LauncherSuggestionsStore(), launcherFavorites: LauncherFavorites(),
                                      surveyDefaults: .standard, backgroundMonitor: backgroundApplications)
-        hub = HubCoordinator(launcher: LauncherState(catalog: catalog), openRadar: { [harbor] in harbor.toggle() })
+        hub = HubCoordinator(launcher: LauncherState(catalog: catalog))
         flix = FlixCoordinator.live()
         let menus = ApplicationMenuController(
             access: windowAccess,
@@ -230,14 +226,11 @@ final class DockCoordinator {
         if settings.value.showNotificationFeed { discovery.markUsed(.notificationFeed) }
         if settings.value.islands.isEnabled { discovery.markUsed(.islands) }
         if robi.store.settings.isEnabled { discovery.markUsed(.robi) }
-        // Someone who turned Radar's shortcuts off has been to its settings, and the tip names a shortcut.
-        if !settings.value.harborShortcutEnabled { discovery.markUsed(.harbor) }
         // The grouped-menu tip is for people who knew the old menu. A new install never saw it, and
         // someone who turned grouping off has already found the switch.
         if isNewInstall || !settings.value.groupTileMenus { discovery.markUsed(.groupedTileMenus) }
         notificationFeedPopover.prepareSettings = { [weak self] in self?.settingsNotificationFeedRequest = true }
         configurePlugins()
-        configureHarbor()
         configureHub()
         configureFlix()
         restorePendingUninstall()
@@ -276,9 +269,6 @@ final class DockCoordinator {
                 return .none
             case .robi:
                 return enableRobiFromDiscovery()
-            case .harbor:
-                harbor.open()
-                return .none
             case .groupedTileMenus:
                 // The tip only informs. The controller already recorded use, so it never returns.
                 return .none
@@ -404,11 +394,8 @@ final class DockCoordinator {
         settings.settingsDidChange = { [weak self] in
             if self?.settings.value.showNotificationFeed == true { self?.discovery.markUsed(.notificationFeed) }
             if self?.settings.value.islands.isEnabled == true { self?.discovery.markUsed(.islands) }
-            // Same permanent suppression as at start-up: the Radar tip names a shortcut that is now off.
-            if self?.settings.value.harborShortcutEnabled == false { self?.discovery.markUsed(.harbor) }
             // Turning grouping off answers the grouped-menu tip; turning it back on does not revive it.
             if self?.settings.value.groupTileMenus == false { self?.discovery.markUsed(.groupedTileMenus) }
-            self?.harbor.configureShortcut(enabled: self?.settings.value.harborShortcutEnabled ?? false)
             self?.configureHubGlass()
             self?.configureVolumeReads()
             self?.scheduleShelfSemanticWarmup()
@@ -416,8 +403,6 @@ final class DockCoordinator {
         }
         displayService.didChange = { [weak self] in
             self?.vapor.updateDisplays($0)
-            // Harbor's panels and layout belong to the old arrangement, and so does the Hub's anchor.
-            self?.harbor.close(raising: nil, outcome: .interrupted, animated: false)
             self?.hub.suspend()
             self?.occupancySuspended = false
             self?.reconcile($0)
@@ -453,7 +438,6 @@ final class DockCoordinator {
                 forName: name, object: nil, queue: .main
             ) { [weak self] _ in MainActor.assumeIsolated {
                 self?.occupancySuspended = true
-                self?.harbor.close(raising: nil, outcome: .interrupted, animated: false)
                 self?.hub.suspend()
                 self?.occupancy.stop()
                 self?.dragging.cancel()
@@ -683,8 +667,6 @@ final class DockCoordinator {
             }
             panel.interaction.clearNotificationFeed = { [weak self] in self?.notificationFeedPopover.clearFromTile() }
             connectPlugins(store: store, panel: panel, displayID: display.id)
-            store.openHarbor = { [weak self] in Analytics.performing(.keyboard) { self?.harbor.toggle() } }
-            panel.interaction.openHarbor = { [weak self] in self?.harbor.toggle() }
             panel.interaction.prepareNotificationFeedSettings = { [weak self] in
                 self?.settingsNotificationFeedRequest = true
             }
@@ -864,35 +846,6 @@ final class DockCoordinator {
 
     /// The dock state for one display, or nil when that display hosts no dock.
     func dockStore(for displayID: String) -> DockStore? { panels[displayID]?.store }
-
-    /// Opens or closes Harbor from the menu.
-    func showHarbor() { harbor.toggle() }
-
-    /// Wires Harbor to the docks it covers and registers its shortcut.
-    private func configureHarbor() {
-        harbor.displays = { [weak self] in self?.profiles.displays ?? [] }
-        harbor.stripOrder = { [weak self] id in
-            self?.panels[id]?.store.entries.compactMap { slot in
-                slot.item.flatMap { $0.isRunning ? $0.reference.id : nil }
-            } ?? []
-        }
-        harbor.dockEdge = { [weak self] id in self?.profiles.effectiveSettings(for: id).edge ?? .bottom }
-        harbor.dockSeed = { [weak self] id, screenFrame in self?.panels[id]?.harborSeed(in: screenFrame) }
-        harbor.showsAppNames = { [weak self] in self?.settings.value.harborShowsAppNames ?? false }
-        harbor.willOpen = { [weak self] in
-            guard let self else { return }
-            hub.dismissAnchored()
-            popovers.closeAll()
-            windowPeeks.close(returnFocus: false)
-            volumeDock.cards.close()
-            timeline.end()
-            endFocus(restore: false)
-        }
-        harbor.previousApplication = { [weak self] in self?.lastExternalApplication }
-        harbor.prepareSettingsRoute = { [weak self] in self?.settingsHarborRequest = true }
-        harbor.didOpen = { [weak self] in self?.discovery.markUsed(.harbor) }
-        harbor.configureShortcut(enabled: settings.value.harborShortcutEnabled)
-    }
 
     func focusDock() {
         guard let id = DisplayPolicy.focusTarget(displays: enabledDisplays, pointer: NSEvent.mouseLocation), let panel = panels[id] else { return }
@@ -1117,14 +1070,12 @@ final class DockCoordinator {
         settingsFeaturesRequest = false
         settingsDrivesRequest = false
         settingsNotificationFeedRequest = false
-        settingsHarborRequest = false
         settingsLookoutRequest = false
         settingsRobiRequest = false
         settingsPluginsRequest = false
         settingsFlixRequest = false
         flix.stop()
         hub.files.onOpenLookoutSettings = {}
-        harbor.stop()
         filePicker.stop()
         dragging.stop()
         dragging.dropToPlace = nil

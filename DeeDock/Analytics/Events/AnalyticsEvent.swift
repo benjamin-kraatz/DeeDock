@@ -183,12 +183,6 @@ enum AnalyticsEvent {
     case notificationFeedClearedAll(source: AnalyticsNotificationFeedClearSource, count: Int)
     /// An app came to the front from outside the feed and took its entries with it.
     case notificationFeedAutoCleared(count: Int)
-    /// Harbor opened. Counts only: never window titles or app names.
-    case harborOpened(trigger: AnalyticsTrigger, windowCount: Int, appCount: Int, displayCount: Int,
-                      access: AnalyticsHarborAccess)
-    /// Harbor closed, with how it ended and whether search or the app filter was used.
-    case harborClosed(outcome: AnalyticsHarborOutcome, duration: Double, searched: Bool, filtered: Bool,
-                      closedWindows: Int)
     /// A plugin's panel opened. Counts only: never the plugin, its app, or anything it shows.
     case pluginPanelOpened(trigger: AnalyticsTrigger, pinnedCount: Int)
     /// A plugin's panel closed. `stopped` is true when the plugin had stopped by then.

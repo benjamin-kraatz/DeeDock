@@ -82,8 +82,6 @@ extension AnalyticsEvent {
         case .notificationFeedGroupCleared: "notification_feed_group_cleared"
         case .notificationFeedClearedAll: "notification_feed_cleared_all"
         case .notificationFeedAutoCleared: "notification_feed_auto_cleared"
-        case .harborOpened: "harbor_opened"
-        case .harborClosed: "harbor_closed"
         case .pluginPanelOpened: "plugin_panel_opened"
         case .pluginPanelClosed: "plugin_panel_closed"
         case .pluginStopped: "plugin_stopped"
@@ -300,12 +298,6 @@ extension AnalyticsEvent {
             ["source": .init(source), "count": .init(count)]
         case let .notificationFeedAutoCleared(count):
             ["count": .init(count)]
-        case let .harborOpened(trigger, windowCount, appCount, displayCount, access):
-            ["trigger": .init(trigger), "window_count": .init(windowCount), "app_count": .init(appCount),
-             "display_count": .init(displayCount), "access": .init(access)]
-        case let .harborClosed(outcome, duration, searched, filtered, closedWindows):
-            ["outcome": .init(outcome), "duration": .init(duration), "searched": .init(searched),
-             "filtered": .init(filtered), "closed_windows": .init(closedWindows)]
         case let .pluginPanelOpened(trigger, pinnedCount):
             ["trigger": .init(trigger), "pinned_count": .init(pinnedCount)]
         case let .pluginPanelClosed(duration, stopped):

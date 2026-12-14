@@ -3,7 +3,7 @@ import Observation
 
 /// State and intents for the Hub's Windows tab: every window of every running app, grouped by app.
 ///
-/// Discovery reuses Radar's ``HarborWindowService`` through ``HubWindowsSource``. It runs only while
+/// Discovery runs through ``HubWindowsSource`` (backed by ``HubWindowDiscoveryService``) only while
 /// the tab is visible: ``hubTabDidAppear(shell:)`` starts it and installs workspace observers,
 /// ``hubTabDidDisappear(_:)`` cancels every task it owns and releases the service session. Main-actor isolated.
 @MainActor @Observable
@@ -34,7 +34,7 @@ final class HubWindowsModel: HubTabModel {
     private(set) var shownGroups: [HubWindowGroup] = []
     /// Permissions as of the last discovery. Assumed granted until a discovery says otherwise, so
     /// no hint flashes while the first pass runs.
-    private(set) var access = HarborAccess(windows: true, thumbnails: true)
+    private(set) var access = HubWindowAccess(windows: true, thumbnails: true)
     /// App icons by app ID.
     private(set) var icons: [String: NSImage] = [:]
     /// Classified frames are scoped to the discovery that resolved their window-server numbers.
@@ -93,7 +93,6 @@ final class HubWindowsModel: HubTabModel {
     // MARK: Dependencies and owned work
 
     @ObservationIgnored private let source: any HubWindowsSource
-    @ObservationIgnored private let openRadarAction: @MainActor () -> Void
     @ObservationIgnored private let openAccessibilitySettingsAction: @MainActor () -> Void
     @ObservationIgnored private let openScreenRecordingSettingsAction: @MainActor () -> Void
     /// Valid between appear and disappear only.
@@ -121,19 +120,16 @@ final class HubWindowsModel: HubTabModel {
     private static let refreshDelay: Duration = .milliseconds(350)
 
     /// - Parameters:
-    ///   - openRadar: Opens Radar; the header's "Open Radar" button calls it.
-    ///   - source: Discovery, capture, and activation. Nil uses Radar's live service.
+    ///   - source: Discovery, capture, and activation. Nil uses the live service.
     ///   - openAccessibilitySettings: Opens the Accessibility privacy pane from the hint.
     ///   - openScreenRecordingSettings: Opens the Screen Recording privacy pane from the hint.
-    init(openRadar: @escaping @MainActor () -> Void,
-         source: (any HubWindowsSource)? = nil,
+    init(source: (any HubWindowsSource)? = nil,
          openAccessibilitySettings: @escaping @MainActor () -> Void = { SystemWindowAccessService().openSystemSettings() },
          openScreenRecordingSettings: @escaping @MainActor () -> Void = {
              SystemScreenCaptureAccessService().openSystemSettings()
          }) {
-        openRadarAction = openRadar
         // Created here rather than as a default argument, which is evaluated outside the main actor.
-        self.source = source ?? HarborHubWindowsSource()
+        self.source = source ?? LiveHubWindowsSource()
         openAccessibilitySettingsAction = openAccessibilitySettings
         openScreenRecordingSettingsAction = openScreenRecordingSettings
     }
@@ -171,10 +167,6 @@ final class HubWindowsModel: HubTabModel {
     }
 
     // MARK: Intents
-
-    func openRadar() {
-        openRadarAction()
-    }
 
     func openAccessibilitySettings() { openAccessibilitySettingsAction() }
 
@@ -232,7 +224,7 @@ final class HubWindowsModel: HubTabModel {
         return orderedItems.first { $0.id == selection }
     }
 
-    func moveSelection(_ direction: HarborDirection) {
+    func moveSelection(_ direction: HubWindowsDirection) {
         selection = HubWindowsNavigation.next(from: selectedItem?.id, direction: direction,
                                               order: orderedItems.map(\.id), frames: cardFrames)
     }
@@ -262,7 +254,7 @@ final class HubWindowsModel: HubTabModel {
         }
     }
 
-    private func apply(_ discovery: HarborDiscovery, running: [HubRunningApp]) {
+    private func apply(_ discovery: HubWindowDiscovery, running: [HubRunningApp]) {
         sessionID = discovery.sessionID
         access = discovery.access
         icons = Dictionary(running.map { ($0.app.id, $0.icon) }, uniquingKeysWith: { first, _ in first })
@@ -371,7 +363,7 @@ final class HubWindowsModel: HubTabModel {
 
     #if DEBUG
     /// Fills the model with fixed content for previews; no discovery, observers, or permissions.
-    func seedForPreview(running: [HubRunningApp], windows: [HarborWindow], access: HarborAccess,
+    func seedForPreview(running: [HubRunningApp], windows: [HubDiscoveredWindow], access: HubWindowAccess,
                         thumbnails: [CGWindowID: CGImage] = [:], selection: String? = nil, query: String = "",
                         reduceMotion: Bool = false) {
         self.access = access
