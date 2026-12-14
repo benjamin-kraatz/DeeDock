@@ -62,3 +62,33 @@ final class HubPanel: NSPanel {
 final class HubHostingView<Content: View>: NSHostingView<Content> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
+
+/// The Hub window's content view: a plain view that holds the hosting view, edge to edge.
+///
+/// An `NSHostingView` that is a window's content view resizes that window itself: after each
+/// window layout it can animate the window toward the size of its SwiftUI content
+/// (`NSHostingView.updateAnimatedWindowSize`), even with `sizingOptions` empty. When the Hub
+/// detached, that resize ran right after the window settled on its centered frame and grew it
+/// past the bottom of the screen, which AppKit then clamped to the display's full height (DEE-184).
+/// With this view in between, only ``HubPanelController`` sets the window's frame.
+///
+/// It is flipped and the hosting view sits at its origin, so the two share one coordinate space:
+/// code that converts SwiftUI's global (flipped) frames through `window.contentView`, such as the
+/// Files tab's Quick Look zoom, keeps working.
+final class HubWindowContentView: NSView {
+    /// The hosting view, for first-responder changes.
+    let hosting: NSView
+
+    init(hosting: NSView) {
+        self.hosting = hosting
+        super.init(frame: .zero)
+        hosting.frame = bounds
+        hosting.autoresizingMask = [.width, .height]
+        addSubview(hosting)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    override var isFlipped: Bool { true }
+}

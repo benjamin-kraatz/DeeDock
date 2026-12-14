@@ -71,7 +71,8 @@ final class HubPanelController {
         // (the Apps tab's browse grid) extends itself up under the title bar, over the header,
         // and takes every click meant for the tab switcher, search, pin, and close buttons.
         hosting.safeAreaRegions = []
-        panel.contentView = hosting
+        // Not the content view itself: see `HubWindowContentView` for the window resize this prevents.
+        panel.contentView = HubWindowContentView(hosting: hosting)
         applyAnchoredWindowStyle()
         panel.resignedKey = { [weak self] in self?.resignedKey?() }
         panel.closeRequested = { [weak self] in self?.closeRequested?() }
@@ -91,6 +92,9 @@ final class HubPanelController {
 
     /// The window, for focus checks and hit tests by the owner.
     var window: NSWindow { panel }
+
+    /// The SwiftUI hosting view, to make first responder when focus leaves a text field.
+    var contentResponder: NSView? { (panel.contentView as? HubWindowContentView)?.hosting }
 
     /// The detached window's frame, or nil while anchored or hidden.
     var detachedFrame: CGRect? { state.isDetached && isVisible ? panel.frame : nil }
