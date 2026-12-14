@@ -37,11 +37,12 @@ The anchored panel floats above other windows and appears on every Space, includ
 full-screen apps.
 
 The pin button (**Keep open as a window**) turns the Hub into a normal window with traffic lights.
+The window keeps the anchored panel's size and centers on the display.
 A detached Hub can be moved and resized down to 900 by 500 points. It stays open after you open an
 app, a window, or a file, like a Finder window. It is a normal-level window that stays on its
 Space. The pin button changes to **Attach to the dock**, which turns it back into an anchored
-panel. The Hub remembers which mode it was in and the detached window's frame. A remembered frame
-is moved onto a display that still exists.
+panel. The Hub remembers which mode it was in. When it closes as a window, it reopens as one with
+the same frame, moved onto a display that still exists.
 
 ### Clicking the tile while the Hub is open
 
