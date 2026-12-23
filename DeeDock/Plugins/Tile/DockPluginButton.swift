@@ -130,10 +130,10 @@ private struct DockPluginContextMenuBridge: NSViewRepresentable {
         }
         override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
         override func isAccessibilityElement() -> Bool { false }
-        override func rightMouseDown(with event: NSEvent) { show(event) }
-        override func mouseDown(with event: NSEvent) { show(event) }
+        override func rightMouseDown(with event: NSEvent) { show() }
+        override func mouseDown(with event: NSEvent) { show() }
 
-        private func show(_ event: NSEvent) {
+        private func show() {
             guard let plugin, let actions else { return }
             target.reset()
             target.actions = actions
@@ -141,7 +141,7 @@ private struct DockPluginContextMenuBridge: NSViewRepresentable {
                                            target: target)
             menu.delegate = self
             trackedMenu = menu
-            NSMenu.popUpContextMenu(menu, with: event, for: self)
+            menu.popUp(besideDockTile: self, interaction: interaction)
             tracking?(false)
             trackedMenu = nil
         }
