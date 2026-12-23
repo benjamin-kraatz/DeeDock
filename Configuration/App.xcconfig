@@ -1,7 +1,7 @@
 // Shared app identity and version. These two keys are the
 // only version source. Target build settings must inherit them.
-CURRENT_PROJECT_VERSION = 93
-MARKETING_VERSION = 0.34.1
+CURRENT_PROJECT_VERSION = 94
+MARKETING_VERSION = 0.34.2
 PRODUCT_BUNDLE_IDENTIFIER = de.benjaminkraatz.DeeDock
 INFOPLIST_KEY_CFBundleName = DOKK
 INFOPLIST_KEY_CFBundleDisplayName = DOKK
