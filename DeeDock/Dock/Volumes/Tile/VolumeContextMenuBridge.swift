@@ -33,10 +33,10 @@ struct VolumeContextMenuBridge: NSViewRepresentable {
         }
         override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
         override func isAccessibilityElement() -> Bool { false }
-        override func rightMouseDown(with event: NSEvent) { show(event) }
-        override func mouseDown(with event: NSEvent) { show(event) }
+        override func rightMouseDown(with event: NSEvent) { show() }
+        override func mouseDown(with event: NSEvent) { show() }
 
-        private func show(_ event: NSEvent) {
+        private func show() {
             let available = item?.isEjecting == false
             let menu = NSMenu()
             menu.delegate = self
@@ -49,7 +49,7 @@ struct VolumeContextMenuBridge: NSViewRepresentable {
             add(.volumeHideFromDock, action: #selector(hide), symbol: "eye.slash", to: menu)
             add(.volumeManageDrives, action: #selector(settings), symbol: "gear", to: menu)
             trackedMenu = menu
-            NSMenu.popUpContextMenu(menu, with: event, for: self)
+            menu.popUp(besideDockTile: self, interaction: interaction)
             tracking?(false)
             trackedMenu = nil
         }

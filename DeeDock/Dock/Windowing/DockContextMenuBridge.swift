@@ -44,14 +44,14 @@ struct DockContextMenuBridge: NSViewRepresentable {
 
         override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
         override func isAccessibilityElement() -> Bool { false }
-        override func rightMouseDown(with event: NSEvent) { show(event) }
-        override func mouseDown(with event: NSEvent) { show(event) }
+        override func rightMouseDown(with event: NSEvent) { show() }
+        override func mouseDown(with event: NSEvent) { show() }
 
-        private func show(_ event: NSEvent) {
+        private func show() {
             guard let item, dockMenuRead == nil else { return }
             guard interaction?.canReadApplicationDockMenu?(item) == true,
                   let read = interaction?.readApplicationDockMenu else {
-                present(event)
+                present()
                 return
             }
             // The read has to finish before the menu opens, because the Dock's menu opening in
@@ -66,11 +66,11 @@ struct DockContextMenuBridge: NSViewRepresentable {
                     return
                 }
                 dockMenuEntries = entries
-                present(event)
+                present()
             }
         }
 
-        private func present(_ event: NSEvent) {
+        private func present() {
             guard let item else { return }
             snapshot = interaction?.applicationMenuSnapshot?(item)
                 ?? ApplicationMenuSnapshot(processes: [], windowState: .hidden)
@@ -81,7 +81,7 @@ struct DockContextMenuBridge: NSViewRepresentable {
             rebuild(menu)
             trackedMenu = menu
 
-            NSMenu.popUpContextMenu(menu, with: event, for: self)
+            menu.popUp(besideDockTile: self, interaction: interaction)
             finishTracking()
         }
 

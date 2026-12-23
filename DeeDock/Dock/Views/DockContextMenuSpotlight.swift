@@ -2,9 +2,8 @@ import SwiftUI
 
 /// Marks the tile whose context menu is open so it stays identifiable while the menu tracks.
 ///
-/// The owner keeps its place and full color while every other tile recedes. The menu opens at the
-/// pointer and may cover the owner. Moving the owner out from under it was tried and dropped: the
-/// menu window draws above the dock and hid most of the motion.
+/// The owner keeps its place and full color while every other tile recedes. The menu opens beside
+/// the dock, centered on the owner, so it does not cover it. See ``DockContextMenuPlacement``.
 struct DockContextMenuSpotlight: ViewModifier {
     enum Role: Equatable {
         /// No context menu is open on this dock.

@@ -106,10 +106,10 @@ private struct NotificationFeedContextMenuBridge: NSViewRepresentable {
         }
         override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
         override func isAccessibilityElement() -> Bool { false }
-        override func rightMouseDown(with event: NSEvent) { show(event) }
-        override func mouseDown(with event: NSEvent) { show(event) }
+        override func rightMouseDown(with event: NSEvent) { show() }
+        override func mouseDown(with event: NSEvent) { show() }
 
-        private func show(_ event: NSEvent) {
+        private func show() {
             let menu = NSMenu()
             menu.delegate = self
             menu.autoenablesItems = false
@@ -119,7 +119,7 @@ private struct NotificationFeedContextMenuBridge: NSViewRepresentable {
             let settingsItem = make(.actionSettings, action: #selector(settings), symbol: "gear")
             menu.addTileMenuEnding(interaction?.arrangementMenu, settings: settingsItem)
             trackedMenu = menu
-            NSMenu.popUpContextMenu(menu, with: event, for: self)
+            menu.popUp(besideDockTile: self, interaction: interaction)
             tracking?(false)
             trackedMenu = nil
         }
