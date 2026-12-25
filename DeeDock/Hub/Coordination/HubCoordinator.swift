@@ -144,7 +144,7 @@ final class HubCoordinator {
     ///
     /// Opens the Hub from `context`'s dock on the last tab. While it is open, a click on its own
     /// dock's tile, or on the tile of the display it is on, closes it when it has keyboard focus and
-    /// otherwise brings it forward: from behind other windows, another Space, or the Dock. A click
+    /// nothing covers it, and otherwise brings it forward: from behind other windows, another Space, or the Dock. A click
     /// on any other display's tile moves it there.
     func toggle(trigger: AnalyticsHubTrigger, context: HubOpenContext) {
         guard isOpen, let panel else {
@@ -156,7 +156,7 @@ final class HubCoordinator {
             // The search text survives the hand-off.
             close(restoreFocus: false, animated: false, clearsSearch: false)
             open(context: context, tab: state.tab, trigger: trigger)
-        } else if panel.window.isKeyWindow {
+        } else if panel.window.isKeyWindow, !panel.isCovered {
             close(restoreFocus: true)
         } else {
             bringForward()

@@ -420,6 +420,7 @@ Hands-on acceptance still needed:
 - [ ] Open and close: the window grows out of the tile and shrinks toward it, from the default place and from a far corner. Traffic lights and shadow fade with the glass. Reduce Motion shows only a fade.
 - [ ] Drag by the header, resize, close with the red button and ⌘W right after a drag, reopen, and relaunch DOKK: the frame comes back.
 - [ ] **Move back to the dock** appears after a move or resize, glides the window back at the default size, and disappears. The next open is above the dock.
+- [ ] The Hub opens in front of every normal window, also right after switching apps and when macOS keeps the other app active. A tile click on a covered Hub raises it and never closes it.
 - [ ] Tile click: closes a focused Hub and reactivates the app used last, and brings forward one that is covered, minimized, on another Space, or needed over a full-screen app, without switching Spaces.
 - [ ] Two displays: drag the Hub to the other display and reopen it from each tile. Unplug that display with the Hub open and closed, then plug it back in: the remembered place survives. Rearrange the displays.
 - [ ] Open apps, files, and windows from each tab, open a folder stack and the Shelf, and sleep and wake: the Hub stays open. Escape clears the search and does not close it.

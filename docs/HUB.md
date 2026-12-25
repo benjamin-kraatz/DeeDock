@@ -51,7 +51,7 @@ back above the dock at the default size and forgets the remembered place.
 
 ### Clicking the tile while the Hub is open
 
-- The Hub has keyboard focus: it closes, and the app you last used becomes active again.
+- The Hub has keyboard focus and no window covers it: it closes, and the app you last used becomes active again.
 - The Hub is behind other windows, on another Space, or minimized: it comes to the front where you
   are, and the tile pulses once. Your Space does not change, and the Hub also appears over full-screen
   apps.
