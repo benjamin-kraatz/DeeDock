@@ -115,7 +115,7 @@ final class ExplicitWindowPresenter {
             guard let self, generation == request, target === window, let window else { return }
             if window.isMiniaturized { window.deminiaturize(nil) }
             guard generation == request, target === window else { return }
-            window.makeKeyAndOrderFront(nil)
+            raise(window)
             guard generation == request, target === window else { return }
             NSApp.activate()
             scheduleFocus(request)
@@ -125,10 +125,21 @@ final class ExplicitWindowPresenter {
     private func scheduleFocus(_ request: UUID) {
         DispatchQueue.main.async { [weak self] in
             guard let self, generation == request, let target, NSApp.isActive else { return }
-            target.makeKeyAndOrderFront(nil)
+            raise(target)
             guard generation == request else { return }
             confirmFocus()
         }
+    }
+
+    /// Makes `window` key and puts it in front of every app's windows at its level.
+    ///
+    /// macOS can refuse the activation request and keep another app frontmost. `makeKeyAndOrderFront`
+    /// alone then leaves the window behind that app's windows, while `NSApp.isActive` and
+    /// `isKeyWindow` both report success. Both calls belong together: the first can end the request
+    /// through ``confirmFocus()``.
+    private func raise(_ window: NSWindow) {
+        window.makeKeyAndOrderFront(nil)
+        window.orderFrontRegardless()
     }
 
     private func confirmFocus() {

@@ -156,6 +156,26 @@ final class HubPanelController {
         ExplicitWindowPresenter.shared.present(panel)
     }
 
+    /// True when another normal window lies over part of the Hub.
+    ///
+    /// Keyboard focus does not answer this: the Hub can stay key behind the frontmost app's windows.
+    /// Asks the window server, so call it for a click, never while rendering or tracking the pointer.
+    var isCovered: Bool {
+        guard isVisible, panel.windowNumber > 0 else { return false }
+        let id = CGWindowID(panel.windowNumber)
+        func bounds(_ info: [String: Any]) -> CGRect? {
+            (info[kCGWindowBounds as String] as? NSDictionary).flatMap { CGRect(dictionaryRepresentation: $0) }
+        }
+        guard let own = (CGWindowListCopyWindowInfo(.optionIncludingWindow, id) as? [[String: Any]])?.first,
+              let frame = bounds(own),
+              let above = CGWindowListCopyWindowInfo([.optionOnScreenAboveWindow, .excludeDesktopElements], id)
+                as? [[String: Any]] else { return false }
+        return above.contains { info in
+            (info[kCGWindowLayer as String] as? Int) == 0 && (info[kCGWindowAlpha as String] as? Double ?? 0) > 0
+                && bounds(info)?.intersects(frame) == true
+        }
+    }
+
     /// Glides the open window to `frame`, without reporting it to ``frameChanged``.
     func move(to frame: CGRect) {
         guard isVisible else { return }
