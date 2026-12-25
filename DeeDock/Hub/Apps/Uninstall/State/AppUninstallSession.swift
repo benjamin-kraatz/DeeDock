@@ -88,8 +88,6 @@ final class AppUninstallSession: Identifiable {
     var unpin: Bool
     var relatedExpanded = false
 
-    /// Called with each new phase; the owner keeps the Hub open while removal works.
-    @ObservationIgnored var onPhaseChange: ((Phase) -> Void)?
     /// Called once the app is in the Trash, before the done view shows: unpin, forget, refresh.
     @ObservationIgnored var didRemoveApp: ((AppUninstallSession) -> Void)?
 
@@ -333,7 +331,6 @@ final class AppUninstallSession: Identifiable {
 
     private func setPhase(_ phase: Phase) {
         self.phase = phase
-        onPhaseChange?(phase)
     }
 
     // MARK: Analytics

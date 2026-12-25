@@ -370,11 +370,12 @@ their meaning, with `keyboard`, `menu`, and `voice_over` now reported where they
 
 ### DOKK Hub
 
+`hub_opened.detached` and `hub_detach_changed` were retired when the Hub became a window in every case.
+
 | Event | Properties |
 | --- | --- |
-| `hub_opened` | `trigger` (`tile`, `focus_dock`, `file_drop`, `open_folder`, `lookout_setup` when Lookout's settings opened its onboarding over the Hub, `uninstall_relaunch` when DOKK relaunched for Full Disk Access and reopened an uninstall sheet), `tab` (`apps`, `windows`, `files`), `detached` (opened as a window rather than anchored to the dock) |
+| `hub_opened` | `trigger` (`tile`, `focus_dock`, `file_drop`, `open_folder`, `lookout_setup` when Lookout's settings opened its onboarding over the Hub, `uninstall_relaunch` when DOKK relaunched for Full Disk Access and reopened an uninstall sheet), `tab` (`apps`, `windows`, `files`) |
 | `hub_tab_selected` | `tab`, `via` (`click`, `keyboard`) |
-| `hub_detach_changed` | `detached` (`true` when the pin button made the Hub a window, `false` when it was attached again) |
 | `hub_file_transfer` | `kind` (`copy`, `move`), `item_count`, `cross_volume`, `outcome` (`completed`, `cancelled`, `failed`). Never names or paths. |
 | `hub_files_view_changed` | `view` (`list`, `icons`, `columns`) |
 | `hub_files_sidebar_edited` | `action` (`add`, `remove`, `reorder`, `restore`, `undo`), `method` (`drag`, `drag_out`, `menu`, `shortcut`, `header_menu`, `settings`, `toast`, `popover`, `accessibility`), `item_count`. Never folder names or paths. |

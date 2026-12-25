@@ -4,15 +4,12 @@ import SwiftUI
 /// on a drive that isn't connected (it comes back by itself).
 ///
 /// Laid out as in the mockup: the warning glyph in its own column, the title and the explanation
-/// aligned beside it, the buttons right-aligned underneath. Holds an anchored Hub open while it
-/// shows, because a popover takes key focus and the Hub would otherwise close on losing it.
+/// aligned beside it, the buttons right-aligned underneath.
 struct HubFilesSidebarProblemPopover: View {
     let model: HubFilesModel
     let entryID: HubFilesSidebarEntryID
     let title: String
     let status: HubFilesSidebarResolution.Status
-
-    @State private var holdingShell: HubShell?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -47,15 +44,6 @@ struct HubFilesSidebarProblemPopover: View {
         }
         .padding(14)
         .frame(width: 260)
-        .onAppear {
-            guard holdingShell == nil, let shell = model.shell else { return }
-            holdingShell = shell
-            shell.beginHold(.modal)
-        }
-        .onDisappear {
-            holdingShell?.endHold(.modal)
-            holdingShell = nil
-        }
     }
 
     private var headline: LocalizedStringResource {

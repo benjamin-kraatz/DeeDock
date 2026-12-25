@@ -1,7 +1,7 @@
 # Apps tab
 
 The [DOKK Hub](HUB.md)'s Apps tab is DOKK's app launcher. It replaced the Compact and Full launcher
-styles. The Hub owns the panel, the header search field, the tab switcher, and dismissal. This page
+styles. The Hub owns the window, the header search field, and the tab switcher. This page
 describes the tab's content. Optional [app suggestions](LAUNCHER-SUGGESTIONS.md) appear above
 ordinary results for an empty query after explicit opt-in.
 
@@ -32,13 +32,12 @@ The header search field keeps focus while you type. The Hub offers every key to 
 - ⌘Return asks Robi about the query, or cancels a running request.
 - Tab drops the arrow selection and moves to the native controls.
 - Typing while the results have focus moves the text into the search field.
-- Escape cancels Robi first, then drops the arrow selection. After that the Hub clears the query,
-  then closes an anchored Hub.
+- Escape cancels Robi first, then drops the arrow selection. After that the Hub clears the query.
 
 A click anywhere in the results also drops the arrow selection. Input-method composition keeps
 arrows, Return, and Escape until it ends.
 
-Opening an app, a window, a file, or a DOKK tool closes an anchored Hub. A detached Hub stays open.
+The Hub stays open after you open an app, a window, a file, or a DOKK tool.
 
 The query stays when you switch Hub tabs and is cleared when the Hub closes. Browse options stay
 in both cases. Ordinary app
@@ -178,8 +177,7 @@ window results offer metadata refresh.
 Those controls live in the options menu at the end of the controls row. The menu also holds
 **Result type**, **Show Nested Apps**, **Reset to Defaults**, **Choose Files**, **Refresh apps**, **Clear launch history…**, and **Settings…**. **Show Nested Apps**
 also lists apps stored in a subfolder next to another app, such as an editor's build templates.
-**Refresh apps** rescans apps and window titles. **Settings…** opens DOKK's Settings, which closes
-an anchored Hub because focus leaves it. With a non-app result type selected, the app filter,
+**Refresh apps** rescans apps and window titles. **Settings…** opens DOKK's Settings. With a non-app result type selected, the app filter,
 location, sort, grouping, and view are replaced by the actions for the selected result. In
 file-action mode, the menu keeps Choose Files and the maintenance commands.
 
@@ -248,9 +246,7 @@ and, for the Apps tab in the Hub, the [DEE-121 acceptance notes](ACCEPTANCE.md#d
 
 Choose **Use in Launcher** from a Shelf selection, drop files on the DOKK tile or the open Apps tab, or choose
 **Choose Files** in the options menu. A tile drop or Shelf handoff opens the Hub on the Apps tab.
-The Hub stays open while the native file or folder panel is up. Outside clicks do not dismiss it
-then, because that would cancel the panel. Closing the Hub or switching tabs still cancels an
-open panel and drops the batch. The Apps tab shows the ordered batch and
+Closing the Hub or switching tabs cancels an open file or folder panel and drops the batch. The Apps tab shows the ordered batch and
 actions that can use it. Search and the Apps / Shortcuts / Folders filter narrow that list.
 Hover and keyboard selection do not run an action. Return or a click runs it once.
 

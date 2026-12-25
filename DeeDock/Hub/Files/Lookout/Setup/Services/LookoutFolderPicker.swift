@@ -7,8 +7,7 @@ import AppKit
 }
 
 /// `NSOpenPanel`, limited to one folder. DOKK is an agent app whose Hub is a nonactivating panel, so the app is
-/// activated first, as the Launcher's file chooser does, or the panel would open behind the frontmost app. Callers
-/// keep an anchored Hub open while it shows (`HubHoldReason.modal`): the panel takes key status from the Hub.
+/// activated first, as the Launcher's file chooser does, or the panel would open behind the frontmost app.
 @MainActor final class LookoutOpenPanelPicker: LookoutFolderPicking {
     private var panel: NSOpenPanel?
 

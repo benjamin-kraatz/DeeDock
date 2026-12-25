@@ -145,7 +145,7 @@ extension HubFilesModel {
     // MARK: Open
 
     /// Opens a Lookout hit: a folder shows in the active pane and ends the search, as a folder name result does; a
-    /// file opens in its app and an anchored Hub closes.
+    /// file opens in its app.
     func openLookoutResult(_ hit: LookoutHit) {
         let results = lookoutResults
         if isPictureSearch {
@@ -166,7 +166,6 @@ extension HubFilesModel {
             show(.folder(normalizing: url))
         } else {
             HubFileOperations.open([url])
-            shell?.dismissAfterAction()
         }
     }
 

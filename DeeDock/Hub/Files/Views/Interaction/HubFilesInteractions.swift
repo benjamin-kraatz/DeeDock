@@ -59,7 +59,6 @@ enum HubFilesInteractions {
         interaction.dragURLs = {
             pane.selection.contains(item.url) ? pane.selectedItems.map(\.url) : [item.url]
         }
-        interaction.dragHold = dragHold(model)
         if item.isDirectory {
             interaction.dropDestination = { item.url }
             interaction.dropHighlight = .item(item.url)
@@ -136,7 +135,6 @@ enum HubFilesInteractions {
         interaction.dragURLs = {
             model.searchSelection.contains(item.url) ? model.actionableItems.map(\.url) : [item.url]
         }
-        interaction.dragHold = dragHold(model)
         if item.isDirectory {
             interaction.dropDestination = { item.url }
             interaction.dropHighlight = .item(item.url)
@@ -158,7 +156,6 @@ enum HubFilesInteractions {
         interaction.doubleClick = { model.openLookoutResult(hit) }
         interaction.isSearchResult = true
         interaction.dragURLs = { [url] }
-        interaction.dragHold = dragHold(model)
         if hit.isFolder {
             interaction.dropDestination = { url }
             interaction.dropHighlight = .item(url)
@@ -261,21 +258,5 @@ enum HubFilesInteractions {
     /// switches to the tab.
     private static func opensInBackground(_ event: NSEvent) -> Bool {
         event.modifierFlags.contains(.shift)
-    }
-
-    /// Begins and ends `.drag` on the shell that was current when the session began, so the
-    /// hold stays balanced even if the tab disappears mid-drag.
-    private static func dragHold(_ model: HubFilesModel) -> (Bool) -> Void {
-        weak let model = model
-        var held: HubShell?
-        return { holding in
-            if holding {
-                held = model?.shell
-                held?.beginHold(.drag)
-            } else {
-                held?.endHold(.drag)
-                held = nil
-            }
-        }
     }
 }

@@ -1,29 +1,40 @@
 import Foundation
 
-/// What the Hub remembers between openings: the last tab, whether it was a window, and the
-/// window's frame.
+/// What the Hub remembers between openings: the last tab, and where its window goes for each dock.
 ///
 /// Stored as one JSON value under ``defaultsKey``, separate from `DockSettings`, because the Hub is
 /// app-wide while dock settings are per display. A missing or unreadable value yields the defaults;
-/// unknown keys from a newer build are ignored.
+/// unknown keys, such as the retired `detached` and `detachedFrame`, are ignored.
 struct HubShellPreferences: Codable, Equatable {
     static let defaultsKey = "hub.shell.v1"
 
     /// The tab the Hub showed when it last closed. It opens on this tab again.
     var lastTab: HubTab = .apps
-    /// Whether the Hub was a detached window when it last closed.
-    var detached = false
-    /// The detached window's last frame in AppKit screen coordinates, or nil before it was ever
-    /// detached. Checked against the current displays before use.
-    var detachedFrame: CGRect?
+    /// Window placements by the stable identity of the display whose dock opens the Hub. A display
+    /// without one uses the default place above its dock.
+    private(set) var placements: [String: HubWindowPlacement] = [:]
 
     init() {}
 
     init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         lastTab = (try? values.decodeIfPresent(HubTab.self, forKey: .lastTab)) ?? .apps
-        detached = (try? values.decodeIfPresent(Bool.self, forKey: .detached)) ?? false
-        detachedFrame = try? values.decodeIfPresent(CGRect.self, forKey: .detachedFrame)
+        placements = (try? values.decodeIfPresent([String: HubWindowPlacement].self, forKey: .placements)) ?? [:]
+    }
+
+    /// Remembers that the person moved or resized the window to `frame` on `display`.
+    ///
+    /// Both the dock that opened the Hub and the dock on `display` get the placement: after the
+    /// window is dragged to another display, either tile brings it back to the same spot.
+    mutating func remember(_ frame: CGRect, on display: HubDisplay, openedFrom displayID: String) {
+        let placement = HubWindowPlacement(frame: frame, on: display)
+        placements[displayID] = placement
+        placements[display.id] = placement
+    }
+
+    /// Forgets the placement for `displayID`'s dock, so the Hub opens above that dock again.
+    mutating func forgetPlacement(for displayID: String) {
+        placements[displayID] = nil
     }
 
     /// Reads the stored preferences, or the defaults when none are stored or they cannot be read.
@@ -33,10 +44,13 @@ struct HubShellPreferences: Codable, Equatable {
         return value
     }
 
-    /// Writes the preferences. Encoding a plain value cannot fail in practice; a failure keeps the
-    /// previous value.
+    /// Writes the preferences. Placements for a display macOS gives no stable identity last until
+    /// DOKK quits (see `DisplayIdentityResolver`), so they are left out. Encoding a plain value
+    /// cannot fail in practice; a failure keeps the previous value.
     func save(to defaults: UserDefaults) {
-        guard let data = try? JSONEncoder().encode(self) else { return }
+        var stored = self
+        stored.placements = placements.filter { !$0.key.hasPrefix("session.") }
+        guard let data = try? JSONEncoder().encode(stored) else { return }
         defaults.set(data, forKey: Self.defaultsKey)
     }
 }

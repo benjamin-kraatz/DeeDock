@@ -25,8 +25,6 @@ final class DockPanelController {
     private var popoverHeld = false
     private var windowPeekHeld = false
     private var volumeCardHeld = false
-    /// Held while an anchored DOKK Hub points at this dock's tile.
-    private var hubHeld = false
     private var lastDisplay: DisplaySnapshot?
     private var lastSettings: DockSettings?
     private var baseLayout = DockGeometry.layout(count: 0, favoriteCount: 0, availableLength: 800)
@@ -328,7 +326,7 @@ final class DockPanelController {
             interaction.suppressTooltips = suppress
             if suppress { interaction.tooltips.clear() }
         }
-        let held = pickerHeld || popoverHeld || hubHeld || windowPeekHeld || volumeCardHeld || dragHeld || mouseHeld || menuHeld || !accessibilityIDs.isEmpty || store.keyboardFocus || store.errorMessage != nil || timelineHeld
+        let held = pickerHeld || popoverHeld || windowPeekHeld || volumeCardHeld || dragHeld || mouseHeld || menuHeld || !accessibilityIDs.isEmpty || store.keyboardFocus || store.errorMessage != nil || timelineHeld
         if inside || held { lastUse = Date() }
         // The stable envelope provides a safe pointer route, but rendered content can extend
         // beyond it during layout or magnification. Never hide under a clickable dock region.
@@ -594,15 +592,6 @@ final class DockPanelController {
     /// The settings this dock last rendered with, or nil before its first update or after stop.
     var currentSettings: DockSettings? { stopped ? nil : lastSettings }
 
-    /// Held while an anchored DOKK Hub points at this dock's tile, so the tile stays where the
-    /// pointer aims and the dock does not hide under it.
-    func holdHub(_ held: Bool) {
-        guard hubHeld != held, !stopped else { return }
-        hubHeld = held
-        if held { visibility.showImmediately(); interaction.tooltips.clear() }
-        updatePointer()
-    }
-
     struct WindowPeekContext {
         let anchor: WindowPeekAnchor
         let settings: DockSettings
@@ -760,24 +749,24 @@ final class DockPanelController {
         hubRequested?(store.keyboardFocus ? .focusDock : .tile)
     }
 
-    /// The DOKK tile at rest, in AppKit screen coordinates, for the anchored Hub to point at.
+    /// This dock and its DOKK tile at rest, in AppKit screen coordinates, for the Hub to open from.
     ///
-    /// The live tile frame is magnified while the pointer is over it and settles once the Hub
-    /// opens and takes the pointer away, so the Hub aims at the resting layout instead and its
-    /// pointer does not drift during the open animation. Without a visible tile (scrolled away or
-    /// absent), the Hub points at the middle of the resting glass. Nil before the first layout.
+    /// The live frames are magnified while the pointer is over the dock, so the Hub uses the resting
+    /// layout and its default place stays the same however it is opened. Without a visible tile
+    /// (scrolled away or absent), the middle of the resting glass stands in for it. Nil before the
+    /// first layout.
     func hubAnchor() -> HubAnchor? {
         guard !stopped, let display = lastDisplay, let settings = lastSettings, !baseRestingFrame.isEmpty else { return nil }
+        let glass = restingDragBounds
         let tile: CGRect
         if let index = store.entries.firstIndex(where: \.isLauncher), index < baseLayout.restingCenters.count {
             let along = baseLayout.restingCenters[index] - interaction.scrollOffset
             let icon = baseLayout.iconFrame(centerAlong: along, size: baseLayout.iconSize)
             tile = DockEdge.screenRect(icon, in: baseRestingFrame)
         } else {
-            let glass = restingDragBounds
             tile = CGRect(x: glass.midX, y: glass.midY, width: 0, height: 0)
         }
-        return HubAnchor(tile: tile, edge: settings.edge, visibleFrame: display.visibleFrame)
+        return HubAnchor(tile: tile, dock: glass, edge: settings.edge, visibleFrame: display.visibleFrame)
     }
 
     /// The source display's inputs for the Hub's Apps tab.
@@ -908,7 +897,7 @@ final class DockPanelController {
         panel.resignedKey = nil; panel.keyboardHandler = nil; resignedFocus = nil; escape = nil; exclusiveInteractionBegan = nil
         timelineRequested = nil
         interaction.timeline = nil
-        accessibilityIDs.removeAll(); mouseHeld = false; menuHeld = false; dragHeld = false; popoverHeld = false; windowPeekHeld = false; volumeCardHeld = false; hubHeld = false
+        accessibilityIDs.removeAll(); mouseHeld = false; menuHeld = false; dragHeld = false; popoverHeld = false; windowPeekHeld = false; volumeCardHeld = false
         store.stop(); panel.close(); panel.contentView = nil
     }
 }

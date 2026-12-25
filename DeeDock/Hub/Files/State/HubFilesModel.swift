@@ -575,10 +575,6 @@ final class HubFilesModel: HubTabModel {
                   [.upArrow, .downArrow, .leftArrow, .rightArrow].contains(key) else { return false }
             return self.handleKeyDown(event, fromSearchField: false)
         }
-        quickLook.setHold = { [weak self] holding in
-            guard let shell = self?.shell else { return }
-            if holding { shell.beginHold(.modal) } else { shell.endHold(.modal) }
-        }
     }
 
     /// Ends every inline rename without applying it.

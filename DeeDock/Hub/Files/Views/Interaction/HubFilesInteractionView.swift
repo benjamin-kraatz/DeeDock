@@ -19,8 +19,6 @@ struct HubFilesInteraction {
     var middleClick: ((NSEvent) -> Void)?
     /// The file URLs to drag, read when the pointer has moved far enough. Nil: not a drag source.
     var dragURLs: (() -> [URL])?
-    /// Begins (true) or ends (false) the Hub's `.drag` hold around a drag session.
-    var dragHold: ((Bool) -> Void)?
     /// The folder a drop lands in. Nil, or a nil result: not a drop target.
     var dropDestination: (() -> URL?)?
     /// The highlight shown while a valid drag hovers.
@@ -85,7 +83,6 @@ final class HubFilesInteractionView: NSView, NSDraggingSource, NSSpringLoadingDe
     /// Retains the view while AppKit owns a drag session that outlives SwiftUI removing the row
     /// (a moved item disappears from the listing before the session ends).
     private var retainedForSession: HubFilesInteractionView?
-    private var sessionHold: ((Bool) -> Void)?
     /// Set by a middle-button press in this region, so only a press-and-release here counts.
     private var middleButtonDown = false
     private var cachedSources: (changeCount: Int, urls: [URL])?
@@ -294,8 +291,6 @@ final class HubFilesInteractionView: NSView, NSDraggingSource, NSSpringLoadingDe
             item.setDraggingFrame(frame, contents: HubThumbnailCache.shared.icon(for: url))
             return item
         }
-        sessionHold = interaction.dragHold
-        sessionHold?(true)
         model?.pictureDragBegan(fromSearchResult: interaction.isSearchResult)
         retainedForSession = self
         let session = beginDraggingSession(with: Array(items), event: event, source: self)
@@ -393,8 +388,6 @@ final class HubFilesInteractionView: NSView, NSDraggingSource, NSSpringLoadingDe
         model?.dropHighlight = nil
         model?.pictureDragEnded()
         model?.sidebar.itemDragEnded(sequence: session.draggingSequenceNumber)
-        sessionHold?(false)
-        sessionHold = nil
         retainedForSession = nil
     }
 

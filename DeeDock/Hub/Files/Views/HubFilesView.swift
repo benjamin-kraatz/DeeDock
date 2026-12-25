@@ -67,10 +67,9 @@ private struct HubFilesQuickLookAnchor: NSViewRepresentable {
     }
 }
 
-/// Shows a failed file operation and holds an anchored Hub open while the alert is up.
+/// Shows a failed file operation.
 private struct HubFilesErrorAlert: ViewModifier {
     @Bindable var model: HubFilesModel
-    @State private var holdingShell: HubShell?
 
     func body(content: Content) -> some View {
         content
@@ -78,15 +77,6 @@ private struct HubFilesErrorAlert: ViewModifier {
                 Button(.hubFilesAlertOK) { model.errorMessage = nil }
             } message: {
                 Text(verbatim: model.errorMessage ?? "")
-            }
-            .onChange(of: model.errorMessage != nil) { _, showing in
-                if showing, holdingShell == nil, let shell = model.shell {
-                    holdingShell = shell
-                    shell.beginHold(.modal)
-                } else if !showing {
-                    holdingShell?.endHold(.modal)
-                    holdingShell = nil
-                }
             }
     }
 
@@ -97,13 +87,13 @@ private struct HubFilesErrorAlert: ViewModifier {
 
 // MARK: - Previews
 
-/// Frames a Files preview at the anchored Hub's content size over a material, like the panel.
+/// Frames a Files preview at the Hub's default content size over a material.
 private struct HubFilesPreviewFrame: View {
     let model: HubFilesModel
 
     var body: some View {
         HubFilesView(model: model)
-            .frame(width: HubStyle.anchoredSize.width, height: HubStyle.anchoredSize.height - HubStyle.headerHeight)
+            .frame(width: HubStyle.defaultSize.width, height: HubStyle.defaultSize.height - HubStyle.headerHeight)
             .background(.regularMaterial)
             .environment(\.hubFilesIconSource, .typeOnly)
     }

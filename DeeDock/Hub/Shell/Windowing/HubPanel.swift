@@ -1,26 +1,18 @@
 import AppKit
 import SwiftUI
 
-/// The Hub's one window: a borderless, nonactivating panel while anchored to the DOKK tile, and a
-/// titled, resizable, movable panel while detached.
+/// The Hub's one window: titled, resizable, and movable.
 ///
 /// It can become key so the header search field and the tabs receive the keyboard; it never
 /// becomes main, so the app that was frontmost keeps its main window. Being an `NSPanel` also
-/// keeps the detached Hub out of DOKK's own Dock presence (see `AppDockPresence`).
+/// keeps the Hub out of DOKK's own Dock presence (see `AppDockPresence`).
 final class HubPanel: NSPanel {
-    /// Called after the panel stops being key.
-    var resignedKey: (() -> Void)?
     /// The title bar's close button and ⌘W. Returning false keeps AppKit from closing the panel;
     /// the owner animates it away instead.
     var closeRequested: (() -> Void)?
 
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
-
-    override func resignKey() {
-        super.resignKey()
-        resignedKey?()
-    }
 
     /// The traffic-light close button routes here. The owner decides how the Hub closes.
     override func performClose(_ sender: Any?) {
@@ -67,9 +59,9 @@ final class HubHostingView<Content: View>: NSHostingView<Content> {
 ///
 /// An `NSHostingView` that is a window's content view resizes that window itself: after each
 /// window layout it can animate the window toward the size of its SwiftUI content
-/// (`NSHostingView.updateAnimatedWindowSize`), even with `sizingOptions` empty. When the Hub
-/// detached, that resize ran right after the window settled on its centered frame and grew it
-/// past the bottom of the screen, which AppKit then clamped to the display's full height (DEE-184).
+/// (`NSHostingView.updateAnimatedWindowSize`), even with `sizingOptions` empty. That resize
+/// once ran right after the Hub's window settled on its frame and grew it past the bottom of the
+/// screen, which AppKit then clamped to the display's full height (DEE-184).
 /// With this view in between, only ``HubPanelController`` sets the window's frame.
 ///
 /// It is flipped and the hosting view sits at its origin, so the two share one coordinate space:

@@ -37,33 +37,13 @@ final class HubAppsModel: HubTabModel {
     /// Files handed over before the tab is visible; adopted right after the presentation begins,
     /// because beginning resets file-action mode.
     @ObservationIgnored private var pendingAdoption: LauncherFileAdoption?
-    @ObservationIgnored private var holds: Set<Hold> = []
-    @ObservationIgnored private var menuObservers: [NSObjectProtocol] = []
-    @ObservationIgnored private var trackingMenus: Set<ObjectIdentifier> = []
-    /// The window hosting ``HubAppsView``, reported by the view. Menu tracking counts as a Hub
-    /// menu only while this window is key.
-    @ObservationIgnored weak var hostWindow: NSWindow?
-
-    /// Independent reasons this tab keeps the Hub open, each mapped to one ``HubHoldReason``.
-    private enum Hold: Hashable {
-        case fileChooser, dialog, menu, uninstall
-
-        var reason: HubHoldReason {
-            switch self {
-            case .fileChooser, .dialog, .uninstall: .modal
-            case .menu: .menu
-            }
-        }
-    }
-
     /// Creates the Apps tab around the app-wide launcher state.
     ///
     /// The Hub owner creates the launcher once with `LauncherState(catalog: catalog)` and wires the
     /// app-wide hooks the dock coordinator used to set per panel: `search` (`shelf`, `capsules`,
     /// `actions`, `dispatch`), `fileActions.configure(...)`,
-    /// `createCapsule`, and `openTool`. This model owns `close`, `didOpen`,
-    /// `dockStore`, `usesLineIcons`, `lineIconMotion`, and `suggestionVisibility`; do not set
-    /// those elsewhere.
+    /// `createCapsule`, and `openTool`. This model owns `dockStore`, `usesLineIcons`,
+    /// `lineIconMotion`, and `suggestionVisibility`; do not set those elsewhere.
     /// - Parameter launcher: The single launcher state for the Hub's lifetime.
     init(launcher: LauncherState) {
         self.launcher = launcher
@@ -73,8 +53,6 @@ final class HubAppsModel: HubTabModel {
             self?.clearKeyboardSelection()
             self?.uninstaller.begin(application.reference)
         }
-        // Removal can wait on Finder's password prompt, which takes focus; the Hub must stay open.
-        uninstaller.holdHub = { [weak self] active in self?.setHold(.uninstall, active) }
     }
 
     // MARK: - HubTabModel
@@ -90,9 +68,6 @@ final class HubAppsModel: HubTabModel {
 
     func hubTabDidAppear(shell: HubShell) {
         self.shell = shell
-        launcher.close = { [weak self] in self?.shell?.dismissAfterAction() }
-        launcher.didOpen = { [weak self] in self?.shell?.dismissAfterAction() }
-        launcher.fileActions.choosingChanged = { [weak self] choosing in self?.setHold(.fileChooser, choosing) }
         launcher.begin(pins: launcher.dockStore?.pins.compactMap(\.application) ?? [],
                        foregroundID: foregroundBundleIdentifier())
         appearedAt = Date()
@@ -100,19 +75,12 @@ final class HubAppsModel: HubTabModel {
             self.pendingAdoption = nil
             launcher.adoptFiles(pendingAdoption)
         }
-        installMenuObservers()
-        uninstaller.tabDidAppear()
     }
 
     func hubTabDidDisappear(_ exit: HubTabExit) {
         uninstaller.tabDidDisappear()
-        removeMenuObservers()
         if let display { scrollByDisplay[display.displayID] = launcher.browseScroll }
-        // Ending cancels an open file chooser, which reports `false` through `choosingChanged`.
         launcher.end(exit == .switchedTab ? .switchedTab : .closed)
-        launcher.fileActions.choosingChanged = nil
-        for hold in holds { shell?.endHold(hold.reason) }
-        holds = []
         shell = nil
     }
 
@@ -133,7 +101,7 @@ final class HubAppsModel: HubTabModel {
         let columns = launcher.usesGridNavigation ? max(1, launcher.navigationColumns) : 1
         switch event.keyCode {
         case KeyCode.escape where modifiers.isEmpty:
-            // Robi first, then the keyboard selection; the shell then clears the query or closes.
+            // Robi first, then the keyboard selection; the shell then clears the query.
             if launcher.robiActive { launcher.cancelRobi(); return true }
             if launcher.keyboardNavigationActive { clearKeyboardSelection(); return true }
             return false
@@ -185,9 +153,6 @@ final class HubAppsModel: HubTabModel {
 
     // MARK: - View entry points
 
-    /// Keeps the Hub open while a confirmation dialog owned by this tab is showing.
-    func setDialogPresented(_ presented: Bool) { setHold(.dialog, presented) }
-
     /// Drops arrow-key selection, for example after a click, so Return falls back to the first result.
     func clearKeyboardSelection() {
         launcher.keyboardNavigationActive = false
@@ -225,48 +190,6 @@ final class HubAppsModel: HubTabModel {
         launcher.query += characters
         shell?.focusSearchField()
         return true
-    }
-
-    private func setHold(_ hold: Hold, _ active: Bool) {
-        if active {
-            guard holds.insert(hold).inserted else { return }
-            shell?.beginHold(hold.reason)
-        } else {
-            guard holds.remove(hold) != nil else { return }
-            shell?.endHold(hold.reason)
-        }
-    }
-
-    /// SwiftUI context menus and `Menu` buttons report no open/close events, so menu tracking is
-    /// observed app-wide while the tab is visible and attributed to the Hub only when its window
-    /// is key. Begin/end pairs are counted per menu so nested submenus cannot release early.
-    private func installMenuObservers() {
-        guard menuObservers.isEmpty else { return }
-        let center = NotificationCenter.default
-        menuObservers.append(center.addObserver(forName: NSMenu.didBeginTrackingNotification, object: nil,
-                                                queue: .main) { [weak self] notification in
-            let id = (notification.object as AnyObject?).map(ObjectIdentifier.init)
-            MainActor.assumeIsolated {
-                guard let self, let id, let hostWindow = self.hostWindow, NSApp.keyWindow === hostWindow else { return }
-                self.trackingMenus.insert(id)
-                self.setHold(.menu, true)
-            }
-        })
-        menuObservers.append(center.addObserver(forName: NSMenu.didEndTrackingNotification, object: nil,
-                                                queue: .main) { [weak self] notification in
-            let id = (notification.object as AnyObject?).map(ObjectIdentifier.init)
-            MainActor.assumeIsolated {
-                guard let self, let id, self.trackingMenus.remove(id) != nil else { return }
-                if self.trackingMenus.isEmpty { self.setHold(.menu, false) }
-            }
-        })
-    }
-
-    private func removeMenuObservers() {
-        for observer in menuObservers { NotificationCenter.default.removeObserver(observer) }
-        menuObservers = []
-        trackingMenus = []
-        setHold(.menu, false)
     }
 
     /// Virtual key codes the tab handles (layout-independent).

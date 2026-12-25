@@ -339,7 +339,6 @@ final class DockCoordinator {
         }
         popovers.openChanged = { [weak self] open in
             if open {
-                self?.hub.dismissAnchored()
                 self?.windowPeeks.close(returnFocus: false)
                 self?.volumeDock.cards.dismiss()
             }
@@ -403,7 +402,6 @@ final class DockCoordinator {
         }
         displayService.didChange = { [weak self] in
             self?.vapor.updateDisplays($0)
-            self?.hub.suspend()
             self?.occupancySuspended = false
             self?.reconcile($0)
         }
@@ -438,7 +436,6 @@ final class DockCoordinator {
                 forName: name, object: nil, queue: .main
             ) { [weak self] _ in MainActor.assumeIsolated {
                 self?.occupancySuspended = true
-                self?.hub.suspend()
                 self?.occupancy.stop()
                 self?.dragging.cancel()
                 self?.shelfSemanticWarmup.cancel()
@@ -504,7 +501,7 @@ final class DockCoordinator {
             panel.interaction.hubTile = hub.tile
             panel.hubRequested = { [weak self] trigger in
                 guard let self, let context = hubContext(for: display.id) else { return }
-                hub.toggle(trigger: trigger, anchor: context)
+                hub.toggle(trigger: trigger, context: context)
             }
             panel.interaction.actionTiles = actionTiles
             panel.interaction.timeline = timeline
@@ -756,7 +753,6 @@ final class DockCoordinator {
         notificationFeedPopover.reanchor()
         pluginPanels.reanchor()
         windowPeeks.refresh()
-        hub.refreshAnchor()
         if let id = zonePreview.displayID {
             if let geometry = panels[id]?.geometry { zonePreview.update(geometry) }
             else { zonePreview.stop() }
@@ -849,7 +845,6 @@ final class DockCoordinator {
 
     func focusDock() {
         guard let id = DisplayPolicy.focusTarget(displays: enabledDisplays, pointer: NSEvent.mouseLocation), let panel = panels[id] else { return }
-        hub.dismissAnchored()
         endFocus(restore: false)
         previousApplication = lastExternalApplication
         focusedID = id
@@ -867,7 +862,6 @@ final class DockCoordinator {
             timeline.end()
             return
         }
-        hub.dismissAnchored()
         popovers.closeAll()
         windowPeeks.close(returnFocus: false)
         endFocus(restore: false)
@@ -910,7 +904,7 @@ final class DockCoordinator {
 
     /// Reopens the uninstall sheet that was waiting for DOKK to relaunch with Full Disk Access.
     ///
-    /// Waits a moment so the docks exist and the Hub can anchor to one.
+    /// Waits a moment so the docks exist and the Hub can open from one.
     private func restorePendingUninstall() {
         guard let url = AppUninstallRelaunch.takePending() else { return }
         Task { @MainActor [weak self] in
@@ -938,7 +932,6 @@ final class DockCoordinator {
         configureLauncherSearch(launcher)
         launcher.createCapsule = { [weak self] application in
             guard let self, let panel = hubPanel() else { return }
-            hub.dismissAfterAction()
             sessionCapsules.beginFromApplication(application, on: panel)
         }
         // Pins live per display; uninstalling counts and removes them on every dock.
@@ -953,7 +946,6 @@ final class DockCoordinator {
         }
         launcher.openTool = { [weak self] tool in
             guard let self else { return }
-            hub.dismissAfterAction()
             switch tool {
             case .localHistory: browseLocalHistory()
             // Needs a SwiftUI openWindow action, so the launcher view opens it directly.
@@ -961,31 +953,27 @@ final class DockCoordinator {
             }
         }
         hub.resolveContext = { [weak self] id in self?.hubContext(for: id) }
+        hub.displays = { [weak self] in
+            (self?.profiles.displays ?? []).filter(\.hostsDock).map {
+                HubDisplay(id: $0.id, frame: $0.frame, visibleFrame: $0.visibleFrame)
+            }
+        }
+        hub.lastExternalApplication = { [weak self] in self?.lastExternalApplication }
         hub.willOpen = { [weak self] in
-            guard let self else { return nil }
-            // Read before ending Focus Dock, which forgets the app it would have restored.
-            let previous = previousApplication ?? lastExternalApplication
+            guard let self else { return }
             popovers.closeAll()
             windowPeeks.close(returnFocus: false)
             volumeDock.cards.close()
             timeline.end()
             endFocus(restore: false)
-            return previous
         }
         hub.lookoutPanel.previousApplication = { [weak self] in self?.previousApplication ?? self?.lastExternalApplication }
         hub.lookoutPanel.willOpen = { [weak self] in
             guard let self else { return }
-            // The panel floats over the dock's own popovers and peeks; an anchored Hub would sit under it.
-            hub.dismissAnchored()
+            // The panel floats over the dock's own popovers and peeks.
             popovers.closeAll()
             windowPeeks.close(returnFocus: false)
         }
-        hub.isTileClick = { [weak self] event in
-            guard let self else { return false }
-            let point = NSEvent.mouseLocation
-            return panels.values.contains { $0.owns(event.window) && $0.launcherTarget(at: point) }
-        }
-        hub.holdDock = { [weak self] id, held in self?.panels[id]?.holdHub(held) }
         folderStacks.openInHub = { [weak self] url in self?.hub.openFolder(url) }
         volumeDock.openInHub = { [weak self] url in self?.hub.openFolder(url) }
     }
@@ -1021,18 +1009,17 @@ final class DockCoordinator {
                 if reveal { launcher.showInFinder(app) } else { launcher.open(app) }
             case .window:
                 guard let source = result.window else { return }
-                search.activateWindow(source) { [weak launcher] in launcher?.didOpen?() }
+                search.activateWindow(source)
             case .capsule(let id):
                 guard capsules.capsules.contains(where: { $0.id == id }) else {
                     search.actionError = String(localized: .unifiedStale); return
                 }
                 guard let panel = hubPanel() else { return }
-                hub.dismissAfterAction()
                 sessionCapsules.show(id, on: panel, anchor: .launcher)
             case .shelf(let id):
-                search.performOwnedAction({ [shelves] completion in
+                search.performOwnedAction { [shelves] completion in
                     shelves.openReference(id, reveal: reveal, completion: completion)
-                }, completion: { [weak launcher] in launcher?.didOpen?() })
+                }
             case .shortcut(let id):
                 guard actionTiles.run(id, source: .launcher) else {
                     search.actionError = String(localized: .unifiedShortcutUnavailable); return

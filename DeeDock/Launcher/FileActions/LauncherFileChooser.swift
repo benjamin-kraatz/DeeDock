@@ -1,30 +1,14 @@
 import AppKit
 
 /// Native file and folder panels for Launcher file actions. A nil response is cancellation.
-///
-/// The panel references are stored before `begin()`, so `isChoosing` is true before the
-/// first click can reach the launcher's outside-click monitors.
 @MainActor
 final class LauncherFileChooser {
     private var fileToken: UUID?
     private var folderToken: UUID?
-    private var filePanel: NSOpenPanel? { didSet { notifyIfChanged(oldValue: oldValue != nil || folderPanel != nil) } }
-    private var folderPanel: NSOpenPanel? { didSet { notifyIfChanged(oldValue: filePanel != nil || oldValue != nil) } }
-
-    /// Called on the main actor when ``isChoosing`` flips, so the Hub can hold itself open while a
-    /// panel is up. Collapsing the Hub would cancel the panel.
-    var choosingChanged: ((Bool) -> Void)?
-
-    private func notifyIfChanged(oldValue wasChoosing: Bool) {
-        if wasChoosing != isChoosing { choosingChanged?(isChoosing) }
-    }
+    private var filePanel: NSOpenPanel?
+    private var folderPanel: NSOpenPanel?
 
     var isChoosing: Bool { filePanel != nil || folderPanel != nil }
-
-    /// Returns whether `window` is this chooser's in-process file or folder panel.
-    func owns(_ window: NSWindow) -> Bool {
-        window === filePanel || window === folderPanel
-    }
 
     func chooseFiles(completion: @escaping ([URL]?) -> Void) {
         if let filePanel {

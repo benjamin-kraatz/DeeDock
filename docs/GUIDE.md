@@ -163,7 +163,7 @@ Open **Settings → Features → Winter** and choose **Off**, **Seasonal**, or *
 
 When the Mac runs hot, the snow melts. DOKK can't read temperatures, so it judges the heat from the thermal state macOS reports and from the CPU load. A short spike doesn't melt anything, but a long build does. Once the heat passes about 70%, the snow turns wet and glossy, the cap thins, and the frost shrinks back into the corners. Water runs down the glass in the gaps between icons, swells at the bottom edge, and drips off. The hotter the Mac runs, the faster it melts: the drops get bigger and drip sooner, and at the top end steam rises and wet slush slides off the dock's ends. When the Mac cools down, the melting stops, leftover water freezes into small icicles, and the snow slowly builds back. Only a bottom dock melts, and DOKK reads the CPU load only while a dock is animating its winter scene.
 
-Reduce Motion and Low Power Mode show a still scene with the cap full and the frost grown: no falling flakes, no knock-off, and no melting. Winter fades with the dock's background when idle fading is on and stays off while the DOKK Hub is open.
+Reduce Motion and Low Power Mode show a still scene with the cap full and the frost grown: no falling flakes, no knock-off, and no melting. Winter fades with the dock's background when idle fading is on.
 
 ### DOKK Holidays
 
@@ -285,14 +285,14 @@ Shortcuts may show their own permission or input dialogs. Configure the shortcut
 
 ## DOKK Hub
 
-The **DOKK** tile opens the DOKK Hub, one large panel with three tabs. **Apps** is the app
+The **DOKK** tile opens the DOKK Hub, one large window with three tabs. **Apps** is the app
 launcher, with suggestions, grid and list browsing, **Ask Robi**, and file actions for files
 dropped on the tile. Its search also finds windows, Capsules and Breadcrumbs, Shelf files, and
 pinned Shortcuts. **Windows** shows open windows grouped by app. **Files** is a file
 browser with browser tabs, split view, Quick Look, Spotlight search, and a copy queue. With
 [Lookout](#lookout) set up, its search also finds files by what's in them. The Hub
-opens next to its tile and closes like a popover. The pin button turns it into a normal window that
-stays open. ⌘1, ⌘2, and ⌘3 switch tabs, and ⌘F focuses the search field.
+opens above the dock and stays open like a Finder window. Drag it anywhere, and the tile brings it
+back there next time; **Move back to the dock** in its header undoes that. ⌘1, ⌘2, and ⌘3 switch tabs, and ⌘F focuses the search field.
 
 An app's context menu in **Apps** has **Uninstall…**, which moves the app and the data it left on
 disk to the Trash; see [Uninstall](LAUNCHER.md#uninstall).

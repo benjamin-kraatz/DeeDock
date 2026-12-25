@@ -48564,56 +48564,20 @@
         }
       }
     },
-    "hubPinHelp" : {
-      "comment" : "Tooltip and accessibility label of the DOKK Hub's pin button, which turns the panel into a normal window that stays open.",
+    "hubMoveToDockHelp" : {
+      "comment" : "Tooltip and accessibility label of the DOKK Hub's header button, shown once the window was moved, that puts it back at its default place beside the dock.",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Als Fenster offen halten"
+            "value" : "Zurück ans Dock"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Keep open as a window"
-          }
-        }
-      }
-    },
-    "hubAttachHelp" : {
-      "comment" : "Tooltip and accessibility label of the DOKK Hub's unpin button, which attaches the window to its dock tile again.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Am Dock anheften"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Attach to the dock"
-          }
-        }
-      }
-    },
-    "hubCloseHelp" : {
-      "comment" : "Tooltip and accessibility label of the DOKK Hub's close button.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Schließen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Close"
+            "value" : "Move back to the dock"
           }
         }
       }
