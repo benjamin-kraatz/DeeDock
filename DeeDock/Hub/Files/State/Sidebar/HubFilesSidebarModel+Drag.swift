@@ -162,7 +162,6 @@ extension HubFilesSidebarModel {
             liftedID = id
         }
         showLiftedRow(entry, removing: false, pointer: pointer)
-        files?.shell?.beginHold(.drag)
         return true
     }
 
@@ -192,7 +191,6 @@ extension HubFilesSidebarModel {
         guard let drag = reorder else { return }
         reorder = nil
         NSCursor.arrow.set()
-        files?.shell?.endHold(.drag)
         if drag.removing {
             liftWindow.hide()
             showPoof(at: pointer)
@@ -214,7 +212,6 @@ extension HubFilesSidebarModel {
         guard let drag = reorder else { return }
         reorder = nil
         NSCursor.arrow.set()
-        files?.shell?.endHold(.drag)
         HubFilesMotion.withLayoutAnimation { slotIndex = drag.sourceIndex }
         settle(drag, at: drag.sourceIndex)
     }

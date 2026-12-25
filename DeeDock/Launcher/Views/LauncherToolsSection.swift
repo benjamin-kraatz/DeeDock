@@ -74,8 +74,6 @@ private struct LauncherToolButton: View {
         Analytics.track(.launcherToolOpened(tool))
         state.recordVisit(.tool)
         if tool == .systemSettingsClone {
-            // Opening a DOKK window hands focus away, so an anchored Hub dismisses.
-            state.close?()
             Analytics.performing(.launcher) { openWindow.openSystemSettingsClone() }
         } else {
             state.openTool?(tool)

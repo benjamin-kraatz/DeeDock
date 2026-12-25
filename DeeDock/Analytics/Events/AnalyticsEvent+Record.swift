@@ -44,7 +44,6 @@ extension AnalyticsEvent {
         case .launcherHistoryCleared: "launcher_history_cleared"
         case .hubOpened: "hub_opened"
         case .hubTabSelected: "hub_tab_selected"
-        case .hubDetachChanged: "hub_detach_changed"
         case .hubFileTransfer: "hub_file_transfer"
         case .hubFilesViewChanged: "hub_files_view_changed"
         case .hubFilesSidebarEdited: "hub_files_sidebar_edited"
@@ -203,12 +202,10 @@ extension AnalyticsEvent {
             ["feedback": .init(feedback)]
         case let .launcherSuggestionPromptAnswered(answer):
             ["answer": .init(answer)]
-        case let .hubOpened(trigger, tab, detached):
-            ["trigger": .init(trigger), "tab": .init(tab), "detached": .init(detached)]
+        case let .hubOpened(trigger, tab):
+            ["trigger": .init(trigger), "tab": .init(tab)]
         case let .hubTabSelected(tab, via):
             ["tab": .init(tab), "via": .init(via)]
-        case let .hubDetachChanged(detached):
-            ["detached": .init(detached)]
         case let .hubFileTransfer(kind, itemCount, crossVolume, outcome):
             ["kind": .init(kind), "item_count": .init(itemCount), "cross_volume": .init(crossVolume),
              "outcome": .init(outcome)]

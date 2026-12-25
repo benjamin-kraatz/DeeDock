@@ -207,7 +207,6 @@ final class HubFilesSidebarModel {
         guard reorder != nil else { return }
         reorder = nil
         NSCursor.arrow.set()
-        files?.shell?.endHold(.drag)
         liftWindow.hide()
         var transaction = Transaction()
         transaction.disablesAnimations = true

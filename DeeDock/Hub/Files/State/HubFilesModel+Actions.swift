@@ -5,14 +5,11 @@ extension HubFilesModel {
     // MARK: Open
 
     /// Opens a folder in place or a file in its default app.
-    ///
-    /// Opening a file hands focus to another app, so an anchored Hub closes afterwards.
     func open(_ item: HubFileItem, in pane: HubFilesPane) {
         if item.isDirectory {
             show(.folder(normalizing: item.url), in: pane)
         } else {
             HubFileOperations.open([item.url])
-            shell?.dismissAfterAction()
         }
     }
 
@@ -25,7 +22,6 @@ extension HubFilesModel {
             show(.folder(normalizing: item.url))
         } else {
             HubFileOperations.open([item.url])
-            shell?.dismissAfterAction()
         }
     }
 
@@ -47,7 +43,6 @@ extension HubFilesModel {
         let files = items.filter { !$0.isDirectory }
         guard !files.isEmpty else { return }
         HubFileOperations.open(files.map(\.url))
-        shell?.dismissAfterAction()
     }
 
     // MARK: Quick Look, reveal, copy path
@@ -61,7 +56,6 @@ extension HubFilesModel {
         let targets = urls.isEmpty ? activePane.folderURL.map { [$0] } ?? [] : urls
         guard !targets.isEmpty else { return }
         HubFileOperations.revealInFinder(targets)
-        shell?.dismissAfterAction()
     }
 
     func copySelectionPaths() {

@@ -139,7 +139,7 @@ final class LauncherState {
     /// Opens the uninstall sheet for an app. The Hub's Apps model sets it; without it the context menu
     /// has no Uninstall item.
     @ObservationIgnored var uninstall: ((LauncherApplication) -> Void)?
-    /// Opens one of DDock's own windows. The owner closes the launcher first.
+    /// Opens one of DOKK's own tools.
     @ObservationIgnored var openTool: ((LauncherTool) -> Void)?
     /// Tools are browsable only in the unfiltered app list, where they cannot be mistaken for results.
     var showsToolsInBrowse: Bool { robiIDs == nil && filter == .all && query.isEmpty }
@@ -147,11 +147,6 @@ final class LauncherState {
     private(set) var robiIDs: [String]?
     private(set) var robiBusy = false
     var robiMessage: LocalizedStringResource?
-    /// Dismisses the Hub after an action that hands focus elsewhere (a tool window, a capsule).
-    /// The Hub's Apps model wires this to ``HubShell/dismissAfterAction()`` while the tab is visible.
-    @ObservationIgnored var close: (() -> Void)?
-    /// Called after an app, window, file, or document opened successfully. Wired like ``close``.
-    @ObservationIgnored var didOpen: (() -> Void)?
     @ObservationIgnored private let owner = UUID()
     @ObservationIgnored private let robi = LauncherRobi()
     @ObservationIgnored private var robiTask: Task<Void, Never>?
@@ -288,7 +283,6 @@ final class LauncherState {
         isActive = true
         search.begin()
         fileActions.resetForPresentation()
-        fileActions.didOpen = { [weak self] in self?.didOpen?() }
         fileActions.didStartAction = { [weak self] in self?.recordVisit(.fileAction) }
         initialPinnedIDs = Set(pins.map(\.id))
         error = nil; selectedID = nil; keyboardNavigationActive = false
@@ -319,7 +313,7 @@ final class LauncherState {
         search.stop()
         fileActions.end()
         cancelRobi(); library.release(owner)
-        close = nil; didOpen = nil; error = nil
+        error = nil
     }
 
     /// Icons stay cached across presentations, keyed by bundle path so a moved or replaced app reloads.
@@ -340,7 +334,6 @@ final class LauncherState {
         catalog.open(application.reference) { [weak self] error in
             guard let self, isActive, presentationGeneration == token else { return }
             if let error { self.error = error }
-            else { didOpen?() }
         }
     }
 
@@ -434,7 +427,6 @@ final class LauncherState {
     }
 
     func showInFinder(_ application: LauncherApplication) {
-        didOpen?()
         NSWorkspace.shared.activateFileViewerSelecting([application.reference.url])
     }
 

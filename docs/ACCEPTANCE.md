@@ -408,11 +408,28 @@ under load. DOKK.app was built but not launched.
 - The engine can pause reading, but no control offers it yet.
 - Settings has no controls for skipped subfolders or file types yet.
 
+## DOKK Hub as a window
+
+The Hub is always a window. The panel that pointed at the DOKK tile, the pin button that switched between the two, and the header's own close button are gone. It opens above the dock, remembers where it was dragged or resized to for each dock, and stays open until it is closed. This replaces the anchored behavior described under [DEE-121](#dee-121-dokk-hub); its checks for the tabs still apply. Behavior is described in [The window](HUB.md#the-window).
+
+Validation on 2026-12-25: `scripts/build-and-test.sh` succeeded (1463 tests). `DeeDockTests/HubGeometryTests.swift` now covers the default place on every edge and on a small display, remembered places across rearranged and disconnected displays, and reading older preferences. The window has not been tried on screen, and previews were not rendered.
+
+Hands-on acceptance still needed:
+
+- [ ] Default place: centered above the dock on bottom, top, left, and right docks, on a small display, with the tile at either end, and with auto-hide on.
+- [ ] Open and close: the window grows out of the tile and shrinks toward it, from the default place and from a far corner. Traffic lights and shadow fade with the glass. Reduce Motion shows only a fade.
+- [ ] Drag by the header, resize, close with the red button and ⌘W right after a drag, reopen, and relaunch DOKK: the frame comes back.
+- [ ] **Move back to the dock** appears after a move or resize, glides the window back at the default size, and disappears. The next open is above the dock.
+- [ ] Tile click: closes a focused Hub and reactivates the app used last, and brings forward one that is covered, minimized, on another Space, or needed over a full-screen app, without switching Spaces.
+- [ ] Two displays: drag the Hub to the other display and reopen it from each tile. Unplug that display with the Hub open and closed, then plug it back in: the remembered place survives. Rearrange the displays.
+- [ ] Open apps, files, and windows from each tab, open a folder stack and the Shelf, and sleep and wake: the Hub stays open. Escape clears the search and does not close it.
+- [ ] The tile's halo turns while the Hub has focus and holds still, still bright, while another app is active.
+
 ## DEE-121 DOKK Hub
 
 Implemented on `feature/dee-121`. The DOKK tile replaces the App Launcher tile and opens the
-DOKK Hub: one glass panel with **Apps**, **Windows**, and **Files** tabs, anchored above its tile
-or detached as a normal window with the pin button. The Hub replaces both launcher styles. The
+DOKK Hub: one glass panel with **Apps**, **Windows**, and **Files** tabs, at first anchored above its tile
+or detached as a normal window with the pin button, and since then [always a window](#dokk-hub-as-a-window). The Hub replaces both launcher styles. The
 Compact popover, the Full presentation that expanded the dock, its morph, **Back to dock**, and
 the Appearance **Launcher style** setting are gone. Folder stacks, Downloads, and drives offer
 **Open in Hub** instead of Open in Finder or Show in Finder. The approved visual and interaction
@@ -431,19 +448,9 @@ Compilation does not establish native acceptance.
 
 None of these scenarios has been exercised.
 
-- [ ] Open from the tile, Focus Dock Return, and VoiceOver. Close with Escape, the close button,
-  ⌘W, an outside click, and another app taking focus. Check that Escape and the close button
-  reactivate the previous app and that an outside click does not.
-- [ ] Anchored: the pointer aims at the tile on bottom, top, left, and right docks, with
-  magnification, a scrolled dock, and the tile at both ends and after a pin. The dock stays
-  revealed under the Hub with auto-hide on.
-- [ ] Detached: pin and unpin, move, resize to the 900 × 500 minimum, reopen at the saved frame,
-  and click the tile to bring the window forward with a pulse.
+- [ ] Open from the tile, Focus Dock Return, and VoiceOver.
 - [ ] Multiple displays, including negative origins and mixed backing scales. Open from a second
-  display's tile while the Hub is open on the first. Unplug the display of a detached Hub and
-  reopen it.
-- [ ] Holds: a context menu, a file chooser, a confirmation dialog, Quick Look, and a drag over
-  another app keep an anchored Hub open. A running transfer keeps it open through outside clicks.
+  display's tile while the Hub is open on the first.
 - [ ] Tabs: ⌘1–⌘3, ⌘F, last-used tab on reopen, separate search text per tab, typing over
   content, and the Escape order in each tab. Input-method composition in the search field.
 - [ ] Apps tab: Suggested cards and their reasons, sort chips, every options-menu item, Robi with
@@ -470,10 +477,8 @@ None of these scenarios has been exercised.
   drive's context menu. Check the macOS privacy prompts for Desktop, Documents, and Downloads.
 - [ ] VoiceOver labels and actions, keyboard-only use, light and dark appearance, German copy,
   Reduce Motion, and Reduce Transparency.
-- [ ] Spaces and full-screen apps: an anchored Hub over a full-screen app, a detached Hub on its
-  own Space, and the Windows tab after a Space change.
-- [ ] Sleep and wake, and a display change, with a transfer running and the Hub anchored and
-  detached.
+- [ ] The Windows tab after a Space change.
+- [ ] Sleep and wake, and a display change, with a transfer running.
 
 ### DEE-144 glass tint
 
@@ -486,13 +491,12 @@ tuned on screen.
 
 Hands-on acceptance still needed:
 
-- [ ] Light and dark mode over a bright photo, a white window, and a busy wallpaper, anchored and
-  detached. Primary and secondary text, the tab switcher, and the search placeholder read clearly,
+- [ ] Light and dark mode over a bright photo, a white window, and a busy wallpaper. Primary and secondary text, the tab switcher, and the search placeholder read clearly,
   and the glass still shows the desktop.
-- [ ] Turn the switch off and on with a detached Hub open: the tint fades out and back.
-- [ ] Increase Contrast and Reduce Transparency, switched on and off with a detached Hub open:
+- [ ] Turn the switch off and on with the Hub open: the tint fades out and back.
+- [ ] Increase Contrast and Reduce Transparency, switched on and off with the Hub open:
   the glass follows, and focus and scroll positions stay put.
-- [ ] The detached window's shadow, which macOS draws from the window's alpha and now includes the
+- [ ] The window's shadow, which macOS draws from the window's alpha and now includes the
   tint.
 
 ### Known gaps from code review

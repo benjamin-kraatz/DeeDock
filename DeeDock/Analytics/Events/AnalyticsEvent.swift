@@ -89,10 +89,8 @@ enum AnalyticsEvent {
 
     // DOKK Hub
     /// The Hub opened. `tab` is the tab it showed first; `detached` is whether it opened as a window.
-    case hubOpened(trigger: AnalyticsHubTrigger, tab: HubTab, detached: Bool)
+    case hubOpened(trigger: AnalyticsHubTrigger, tab: HubTab)
     case hubTabSelected(HubTab, via: AnalyticsHubTabSwitch)
-    /// The pin button turned the Hub into a window (`true`) or attached it to the dock again.
-    case hubDetachChanged(detached: Bool)
     /// A copy or move in the Files tab ended. Counts only, never names or paths.
     case hubFileTransfer(AnalyticsHubTransferKind, itemCount: Int, crossVolume: Bool,
                          outcome: AnalyticsHubTransferOutcome)

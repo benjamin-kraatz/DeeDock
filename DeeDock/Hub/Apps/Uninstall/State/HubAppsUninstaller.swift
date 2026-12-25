@@ -1,8 +1,8 @@
 import AppKit
 import Observation
 
-/// Owns the Apps tab's uninstall sheet: starts a session from the context menu, keeps the Hub open while
-/// removal runs, and tidies the dock and launcher once the app is in the Trash.
+/// Owns the Apps tab's uninstall sheet: starts a session from the context menu, and tidies the dock and launcher
+/// once the app is in the Trash.
 ///
 /// ``HubAppsModel`` creates one for the Hub's lifetime and forwards tab visibility and keys.
 /// `DockCoordinator` sets ``pinnedDisplayCount`` and ``unpinEverywhere``, which need every connected display's
@@ -16,8 +16,6 @@ final class HubAppsUninstaller {
     @ObservationIgnored var pinnedDisplayCount: ((String) -> Int)?
     /// Removes the app's pin from every connected display's dock.
     @ObservationIgnored var unpinEverywhere: ((String) -> Void)?
-    /// Keeps the Hub open across focus loss (`true`) or lets it go (`false`). Set by ``HubAppsModel``.
-    @ObservationIgnored var holdHub: ((Bool) -> Void)?
     /// The services new sessions use. Previews replace them.
     @ObservationIgnored var makeServices: ([ApplicationReference]) -> AppUninstallServices = { .live(installed: $0) }
 
@@ -37,7 +35,6 @@ final class HubAppsUninstaller {
         let session = AppUninstallSession(application: application,
                                           pinnedDisplayCount: pinnedDisplayCount?(application.id) ?? 0,
                                           services: makeServices(installed))
-        session.onPhaseChange = { [weak self] phase in self?.holdHub?(phase.isWorking) }
         session.didRemoveApp = { [weak self] session in self?.didRemoveApp(session) }
         self.session = session
     }
@@ -53,13 +50,7 @@ final class HubAppsUninstaller {
     func end() {
         guard let session, !session.phase.isWorking else { return }
         session.cancel()
-        holdHub?(false)
         self.session = nil
-    }
-
-    /// The tab became visible again: a removal still running keeps the Hub open.
-    func tabDidAppear() {
-        if session?.phase.isWorking == true { holdHub?(true) }
     }
 
     /// The tab or the Hub closed. A session that is removing, or waiting for the user to allow Full Disk

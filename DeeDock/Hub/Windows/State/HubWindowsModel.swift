@@ -172,13 +172,12 @@ final class HubWindowsModel: HubTabModel {
 
     func openScreenRecordingSettings() { openScreenRecordingSettingsAction() }
 
-    /// Brings the window forward (unminimizing or unhiding as needed) and closes an anchored Hub.
+    /// Brings the window forward (unminimizing or unhiding as needed).
     func activate(_ item: HubWindowItem) {
         let window = item.window, source = source
         selection = item.id
         activation = Task { await source.activate(window) }
         Analytics.track(.hubWindowActivated(minimized: item.isMinimized))
-        shell?.dismissAfterAction()
     }
 
     func handleKeyDown(_ event: NSEvent, fromSearchField: Bool) -> Bool {
@@ -332,7 +331,7 @@ final class HubWindowsModel: HubTabModel {
     // MARK: Observers
 
     /// App launch, quit, hide, and unhide change which windows exist; a Space switch changes which
-    /// are on screen. A detached Hub also refreshes when another app activates, since it stays open
+    /// are on screen. It also refreshes when another app activates, since the Hub stays open
     /// while people work. Removed again in ``hubTabDidDisappear(_:)``.
     private func installObservers() {
         removeObservers()
@@ -346,10 +345,8 @@ final class HubWindowsModel: HubTabModel {
         for name in names {
             observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
                 let pid = (note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.processIdentifier
-                let isActivation = note.name == NSWorkspace.didActivateApplicationNotification
                 MainActor.assumeIsolated {
                     guard let self, pid != ProcessInfo.processInfo.processIdentifier else { return }
-                    if isActivation, self.shell?.isDetached != true { return }
                     self.scheduleRefresh()
                 }
             })

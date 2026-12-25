@@ -1,297 +1,69 @@
 import AppKit
-import Quartz
 import SwiftUI
 
-/// Owns the Hub's window: its frames in both modes, the open, close, and detach transitions, and
-/// the event monitors that exist only while the Hub is on screen.
+/// Owns the Hub's window: its frame, the open and close transitions, and the key monitor that
+/// exists only while the Hub is on screen.
 ///
 /// ## Geometry
-/// AppKit owns the window frame; SwiftUI draws the glass at ``HubShellState/layout`` inside it.
-/// While anchored, the window is the glass plus ``shadowMargin`` on the three sides away from the
-/// dock, so the glass's own shadow is not clipped; on the dock side it ends at the pointer tip, so
-/// the transparent margin never covers dock tiles. While detached, the window is exactly the glass.
-/// A detach or attach first grows the window to the union of the start and end frames, then
-/// animates only the glass insets inside it, and settles the window on the end frame afterwards.
-/// The glass therefore never jumps while two animation systems disagree about timing.
+/// AppKit owns the window frame and SwiftUI's glass fills it. The open and close transitions scale
+/// the glass inside the window about ``HubShellState/transitionOrigin`` while the window fades, so
+/// its traffic lights and shadow come and go with the glass.
 ///
-/// ## Monitors
-/// Key-down events in the panel are offered to ``keyDown`` before any view sees them. Mouse-down
-/// monitors exist only while anchored, to detect outside clicks. All monitors are installed on
-/// show and removed on close; nothing here polls.
+/// ## Remembering the frame
+/// ``frameChanged`` reports only frames that come from the person, or a window manager acting for
+/// them. Frames set here and the ones macOS picks when displays change are not reported, so
+/// unplugging a display never overwrites where the Hub was left on it.
 @MainActor
 final class HubPanelController {
-    /// Room for the glass's shadow around an anchored Hub.
-    static let shadowMargin: CGFloat = 28
-
     private let panel: HubPanel
     private let state: HubShellState
     private var keyMonitor: Any?
-    private var localMouseMonitor: Any?
-    private var globalMouseMonitor: Any?
-    private var frameObservers: [NSObjectProtocol] = []
-    /// Bumped by every show, close, and mode change, so a stale animation completion does nothing.
+    private var observers: [NSObjectProtocol] = []
+    /// Bumped by every show and close, so a stale animation completion does nothing.
     private var generation = 0
-    /// The anchored placement while anchored; nil while detached or hidden.
-    private(set) var anchoredPlacement: HubAnchoredPlacement?
+    /// The last frame this controller set, macOS chose, or ``frameChanged`` reported.
+    private var knownFrame = CGRect.zero
+    /// True while ``move(to:)`` animates the window.
+    private var isMoving = false
+    /// Waits for a drag or resize to rest before reporting it.
+    private var frameReport: Task<Void, Never>?
+    /// Runs for a moment after displays change, while macOS moves windows to where they fit.
+    private var displaySettling: Task<Void, Never>?
 
-    /// True from ``show`` until the close animation has finished.
+    /// True from ``show(at:)`` until the Hub starts to close. A Hub that is still fading out counts
+    /// as closed, so a click on its tile opens it again instead of raising a window about to go away.
     private(set) var isVisible = false
-    /// Key-down events while the panel is key. Returning true consumes the event.
+    /// Key-down events while the panel is key, before any view sees them. Returning true consumes
+    /// the event.
     var keyDown: ((NSEvent) -> Bool)?
-    /// A mouse-down outside an anchored Hub. The event is nil for clicks in other apps. Returning
-    /// true consumes a local event so it does not reach the window under it.
-    var outsideClick: ((NSEvent?) -> Bool)?
-    /// The panel stopped being key.
-    var resignedKey: (() -> Void)?
     /// The traffic-light close button.
     var closeRequested: (() -> Void)?
-    /// The detached window moved or was resized by the person.
-    var detachedFrameChanged: ((CGRect) -> Void)?
+    /// The window gained or lost keyboard focus.
+    var focusChanged: ((Bool) -> Void)?
+    /// The person moved or resized the window. Called once it rests, and before the Hub closes.
+    var frameChanged: ((CGRect) -> Void)?
 
     /// - Parameter content: The Hub's root view. It is hosted for the app's lifetime and reads
-    ///   `state` for its geometry and transitions.
+    ///   `state` for its transitions.
     init<Content: View>(state: HubShellState, content: Content) {
         self.state = state
-        panel = HubPanel(contentRect: .zero, styleMask: Self.anchoredStyle, backing: .buffered, defer: true)
+        panel = HubPanel(contentRect: CGRect(origin: .zero, size: HubStyle.defaultSize),
+                         styleMask: [.titled, .closable, .miniaturizable, .resizable, .nonactivatingPanel,
+                                     .fullSizeContentView],
+                         backing: .buffered, defer: true)
         panel.title = String(localized: .hubTitle)
         panel.isOpaque = false
         panel.backgroundColor = .clear
-        panel.hasShadow = false
+        panel.hasShadow = true
         panel.isReleasedWhenClosed = false
         panel.hidesOnDeactivate = false
         panel.isMovableByWindowBackground = false
         panel.animationBehavior = .none
-        panel.titleVisibility = .hidden
-        panel.titlebarAppearsTransparent = true
-        panel.minSize = HubStyle.minimumDetachedSize
-        let hosting = HubHostingView(rootView: content)
-        hosting.sizingOptions = []
-        // The Hub draws its own header where a detached window's title bar and toolbar sit, so
-        // SwiftUI must not see them as a safe area. Otherwise a ScrollView at the top of a tab
-        // (the Apps tab's browse grid) extends itself up under the title bar, over the header,
-        // and takes every click meant for the tab switcher, search, pin, and close buttons.
-        hosting.safeAreaRegions = []
-        // Not the content view itself: see `HubWindowContentView` for the window resize this prevents.
-        panel.contentView = HubWindowContentView(hosting: hosting)
-        applyAnchoredWindowStyle()
-        panel.resignedKey = { [weak self] in self?.resignedKey?() }
-        panel.closeRequested = { [weak self] in self?.closeRequested?() }
-        for name in [NSWindow.didMoveNotification, NSWindow.didEndLiveResizeNotification] {
-            frameObservers.append(NotificationCenter.default.addObserver(forName: name, object: panel, queue: .main) {
-                [weak self] _ in MainActor.assumeIsolated { self?.reportDetachedFrame() }
-            })
-        }
-        // AppKit re-tiles the title bar on every resize and key change, putting the traffic lights
-        // back where it wants them; the Hub puts them back on its header right after.
-        for name in [NSWindow.didResizeNotification, NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification] {
-            frameObservers.append(NotificationCenter.default.addObserver(forName: name, object: panel, queue: .main) {
-                [weak self] _ in MainActor.assumeIsolated { self?.placeTrafficLights() }
-            })
-        }
-    }
-
-    /// The window, for focus checks and hit tests by the owner.
-    var window: NSWindow { panel }
-
-    /// The SwiftUI hosting view, to make first responder when focus leaves a text field.
-    var contentResponder: NSView? { (panel.contentView as? HubWindowContentView)?.hosting }
-
-    /// The detached window's frame, or nil while anchored or hidden.
-    var detachedFrame: CGRect? { state.isDetached && isVisible ? panel.frame : nil }
-
-    // MARK: - Show and close
-
-    /// Shows the Hub anchored above its tile and makes it key.
-    func showAnchored(_ placement: HubAnchoredPlacement) {
-        generation += 1
-        anchoredPlacement = placement
-        state.isDetached = false
-        applyAnchoredWindowStyle()
-        let (frame, layout) = Self.anchoredFrame(placement)
-        state.layout = layout
-        panel.setFrame(frame, display: false)
-        present()
-    }
-
-    /// Shows the Hub as a detached window at `frame` and makes it key.
-    func showDetached(_ frame: CGRect) {
-        generation += 1
-        anchoredPlacement = nil
-        state.isDetached = true
-        applyDetachedWindowStyle()
-        state.layout = .detached
-        panel.setFrame(frame, display: false)
-        present()
-        scheduleTrafficLightPlacement()
-    }
-
-    /// Follows the tile when the dock moves, resizes, or scrolls while anchored.
-    func reanchor(_ placement: HubAnchoredPlacement) {
-        guard isVisible, !state.isDetached, placement != anchoredPlacement else { return }
-        anchoredPlacement = placement
-        let (frame, layout) = Self.anchoredFrame(placement)
-        state.layout = layout
-        panel.setFrame(frame, display: true)
-    }
-
-    /// Brings a detached Hub to the front and makes it key, as a click on its tile does.
-    func bringToFront() {
-        guard isVisible else { return }
-        ExplicitWindowPresenter.shared.present(panel)
-    }
-
-    /// Animates the Hub away and orders it out. `completion` runs once it is off screen, or right
-    /// away when it was not visible.
-    func close(completion: (() -> Void)? = nil) {
-        guard isVisible else { completion?(); return }
-        generation += 1
-        let token = generation
-        removeMonitors()
-        ExplicitWindowPresenter.shared.cancel(panel)
-        let finish = { [weak self] in
-            guard let self, generation == token else { return }
-            isVisible = false
-            anchoredPlacement = nil
-            panel.orderOut(nil)
-            completion?()
-        }
-        // Reduce Motion: a short fade. Otherwise a quick ease-in toward the pointer.
-        let animation: Animation = state.reduceMotion ? .easeOut(duration: 0.12) : .easeIn(duration: HubStyle.closeDuration)
-        withAnimation(animation) { state.phase = .leaving } completion: { finish() }
-    }
-
-    /// Hides immediately, for display changes, sleep, and teardown.
-    func closeImmediately() {
-        guard isVisible else { return }
-        generation += 1
-        removeMonitors()
-        ExplicitWindowPresenter.shared.cancel(panel)
-        isVisible = false
-        anchoredPlacement = nil
-        state.phase = .entering
-        panel.orderOut(nil)
-    }
-
-    /// Copies Reduce Motion, Reduce Transparency, and Increase Contrast from the workspace into the
-    /// shell state. Called on every open and again when the display options change, so an open
-    /// Hub, detached or anchored, follows them.
-    func readAccessibilityOptions() {
-        let workspace = NSWorkspace.shared
-        state.reduceMotion = workspace.accessibilityDisplayShouldReduceMotion
-        state.reduceTransparency = workspace.accessibilityDisplayShouldReduceTransparency
-        state.increaseContrast = workspace.accessibilityDisplayShouldIncreaseContrast
-    }
-
-    private func present() {
-        let token = generation
-        isVisible = true
-        readAccessibilityOptions()
-        // Start from the entering pose with no animation, then spring to rest on the next turn of
-        // the run loop, once SwiftUI has rendered the starting pose in the newly sized window.
-        var transaction = Transaction()
-        transaction.disablesAnimations = true
-        withTransaction(transaction) { state.phase = .entering }
-        installMonitors()
-        panel.alphaValue = 1
-        panel.orderFrontRegardless()
-        receivePointerEventsOnTransparentPixels()
-        // Opening is a deliberate request, so DOKK activates and the search field gets a normal
-        // field editor. Hover never reaches this path.
-        ExplicitWindowPresenter.shared.present(panel)
-        DispatchQueue.main.async { [weak self] in
-            guard let self, generation == token else { return }
-            let animation: Animation = state.reduceMotion ? .easeOut(duration: 0.15) : HubStyle.motion
-            withAnimation(animation) { self.state.phase = .shown }
-        }
-    }
-
-    // MARK: - Detach and attach
-
-    /// Morphs the anchored panel into a titled window at `frame`.
-    func detach(to frame: CGRect) {
-        guard isVisible, !state.isDetached else { return }
-        generation += 1
-        let token = generation
-        let start = panel.frame
-        anchoredPlacement = nil
-        state.isDetached = true
-        removeMouseMonitors()
-        morph(from: start, startLayout: state.layout, to: frame, endLayout: .detached, token: token) { [weak self] in
-            self?.applyDetachedWindowStyle()
-            self?.panel.setFrame(frame, display: true)
-            self?.scheduleTrafficLightPlacement()
-        }
-    }
-
-    /// Morphs the detached window back into a panel anchored at `placement`.
-    func attach(to placement: HubAnchoredPlacement) {
-        guard isVisible, state.isDetached else { return }
-        generation += 1
-        let token = generation
-        let start = panel.frame
-        anchoredPlacement = placement
-        state.isDetached = false
-        // Drop the title bar first, so the traffic lights do not ride along with the morph.
-        applyAnchoredWindowStyle()
-        panel.setFrame(start, display: false)
-        let (end, endLayout) = Self.anchoredFrame(placement)
-        morph(from: start, startLayout: .detached, to: end, endLayout: endLayout, token: token) { [weak self] in
-            self?.installMouseMonitors()
-        }
-    }
-
-    /// Grows the window to cover both frames, then animates the glass from one to the other.
-    ///
-    /// `startLayout` and `endLayout` are relative to `start` and `end`; they are re-expressed
-    /// relative to the union window so the glass keeps its screen position at both ends.
-    private func morph(from start: CGRect, startLayout: HubBodyLayout, to end: CGRect, endLayout: HubBodyLayout,
-                       token: Int, settle: @escaping () -> Void) {
-        let union = start.union(end)
-        var from = startLayout
-        from.insets = Self.insets(of: Self.glass(in: start, insets: startLayout.insets), in: union)
-        var to = endLayout
-        to.insets = Self.insets(of: Self.glass(in: end, insets: endLayout.insets), in: union)
-        let finish = { [weak self] in
-            guard let self, generation == token else { return }
-            var transaction = Transaction()
-            transaction.disablesAnimations = true
-            withTransaction(transaction) { self.state.layout = endLayout }
-            panel.setFrame(end, display: true)
-            settle()
-        }
-        guard !state.reduceMotion else {
-            finish()
-            return
-        }
-        var transaction = Transaction()
-        transaction.disablesAnimations = true
-        withTransaction(transaction) { state.layout = from }
-        panel.setFrame(union, display: true)
-        DispatchQueue.main.async { [weak self] in
-            guard let self, generation == token else { return }
-            withAnimation(HubStyle.motion) { self.state.layout = to } completion: { finish() }
-        }
-    }
-
-    // MARK: - Window styles
-
-    private static let anchoredStyle: NSWindow.StyleMask = [.borderless, .nonactivatingPanel, .fullSizeContentView]
-    private static let detachedStyle: NSWindow.StyleMask = [.titled, .closable, .miniaturizable, .resizable,
-                                                             .nonactivatingPanel, .fullSizeContentView]
-
-    private func applyAnchoredWindowStyle() {
-        panel.styleMask = Self.anchoredStyle
-        panel.toolbar = nil
-        // Above ordinary windows and the dock; menus and Quick Look still order above it.
-        panel.level = .floating
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
-        panel.hasShadow = false
-        panel.isMovable = false
-        receivePointerEventsOnTransparentPixels()
-    }
-
-    private func applyDetachedWindowStyle() {
-        panel.styleMask = Self.detachedStyle
+        panel.minSize = HubStyle.minimumSize
+        panel.level = .normal
+        // One window that comes to the person: opening it, or clicking its tile, on another Space or
+        // over a full-screen app shows it there instead of switching Spaces.
+        panel.collectionBehavior = [.managed, .moveToActiveSpace, .participatesInCycle, .fullScreenAuxiliary]
         panel.titleVisibility = .hidden
         panel.titlebarAppearsTransparent = true
         // An empty unified toolbar makes the transparent title bar 52 points tall. That is what
@@ -299,36 +71,234 @@ final class HubPanelController {
         // inside the title bar's hit region; a bare 28-point title bar would clip their clicks.
         // Content under a transparent title bar receives its own clicks; the header's drag
         // gesture (see `HubHeaderView`) moves the window from the rest of the header.
-        let toolbar = NSToolbar(identifier: "hub.detached")
+        let toolbar = NSToolbar(identifier: "hub")
         toolbar.allowsUserCustomization = false
         panel.toolbar = toolbar
         panel.toolbarStyle = .unified
         panel.titlebarSeparatorStyle = .none
-        panel.level = .normal
-        panel.collectionBehavior = [.managed, .participatesInCycle, .fullScreenNone]
-        panel.isMovable = true
-        panel.hasShadow = true
-        panel.invalidateShadow()
+        let hosting = HubHostingView(rootView: content)
+        hosting.sizingOptions = []
+        // The Hub draws its own header where the window's title bar and toolbar sit, so
+        // SwiftUI must not see them as a safe area. Otherwise a ScrollView at the top of a tab
+        // (the Apps tab's browse grid) extends itself up under the title bar, over the header,
+        // and takes every click meant for the tab switcher and search.
+        hosting.safeAreaRegions = []
+        // Not the content view itself: see `HubWindowContentView` for the window resize this prevents.
+        panel.contentView = HubWindowContentView(hosting: hosting)
         receivePointerEventsOnTransparentPixels()
+        panel.closeRequested = { [weak self] in self?.closeRequested?() }
+        observe([NSWindow.didMoveNotification, NSWindow.didResizeNotification], of: panel) { $0.frameDidChange() }
+        // AppKit re-tiles the title bar on every resize and key change, putting the traffic lights
+        // back where it wants them; the Hub puts them back on its header right after.
+        observe([NSWindow.didResizeNotification, NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification],
+                of: panel) { $0.placeTrafficLights() }
+        observe([NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification], of: panel) {
+            $0.focusChanged?($0.panel.isKeyWindow)
+        }
+        observe([NSApplication.didChangeScreenParametersNotification], of: nil) { $0.displaysDidChange() }
     }
+
+    private func observe(_ names: [Notification.Name], of object: AnyObject?,
+                         _ action: @escaping @MainActor (HubPanelController) -> Void) {
+        for name in names {
+            observers.append(NotificationCenter.default.addObserver(forName: name, object: object, queue: .main) {
+                [weak self] _ in MainActor.assumeIsolated { if let self { action(self) } }
+            })
+        }
+    }
+
+    /// The window, for focus checks by the owner.
+    var window: NSWindow { panel }
+
+    /// The SwiftUI hosting view, to make first responder when focus leaves a text field.
+    var contentResponder: NSView? { (panel.contentView as? HubWindowContentView)?.hosting }
+
+    // MARK: - Show and close
+
+    /// Shows the Hub at `frame` and makes it key.
+    func show(at frame: CGRect) {
+        generation += 1
+        let token = generation
+        isMoving = false
+        isVisible = true
+        readAccessibilityOptions()
+        place(frame)
+        // Start from the entering pose with no animation, then spring to rest on the next turn of
+        // the run loop, once SwiftUI has rendered the starting pose in the newly sized window.
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) { state.phase = .entering }
+        installKeyMonitor()
+        fade(to: 0, duration: 0)
+        panel.orderFrontRegardless()
+        receivePointerEventsOnTransparentPixels()
+        placeTrafficLights()
+        // Opening is a deliberate request, so DOKK activates and the search field gets a normal
+        // field editor. Hover never reaches this path.
+        ExplicitWindowPresenter.shared.present(panel)
+        DispatchQueue.main.async { [weak self] in
+            guard let self, generation == token else { return }
+            // AppKit has created and tiled the title bar's buttons by now.
+            placeTrafficLights()
+            fade(to: 1, duration: HubStyle.openFadeDuration)
+            let animation: Animation = state.reduceMotion ? .easeOut(duration: 0.15) : HubStyle.motion
+            withAnimation(animation) { self.state.phase = .shown } completion: { [weak self] in
+                guard let self, generation == token else { return }
+                // macOS derives the shadow from the window's alpha, which was still in the entering pose.
+                panel.invalidateShadow()
+            }
+        }
+    }
+
+    /// Brings the Hub to the front and makes it key, on the current Space and out of the Dock.
+    func bringToFront() {
+        guard isVisible else { return }
+        ExplicitWindowPresenter.shared.present(panel)
+    }
+
+    /// Glides the open window to `frame`, without reporting it to ``frameChanged``.
+    func move(to frame: CGRect) {
+        guard isVisible else { return }
+        guard !state.reduceMotion else {
+            place(frame)
+            return
+        }
+        let token = generation
+        frameReport?.cancel()
+        frameReport = nil
+        isMoving = true
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = HubStyle.moveDuration
+            context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            panel.animator().setFrame(frame, display: true)
+        } completionHandler: { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, self.generation == token else { return }
+                self.isMoving = false
+                self.knownFrame = self.panel.frame
+            }
+        }
+    }
+
+    /// Reports a frame the person changed so recently that it has not rested yet. Call before
+    /// closing, so a quick drag followed by ⌘W is still remembered.
+    func flushFrameReport() {
+        guard frameReport != nil else { return }
+        frameReport?.cancel()
+        reportFrame()
+    }
+
+    /// Animates the Hub away and orders it out.
+    func close() {
+        guard isVisible else { return }
+        generation += 1
+        let token = generation
+        endPresentation()
+        // Reduce Motion: only the fade. Otherwise a quick ease-in toward the tile as well.
+        let duration = state.reduceMotion ? 0.12 : HubStyle.closeDuration
+        withAnimation(.easeIn(duration: duration)) { state.phase = .leaving }
+        // The fade ends the close, not SwiftUI's animation: under Reduce Motion that one has nothing
+        // to animate and would complete at once.
+        fade(to: 0, duration: duration) { [weak self] in
+            guard let self, generation == token else { return }
+            panel.orderOut(nil)
+        }
+    }
+
+    /// Hides immediately, for moving the Hub to another display and for teardown.
+    func closeImmediately() {
+        guard isVisible else { return }
+        generation += 1
+        endPresentation()
+        state.phase = .entering
+        panel.orderOut(nil)
+    }
+
+    private func endPresentation() {
+        isVisible = false
+        if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
+        keyMonitor = nil
+        frameReport?.cancel()
+        frameReport = nil
+        ExplicitWindowPresenter.shared.cancel(panel)
+    }
+
+    /// Fades the whole window. A new fade replaces one still running.
+    private func fade(to alpha: CGFloat, duration: TimeInterval, completion: (@MainActor () -> Void)? = nil) {
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = duration
+            context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            panel.animator().alphaValue = alpha
+        } completionHandler: {
+            MainActor.assumeIsolated { completion?() }
+        }
+    }
+
+    /// Copies Reduce Motion, Reduce Transparency, and Increase Contrast from the workspace into the
+    /// shell state. Called on every open and again when the display options change, so an open Hub
+    /// follows them.
+    func readAccessibilityOptions() {
+        let workspace = NSWorkspace.shared
+        state.reduceMotion = workspace.accessibilityDisplayShouldReduceMotion
+        state.reduceTransparency = workspace.accessibilityDisplayShouldReduceTransparency
+        state.increaseContrast = workspace.accessibilityDisplayShouldIncreaseContrast
+    }
+
+    // MARK: - Frame
+
+    private func place(_ frame: CGRect) {
+        frameReport?.cancel()
+        frameReport = nil
+        knownFrame = frame
+        panel.setFrame(frame, display: true)
+        knownFrame = panel.frame
+    }
+
+    /// A move or resize, from any source. Waits for it to rest, so a drag is saved once.
+    private func frameDidChange() {
+        guard isVisible, !isMoving, displaySettling == nil, panel.frame != knownFrame else { return }
+        frameReport?.cancel()
+        frameReport = Task { [weak self] in
+            do { try await Task.sleep(for: .milliseconds(250)) } catch { return }
+            self?.reportFrame()
+        }
+    }
+
+    private func reportFrame() {
+        frameReport = nil
+        guard isVisible, panel.frame != knownFrame else { return }
+        knownFrame = panel.frame
+        frameChanged?(panel.frame)
+    }
+
+    /// Displays were connected, disconnected, or rearranged. macOS may already have moved the
+    /// window or do so shortly after; neither is the person's choice.
+    private func displaysDidChange() {
+        frameReport?.cancel()
+        frameReport = nil
+        displaySettling?.cancel()
+        displaySettling = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(1)) } catch { return }
+            guard let self else { return }
+            knownFrame = panel.frame
+            displaySettling = nil
+        }
+    }
+
+    // MARK: - Window
 
     /// Makes the whole window frame take its own clicks and scrolls.
     ///
     /// A non-opaque window with a clear background is hit-tested by alpha: the window server sends
     /// events on fully transparent pixels to the window behind it. Liquid Glass is composited by the
     /// window server rather than drawn into the window's backing, so every gap between tiles, rows,
-    /// and header controls counts as transparent. Without this, a scroll over empty glass scrolled
-    /// the app behind the Hub, and a click there reached that app and closed an anchored Hub as an
-    /// outside click. Only an explicit `false` turns alpha hit-testing off, so it is set again after
-    /// every style change and once the window exists on screen (the panel is deferred). Clicks on an
-    /// anchored Hub's transparent shadow margin now reach the panel; the local mouse monitor still
-    /// treats them as outside clicks (see ``belongsToHub(_:)``). `DockPopoverPanelController` does
-    /// the same for glass popovers.
+    /// and header controls counts as transparent. Without this, a click or scroll over empty glass
+    /// reached the app behind the Hub. Only an explicit `false` turns alpha hit-testing off, so it is
+    /// set again once the window exists on screen (the panel is deferred).
+    /// `DockPopoverPanelController` does the same for glass popovers.
     private func receivePointerEventsOnTransparentPixels() {
         panel.ignoresMouseEvents = false
     }
-
-    // MARK: - Traffic lights
 
     /// Where the mockup's header puts the close button: 20 points in, then 8-point gaps.
     private static let trafficLightLeading: CGFloat = 20
@@ -338,9 +308,8 @@ final class HubPanelController {
     /// the leading edge, 8-point gaps, all centered on the 58-point header, left of the wordmark.
     ///
     /// AppKit tiles the buttons for its own 52-point title bar (3 points too high for the header)
-    /// on each resize and key change; this runs after each of those. No-op while anchored.
+    /// on each resize and key change; this runs after each of those.
     private func placeTrafficLights() {
-        guard state.isDetached, panel.styleMask.contains(.titled) else { return }
         let buttons: [NSWindow.ButtonType] = [.closeButton, .miniaturizeButton, .zoomButton]
         // Window coordinates: origin at the window's bottom-left, y up.
         let centerY = panel.frame.height - HubStyle.headerHeight / 2
@@ -354,134 +323,26 @@ final class HubPanelController {
         }
     }
 
-    /// Places the lights now and again on the next turn, once AppKit has created and tiled the
-    /// buttons for a freshly titled window.
-    private func scheduleTrafficLightPlacement() {
-        placeTrafficLights()
-        let token = generation
-        DispatchQueue.main.async { [weak self] in
-            guard let self, generation == token else { return }
-            placeTrafficLights()
-        }
-    }
-
-    // MARK: - Monitors
-
-    private func installMonitors() {
-        removeMonitors()
+    private func installKeyMonitor() {
+        if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self, event.window === panel else { return event }
             return keyDown?(event) == true ? nil : event
         }
-        if !state.isDetached { installMouseMonitors() }
     }
 
-    private func installMouseMonitors() {
-        removeMouseMonitors()
-        let mask: NSEvent.EventTypeMask = [.leftMouseDown, .rightMouseDown, .otherMouseDown]
-        localMouseMonitor = NSEvent.addLocalMonitorForEvents(matching: mask) { [weak self] event in
-            guard let self else { return event }
-            if belongsToHub(event) { return event }
-            let consumed = outsideClick?(event) == true
-            // A click on the Hub's own transparent margin dismisses without reaching its content.
-            return consumed || event.window === panel ? nil : event
-        }
-        globalMouseMonitor = NSEvent.addGlobalMonitorForEvents(matching: mask) { [weak self] _ in
-            _ = self?.outsideClick?(nil)
-        }
-    }
-
-    private func removeMouseMonitors() {
-        if let localMouseMonitor { NSEvent.removeMonitor(localMouseMonitor) }
-        if let globalMouseMonitor { NSEvent.removeMonitor(globalMouseMonitor) }
-        localMouseMonitor = nil
-        globalMouseMonitor = nil
-    }
-
-    private func removeMonitors() {
-        if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
-        keyMonitor = nil
-        removeMouseMonitors()
-    }
-
-    /// Clicks inside the glass outline, on a sheet or child window of the Hub, or on Quick Look
-    /// belong to the Hub. A click on the transparent shadow margin, or beside the pointer, does not.
-    private func belongsToHub(_ event: NSEvent) -> Bool {
-        guard let window = event.window else { return false }
-        if window === panel {
-            let bounds = panel.contentView?.bounds ?? .zero
-            // The content view is flipped (top-left origin); window coordinates start at the bottom left.
-            let point = CGPoint(x: event.locationInWindow.x, y: bounds.height - event.locationInWindow.y)
-            let glass = Self.glass(in: CGRect(origin: .zero, size: bounds.size), insets: state.layout.insets,
-                                   flipped: true)
-            return HubGlassShape(layout: state.layout).path(in: glass).contains(point)
-        }
-        return window.sheetParent === panel || window.parent === panel || window is QLPreviewPanel
-    }
-
-    private func reportDetachedFrame() {
-        guard isVisible, state.isDetached, panel.styleMask.contains(.titled) else { return }
-        detachedFrameChanged?(panel.frame)
-    }
-
-    /// Removes monitors and observers. The controller must not be used afterwards.
+    /// Removes the monitor, observers, and pending work. The controller must not be used afterwards.
     func stop() {
         closeImmediately()
-        frameObservers.forEach { NotificationCenter.default.removeObserver($0) }
-        frameObservers.removeAll()
-        keyDown = nil; outsideClick = nil; resignedKey = nil; closeRequested = nil; detachedFrameChanged = nil
-        panel.resignedKey = nil
+        // Also ends a close that is still fading.
+        generation += 1
+        panel.orderOut(nil)
+        displaySettling?.cancel()
+        displaySettling = nil
+        observers.forEach { NotificationCenter.default.removeObserver($0) }
+        observers.removeAll()
+        keyDown = nil; closeRequested = nil; focusChanged = nil; frameChanged = nil
         panel.closeRequested = nil
         panel.contentView = nil
-    }
-
-    // MARK: - Frame math
-
-    /// The window frame and glass layout for an anchored placement, in screen coordinates.
-    static func anchoredFrame(_ placement: HubAnchoredPlacement) -> (CGRect, HubBodyLayout) {
-        let depth = HubStyle.pointerSize.height
-        let margin = shadowMargin
-        let body = placement.body
-        // Glass = body plus the pointer strip on the dock side. Window = glass plus the margin on
-        // the other three sides. Screen space is y-up, so "top" is maxY.
-        let insets: EdgeInsets
-        let window: CGRect
-        switch placement.edge {
-        case .bottom:
-            window = CGRect(x: body.minX - margin, y: body.minY - depth,
-                            width: body.width + margin * 2, height: body.height + depth + margin)
-            insets = EdgeInsets(top: margin, leading: margin, bottom: 0, trailing: margin)
-        case .top:
-            window = CGRect(x: body.minX - margin, y: body.minY - margin,
-                            width: body.width + margin * 2, height: body.height + depth + margin)
-            insets = EdgeInsets(top: 0, leading: margin, bottom: margin, trailing: margin)
-        case .left:
-            window = CGRect(x: body.minX - depth, y: body.minY - margin,
-                            width: body.width + depth + margin, height: body.height + margin * 2)
-            insets = EdgeInsets(top: margin, leading: 0, bottom: margin, trailing: margin)
-        case .right:
-            window = CGRect(x: body.minX - margin, y: body.minY - margin,
-                            width: body.width + depth + margin, height: body.height + margin * 2)
-            insets = EdgeInsets(top: margin, leading: margin, bottom: margin, trailing: 0)
-        }
-        let layout = HubBodyLayout(insets: insets, edge: placement.edge, pointerOffset: placement.pointerOffset,
-                                   pointerDepth: depth, cornerRadius: HubStyle.anchoredCornerRadius)
-        return (window, layout)
-    }
-
-    /// The glass rectangle (body plus pointer strip) inside `frame`, in the same space as `frame`.
-    ///
-    /// - Parameter flipped: Whether `frame` is in a top-left, y-down space. Screen frames are not.
-    static func glass(in frame: CGRect, insets: EdgeInsets, flipped: Bool = false) -> CGRect {
-        let width = max(0, frame.width - insets.leading - insets.trailing)
-        let height = max(0, frame.height - insets.top - insets.bottom)
-        let y = flipped ? frame.minY + insets.top : frame.minY + insets.bottom
-        return CGRect(x: frame.minX + insets.leading, y: y, width: width, height: height)
-    }
-
-    /// Insets that place the screen rectangle `glass` inside the screen rectangle `window`.
-    static func insets(of glass: CGRect, in window: CGRect) -> EdgeInsets {
-        EdgeInsets(top: window.maxY - glass.maxY, leading: glass.minX - window.minX,
-                   bottom: glass.minY - window.minY, trailing: window.maxX - glass.maxX)
     }
 }

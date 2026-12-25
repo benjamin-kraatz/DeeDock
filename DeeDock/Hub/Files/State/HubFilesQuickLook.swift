@@ -6,8 +6,7 @@ import QuickLookUI
 /// `QLPreviewPanel` asks the responder chain, starting at the key window's first responder, for
 /// a controller. `HubFilesQuickLookResponderView` (hosted inside the Files view) answers and
 /// hands the panel this object as data source and delegate. Toggling makes that view first
-/// responder first so the panel finds it. While the panel is controlled, the Hub holds a
-/// `.modal` hold: the panel becomes key, which would otherwise close an anchored Hub.
+/// responder first so the panel finds it.
 ///
 /// The panel zooms out of the item's icon and back into it, as Finder's does: listing views
 /// report their icons' frames through ``setSourceFrame(_:for:)`` while they are on screen.
@@ -17,8 +16,6 @@ final class HubFilesQuickLook: NSObject, QLPreviewPanelDataSource, QLPreviewPane
     var items: () -> [URL] = { [] }
     /// Key events typed while the panel is key (arrows move the selection). Returns true when handled.
     var handleKey: (NSEvent) -> Bool = { _ in false }
-    /// Begins and ends the hold that keeps an anchored Hub open.
-    var setHold: (Bool) -> Void = { _ in }
 
     /// The hosted responder the panel finds through the responder chain.
     weak var responderView: NSView?
@@ -77,7 +74,6 @@ final class HubFilesQuickLook: NSObject, QLPreviewPanelDataSource, QLPreviewPane
         panel.dataSource = self
         panel.delegate = self
         urls = items()
-        setHold(true)
     }
 
     func end(_ panel: QLPreviewPanel) {
@@ -86,7 +82,6 @@ final class HubFilesQuickLook: NSObject, QLPreviewPanelDataSource, QLPreviewPane
         panel.dataSource = nil
         panel.delegate = nil
         urls = []
-        setHold(false)
     }
 
     // MARK: QLPreviewPanelDataSource

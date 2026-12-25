@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// A 32-point icon button in the Hub header (pin, close) with a hover chip, press feedback, and a
-/// tooltip. A symbol change (pin to pin.slash) replaces the glyph with a symbol effect.
+/// A 32-point icon button in the Hub header with a hover chip, press feedback, and a tooltip.
 struct HubHeaderButton: View {
     let symbol: String
     let label: LocalizedStringResource
@@ -14,7 +13,6 @@ struct HubHeaderButton: View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 14.5, weight: .medium))
-                .contentTransition(.symbolEffect(.replace))
                 .foregroundStyle(hovered ? .primary : .secondary)
                 .frame(width: 32, height: 32)
                 .background(Color.primary.opacity(hovered ? (colorScheme == .dark ? 0.07 : 0.05) : 0),
@@ -29,11 +27,7 @@ struct HubHeaderButton: View {
     }
 }
 
-#Preview("Header buttons") {
-    HStack(spacing: 6) {
-        HubHeaderButton(symbol: "pin", label: .hubPinHelp) {}
-        HubHeaderButton(symbol: "pin.slash", label: .hubAttachHelp) {}
-        HubHeaderButton(symbol: "xmark", label: .hubCloseHelp) {}
-    }
-    .padding(24)
+#Preview("Header button") {
+    HubHeaderButton(symbol: "dock.arrow.down.rectangle", label: .hubMoveToDockHelp) {}
+        .padding(24)
 }

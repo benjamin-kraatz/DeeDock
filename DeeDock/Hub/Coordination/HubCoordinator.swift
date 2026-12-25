@@ -1,9 +1,8 @@
 import AppKit
-import Quartz
 import SwiftUI
 
-/// Where an anchored Hub opens: the display's identity, its DOKK tile, and the per-display inputs
-/// the Apps tab needs.
+/// The dock the Hub opens from: the display's identity, where its dock and DOKK tile are, and the
+/// per-display inputs the Apps tab needs.
 struct HubOpenContext {
     /// Stable display identity, never a screen-array index.
     let displayID: String
@@ -14,9 +13,10 @@ struct HubOpenContext {
 /// The one DOKK Hub for the whole app: its three tab models, its window, what it remembers, and
 /// every way into it (tile, Focus Dock, file drop, Open in Hub).
 ///
-/// Only one Hub exists. It opens on the display whose tile, Focus Dock, or drop opened it, and
-/// moves there when opened from another display. The dock coordinator owns this object for the
-/// app's lifetime and supplies ``resolveContext`` and the other hooks.
+/// Only one Hub exists, and it is always a window. It opens above the dock whose tile, Focus Dock,
+/// or drop opened it, or wherever the person last left it from that dock, and stays open until it
+/// is closed. The dock coordinator owns this object for the app's lifetime and supplies
+/// ``resolveContext`` and the other hooks.
 ///
 /// Tab models hear about visibility only from here: ``HubTabModel/hubTabDidAppear(shell:)`` when a
 /// tab becomes visible in an open Hub (on open or switch) and ``HubTabModel/hubTabDidDisappear(_:)``
@@ -43,26 +43,21 @@ final class HubCoordinator {
     /// ends it.
     let lookoutPanel: LookoutPanelCoordinator
 
-    /// Returns where to open for a display, or for the display under the pointer when nil.
+    /// Returns the dock to open from for a display, or for the display under the pointer when nil.
     @ObservationIgnored var resolveContext: ((String?) -> HubOpenContext?)?
+    /// Returns every connected display, with or without a dock, to place the window.
+    @ObservationIgnored var displays: () -> [HubDisplay] = { [] }
     /// Runs before the Hub opens, so the dock can close popovers, Window Peek, and Focus Dock.
-    /// Returns the app to reactivate when the Hub closes with Escape or its close button.
-    @ObservationIgnored var willOpen: (() -> NSRunningApplication?)?
-    /// Whether a mouse-down in another DOKK window landed on a DOKK tile. Such a click closes an
-    /// anchored Hub and is consumed, so the tile does not reopen it.
-    @ObservationIgnored var isTileClick: ((NSEvent) -> Bool)?
-    /// Keeps the dock on `displayID` revealed while an anchored Hub points at it.
-    @ObservationIgnored var holdDock: ((String, Bool) -> Void)?
+    @ObservationIgnored var willOpen: (() -> Void)?
+    /// Returns the last active app other than DOKK. It becomes active again when the person closes
+    /// the Hub.
+    @ObservationIgnored var lastExternalApplication: (() -> NSRunningApplication?)?
 
     @ObservationIgnored private var panel: HubPanelController?
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var preferences: HubShellPreferences
-    @ObservationIgnored private var holds: [HubHoldReason: Int] = [:]
-    /// The display the Hub opened on, while it is open.
+    /// The display whose dock the Hub opened from, while it is open.
     @ObservationIgnored private var displayID: String?
-    /// The display whose dock is held revealed, while anchored.
-    @ObservationIgnored private var heldDisplayID: String?
-    @ObservationIgnored private var previousApplication: NSRunningApplication?
     /// The tab whose model has been told it appeared, so appear and disappear always pair up.
     @ObservationIgnored private var visibleTab: HubTab?
 
@@ -92,26 +87,19 @@ final class HubCoordinator {
         let panel = HubPanelController(state: state, content: HubCoordinatorView(hub: self))
         self.panel = panel
         panel.keyDown = { [weak self] in self?.handleKeyDown($0) ?? false }
-        panel.outsideClick = { [weak self] in self?.handleOutsideClick($0) ?? false }
-        panel.resignedKey = { [weak self] in self?.handleResignKey() }
         panel.closeRequested = { [weak self] in self?.close(restoreFocus: true) }
-        panel.detachedFrameChanged = { [weak self] frame in
-            self?.preferences.detachedFrame = frame
-            self?.savePreferences()
-        }
+        panel.focusChanged = { [weak self] in self?.tile.setFocused($0) }
+        panel.frameChanged = { [weak self] in self?.rememberFrame($0) }
         configureLookout()
     }
 
-    /// Connects Lookout's onboarding to the Hub: the Files tab's "Set up" leads into it, the card holds the Hub open
-    /// and gives keyboard focus back after the folder picker or a macOS prompt, and the download's progress reaches
-    /// the Files tab's card and chip.
+    /// Connects Lookout's onboarding to the Hub: the Files tab's "Set up" leads into it, the card gives
+    /// keyboard focus back after the folder picker or a macOS prompt, and the download's progress reaches the Files
+    /// tab's card and chip.
     private func configureLookout() {
         let setup = lookoutSetup
         let files = files
         files.onSetUpLookout = { [weak self] in self?.presentLookoutSetup() }
-        setup.holdHub = { [weak self] holding in
-            if holding { self?.beginHold(.modal) } else { self?.endHold(.modal) }
-        }
         setup.refocusHub = { [weak self] in
             guard let self, isOpen, let window = panel?.window, !window.isKeyWindow else { return }
             window.makeKey()
@@ -147,39 +135,40 @@ final class HubCoordinator {
     /// True while the Hub is on screen.
     var isOpen: Bool { panel?.isVisible == true }
 
-    /// The display the open Hub belongs to, or nil while closed.
+    /// The display whose dock the open Hub came from, or nil while closed.
     var openDisplayID: String? { isOpen ? displayID : nil }
 
     // MARK: - Entry points
 
     /// A DOKK tile click or Focus Dock's Return on the tile.
     ///
-    /// Opens the Hub on `anchor`'s display on the last tab. A click while it is anchored closes
-    /// it and reactivates the previous app. A click while it is detached brings the window
-    /// forward and pulses the tile.
-    func toggle(trigger: AnalyticsHubTrigger, anchor: HubOpenContext) {
-        guard isOpen else {
-            open(context: anchor, tab: preferences.lastTab, trigger: trigger)
+    /// Opens the Hub from `context`'s dock on the last tab. While it is open, a click on its own
+    /// dock's tile, or on the tile of the display it is on, closes it when it has keyboard focus and
+    /// otherwise brings it forward: from behind other windows, another Space, or the Dock. A click
+    /// on any other display's tile moves it there.
+    func toggle(trigger: AnalyticsHubTrigger, context: HubOpenContext) {
+        guard isOpen, let panel else {
+            open(context: context, tab: preferences.lastTab, trigger: trigger)
             return
         }
-        if state.isDetached {
-            bringForward()
-        } else if displayID != anchor.displayID {
-            // A tile on another display moves the Hub there instead of closing it, so the
-            // search text survives the hand-off.
+        let shownOn = HubGeometry.display(showing: panel.window.frame, in: displays())?.id
+        if context.displayID != displayID, context.displayID != shownOn {
+            // The search text survives the hand-off.
             close(restoreFocus: false, animated: false, clearsSearch: false)
-            open(context: anchor, tab: state.tab, trigger: trigger)
-        } else {
+            open(context: context, tab: state.tab, trigger: trigger)
+        } else if panel.window.isKeyWindow {
             close(restoreFocus: true)
+        } else {
+            bringForward()
         }
     }
 
-    /// Opens on `tab`, or switches to it when the Hub is already open. Opens on the display under
-    /// the pointer.
+    /// Opens on `tab` from the dock on the display under the pointer, or brings the open Hub forward
+    /// on that tab.
     func open(tab: HubTab, trigger: AnalyticsHubTrigger) {
         if isOpen {
             selectTab(tab, via: nil)
-            if state.isDetached { bringForward() } else { panel?.bringToFront() }
+            bringForward()
             return
         }
         guard let context = resolveContext?(nil) else { return }
@@ -204,40 +193,14 @@ final class HubCoordinator {
         apps.adoptFiles(adoption)
     }
 
-    /// Closes the Hub without reactivating the previous app, as other DOKK surfaces opening do.
+    /// Closes the Hub without reactivating another app.
     func close() { close(restoreFocus: false) }
-
-    /// Closes an anchored Hub when another dock surface (a stack, Focus Dock) takes over.
-    /// A detached Hub is a window and stays; so does an anchored one with a hold or a running
-    /// transfer, for example while a drag from the Files tab spring-loads a folder stack.
-    func dismissAnchored() {
-        guard isOpen, canDismissAnchored else { return }
-        close(restoreFocus: false, animated: false)
-    }
-
-    /// Re-aims an anchored Hub after the dock moved, resized, or scrolled, and closes it when its
-    /// display or tile is gone.
-    func refreshAnchor() {
-        guard isOpen, !state.isDetached, let displayID else { return }
-        guard let context = resolveContext?(displayID) else {
-            close(restoreFocus: false, animated: false)
-            return
-        }
-        panel?.reanchor(HubGeometry.anchoredPlacement(anchor: context.anchor))
-    }
 
     /// The workspace's accessibility display options changed. An open Hub picks them up at once;
     /// a closed one reads them again when it opens.
     func accessibilityOptionsDidChange() {
         guard isOpen else { return }
         panel?.readAccessibilityOptions()
-    }
-
-    /// Sleep or display reconfiguration: an anchored Hub closes at once, whatever holds it, because
-    /// its tile may no longer be where it points.
-    func suspend() {
-        guard isOpen, !state.isDetached else { return }
-        close(restoreFocus: false, animated: false)
     }
 
     /// Ends the Hub for app teardown. Cancels running copies and moves so their partial
@@ -252,44 +215,37 @@ final class HubCoordinator {
         if isOpen { close(restoreFocus: false, animated: false) }
         panel?.stop()
         panel = nil
-        resolveContext = nil; willOpen = nil; isTileClick = nil; holdDock = nil
+        resolveContext = nil; willOpen = nil; lastExternalApplication = nil
     }
 
     // MARK: - Open and close
 
     private func open(context: HubOpenContext, tab: HubTab, trigger: AnalyticsHubTrigger) {
         guard let panel, !isOpen else { return }
-        let previous = willOpen?() ?? NSWorkspace.shared.frontmostApplication
-        previousApplication = previous?.processIdentifier == ProcessInfo.processInfo.processIdentifier ? nil : previous
+        willOpen?()
         displayID = context.displayID
-        holds = [:]
         apps.present(on: context.apps)
         var transaction = Transaction()
         transaction.disablesAnimations = true
         withTransaction(transaction) { state.select(tab) }
-        if preferences.detached {
-            let visible = NSScreen.screens.map(\.visibleFrame)
-            let frame = preferences.detachedFrame.map {
-                HubGeometry.restoredDetachedFrame($0, visibleFrames: visible, fallback: context.anchor.visibleFrame)
-            } ?? HubGeometry.initialDetachedFrame(
-                from: HubGeometry.anchoredPlacement(anchor: context.anchor).body,
-                visibleFrame: context.anchor.visibleFrame)
-            panel.showDetached(frame)
-        } else {
-            panel.showAnchored(HubGeometry.anchoredPlacement(anchor: context.anchor))
-            setDockHold(context.displayID)
-        }
+        let remembered = preferences.placements[context.displayID]
+            .flatMap { HubGeometry.frame(for: $0, displays: displays()) }
+        let frame = remembered ?? HubGeometry.defaultFrame(anchor: context.anchor)
+        state.isMoved = remembered != nil
+        aimTransition(at: context.anchor, from: frame)
+        panel.show(at: frame)
         tile.setOpen(true)
+        tile.setFocused(panel.window.isKeyWindow)
         showVisibleTab()
         focusForCurrentTab()
-        Analytics.track(.hubOpened(trigger: trigger, tab: state.tab, detached: state.isDetached))
+        Analytics.track(.hubOpened(trigger: trigger, tab: state.tab))
     }
 
     /// - Parameters:
-    ///   - restoreFocus: Reactivates the app that was frontmost before the Hub opened.
-    ///   - animated: False skips the close animation, for display changes and hand-offs.
-    ///   - clearsSearch: Empties every tab's search text. True for every real close, anchored or
-    ///     detached; only moving the Hub to another display keeps it.
+    ///   - restoreFocus: Reactivates the app the person last used, unless they already moved on.
+    ///   - animated: False skips the close animation, for hand-offs and teardown.
+    ///   - clearsSearch: Empties every tab's search text. True for every real close; only moving the
+    ///     Hub to another display keeps it.
     private func close(restoreFocus: Bool, animated: Bool = true, clearsSearch: Bool = true) {
         guard let panel, isOpen else { return }
         lookoutSetup.hubDidClose()
@@ -297,20 +253,24 @@ final class HubCoordinator {
         // Cleared after the visible tab hid, so Files leaves search mode without reactivating its
         // panes and Apps ends its session before its query resets.
         if clearsSearch { clearSearchText() }
+        panel.flushFrameReport()
         preferences.lastTab = state.tab
-        preferences.detached = state.isDetached
-        if let frame = panel.detachedFrame { preferences.detachedFrame = frame }
         savePreferences()
-        holds = [:]
-        setDockHold(nil)
+        if animated, let context = displayID.flatMap({ resolveContext?($0) }) {
+            aimTransition(at: context.anchor, from: panel.window.frame)
+        }
         tile.setOpen(false)
         displayID = nil
-        let previous = previousApplication
-        previousApplication = nil
         if animated { panel.close() } else { panel.closeImmediately() }
-        if restoreFocus, NSApp.isActive, let previous, !previous.isTerminated {
+        if restoreFocus, NSApp.isActive, let previous = lastExternalApplication?(), !previous.isTerminated {
             previous.activate(options: [])
         }
+    }
+
+    /// Makes the open and close transitions grow from and shrink toward the DOKK tile.
+    private func aimTransition(at anchor: HubAnchor, from frame: CGRect) {
+        state.dockEdge = anchor.edge
+        state.transitionOrigin = HubGeometry.origin(of: anchor.tile, in: frame)
     }
 
     /// Search text does not survive closing: Apps (via `LauncherState`), Windows, and Files all
@@ -324,6 +284,7 @@ final class HubCoordinator {
         }
     }
 
+    /// Brings the open Hub to the front with keyboard focus, and pulses its tile.
     private func bringForward() {
         panel?.bringToFront()
         tile.playPulse()
@@ -371,66 +332,24 @@ final class HubCoordinator {
         if state.tab == .files { state.requestContentFocus() } else { state.requestSearchFocus() }
     }
 
-    // MARK: - Detach
+    // MARK: - Window place
 
-    /// The pin button: morphs between the anchored panel and a detached window.
-    func togglePin() {
-        guard let panel, isOpen else { return }
-        if state.isDetached {
-            let context = displayID.flatMap { resolveContext?($0) } ?? resolveContext?(nil)
-            guard let context else { return }
-            displayID = context.displayID
-            panel.attach(to: HubGeometry.anchoredPlacement(anchor: context.anchor))
-            setDockHold(context.displayID)
-            preferences.detached = false
-        } else {
-            let body = panel.anchoredPlacement?.body ?? panel.window.frame
-            let visible = panel.window.screen?.visibleFrame ?? NSScreen.main?.visibleFrame ?? body
-            // The window starts at the anchored panel's size, raised to the detached minimum and
-            // capped at the visible frame. The saved frame only applies when the Hub reopens
-            // detached (see `open`): reusing it here made every detach as large as the window had
-            // ever been, up to the full display height after a fill (DEE-184).
-            let frame = HubGeometry.initialDetachedFrame(from: body, visibleFrame: visible)
-            panel.detach(to: frame)
-            setDockHold(nil)
-            preferences.detached = true
-            preferences.detachedFrame = frame
-        }
+    /// The person moved or resized the window: it opens there from now on.
+    private func rememberFrame(_ frame: CGRect) {
+        guard let displayID, let display = HubGeometry.display(showing: frame, in: displays()) else { return }
+        preferences.remember(frame, on: display, openedFrom: displayID)
         savePreferences()
-        Analytics.track(.hubDetachChanged(detached: state.isDetached))
+        state.isMoved = true
     }
 
-    // MARK: - Dismissal
-
-    /// Whether outside clicks, focus loss, and Escape may close an anchored Hub right now.
-    private var canDismissAnchored: Bool {
-        !state.isDetached && holds.values.allSatisfy { $0 <= 0 } && files.transferProgress == nil
-    }
-
-    private func handleOutsideClick(_ event: NSEvent?) -> Bool {
-        guard isOpen, canDismissAnchored else { return false }
-        if let event, event.window is DockPanel, isTileClick?(event) == true {
-            // The tile toggles: this click closes the Hub and must not reach the tile to reopen it.
-            close(restoreFocus: true)
-            return true
-        }
-        close(restoreFocus: false)
-        return false
-    }
-
-    private func handleResignKey() {
-        guard isOpen, !state.isDetached else { return }
-        // Decide once AppKit has settled the new key window: a sheet, Quick Look, or a menu
-        // owned by the Hub takes key status without the Hub losing its place.
-        DispatchQueue.main.async { [weak self] in
-            guard let self, isOpen, canDismissAnchored, let panel else { return }
-            if panel.window.isKeyWindow { return }
-            if let key = NSApp.keyWindow {
-                if key.level == .popUpMenu || key is QLPreviewPanel
-                    || key.sheetParent === panel.window || key.parent === panel.window { return }
-            }
-            close(restoreFocus: false)
-        }
+    /// The header's dock button: glides the window back to its default place and size above the dock
+    /// it opened from, and forgets where it was.
+    func moveToDock() {
+        guard let panel, isOpen, let displayID, let context = resolveContext?(displayID) else { return }
+        preferences.forgetPlacement(for: displayID)
+        savePreferences()
+        state.isMoved = false
+        panel.move(to: HubGeometry.defaultFrame(anchor: context.anchor))
     }
 
     // MARK: - Keyboard
@@ -472,48 +391,24 @@ final class HubCoordinator {
             tabModel.query = ""
             return true
         }
-        // A detached Hub is a window: Escape only clears the search.
-        if canDismissAnchored { close(restoreFocus: true) }
+        // The Hub is a window: Escape only clears the search, and never beeps.
         return true
     }
 
-    // MARK: - Holds and persistence
-
-    private func setDockHold(_ displayID: String?) {
-        if let heldDisplayID, heldDisplayID != displayID { holdDock?(heldDisplayID, false) }
-        if let displayID, displayID != heldDisplayID { holdDock?(displayID, true) }
-        heldDisplayID = displayID
-    }
+    // MARK: - Persistence
 
     private func savePreferences() { preferences.save(to: defaults) }
 
     /// Header actions for the root view.
     var headerActions: HubHeaderActions {
         HubHeaderActions(select: { [weak self] in self?.selectTab($0, via: .click) },
-                         togglePin: { [weak self] in self?.togglePin() },
-                         close: { [weak self] in self?.close(restoreFocus: true) })
+                         moveToDock: { [weak self] in self?.moveToDock() })
     }
 }
 
 // MARK: - HubShell
 
 extension HubCoordinator: HubShell {
-    var isDetached: Bool { state.isDetached }
-
-    func dismissAfterAction() {
-        guard !state.isDetached else { return }
-        close(restoreFocus: false)
-    }
-
-    func beginHold(_ reason: HubHoldReason) {
-        holds[reason, default: 0] += 1
-    }
-
-    func endHold(_ reason: HubHoldReason) {
-        guard let count = holds[reason], count > 0 else { return }
-        holds[reason] = count - 1
-    }
-
     func select(_ tab: HubTab) { selectTab(tab, via: nil) }
 
     func focusSearchField() {

@@ -136,7 +136,7 @@ final class LauncherSearchState {
     }
 
     /// The coordinator calls this route so AX activation keeps the service that created its tokens.
-    func activateWindow(_ source: WindowSearchSource, completion: @escaping () -> Void) {
+    func activateWindow(_ source: WindowSearchSource) {
         guard let service, !actionBusy, source.window != nil else { return }
         actionBusy = true
         let token = generation
@@ -144,7 +144,7 @@ final class LauncherSearchState {
             do {
                 try await service.activate(source)
                 guard !Task.isCancelled, let self, active, generation == token else { return }
-                actionBusy = false; completion()
+                actionBusy = false
             } catch {
                 guard !Task.isCancelled, let self, active, generation == token else { return }
                 actionBusy = false; actionError = String(localized: .windowSearchStale)
@@ -153,14 +153,13 @@ final class LauncherSearchState {
     }
 
     /// Serializes a user action while its existing owner completes it. Old presentations cannot receive its feedback.
-    func performOwnedAction(_ operation: (@escaping (String?) -> Void) -> Void, completion: @escaping () -> Void) {
+    func performOwnedAction(_ operation: (@escaping (String?) -> Void) -> Void) {
         guard active, !actionBusy else { return }
         actionBusy = true
         let token = generation
         operation { [weak self] error in
             guard let self, active, generation == token else { return }
             actionBusy = false; actionError = error
-            if error == nil { completion() }
         }
     }
 

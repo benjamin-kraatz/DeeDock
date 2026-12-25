@@ -2,14 +2,13 @@ import AppKit
 
 /// Native context menus for Files items and pane backgrounds.
 ///
-/// While a menu tracks, the Hub holds `.menu`, so an anchored Hub stays open even though menu
-/// tracking takes key focus. Shortcut glyphs are shown for reference; the shortcuts themselves
-/// are handled by `HubFilesModel.handleKeyDown`.
+/// Shortcut glyphs are shown for reference; the shortcuts themselves are handled by
+/// `HubFilesModel.handleKeyDown`.
 @MainActor
 enum HubFilesContextMenu {
     /// The menu for the selected items (search results while searching).
     static func items(model: HubFilesModel) -> NSMenu {
-        let menu = HubFilesMenu(model: model)
+        let menu = HubFilesMenu()
         let items = model.actionableItems
         let single = items.count == 1
         menu.add(.hubFilesMenuOpen, key: "\r", modifiers: []) { model.openSelection() }
@@ -48,7 +47,7 @@ enum HubFilesContextMenu {
     /// removing it), and Reveal in Finder and Copy Path for the folder.
     static func background(model: HubFilesModel, pane: HubFilesPane) -> NSMenu? {
         guard let folder = pane.folderURL else { return nil }
-        let menu = HubFilesMenu(model: model)
+        let menu = HubFilesMenu()
         menu.add(.hubFilesMenuNewFolder, key: "n", modifiers: [.command, .shift]) { model.makeNewFolder() }
         if !HubFilesPath.isVolumeRoot(folder) {
             menu.addItem(.separator())
@@ -65,7 +64,6 @@ enum HubFilesContextMenu {
         }
         menu.add(.hubFilesMenuReveal, key: "r", modifiers: [.command, .option]) {
             HubFileOperations.revealInFinder([folder])
-            model.shell?.dismissAfterAction()
         }
         menu.add(.hubFilesMenuCopyPath, key: "c", modifiers: [.command, .option]) {
             FilePathCopy.copy([FilePathCopy.path(of: folder)])
@@ -82,7 +80,7 @@ extension HubFilesContextMenu {
     static func favorite(_ id: HubFilesSidebarEntryID, model: HubFilesModel) -> NSMenu? {
         let sidebar = model.sidebar
         guard let entry = sidebar.store.entry(id) else { return nil }
-        let menu = HubFilesMenu(model: model)
+        let menu = HubFilesMenu()
         let folder = sidebar.store.folderURL(for: entry)
         menu.add(.hubFilesSidebarOpenInNewTab, enabled: sidebar.store.location(for: entry) != nil) {
             sidebar.openInNewTab(id)
@@ -94,7 +92,6 @@ extension HubFilesContextMenu {
         menu.add(.hubFilesMenuReveal, enabled: folder != nil) {
             guard let folder else { return }
             HubFileOperations.revealInFinder([folder])
-            model.shell?.dismissAfterAction()
         }
         menu.add(.hubFilesMenuCopyPath, enabled: folder != nil) {
             guard let folder else { return }
@@ -107,7 +104,7 @@ extension HubFilesContextMenu {
 
     /// The Favorites header: brings back built-in places that were removed.
     static func favoritesHeader(model: HubFilesModel) -> NSMenu {
-        let menu = HubFilesMenu(model: model)
+        let menu = HubFilesMenu()
         menu.add(.hubFilesSidebarRestorePlaces, enabled: !model.sidebar.store.missingPlaces.isEmpty) {
             model.sidebar.restoreDefaultPlaces(method: .headerMenu)
         }
@@ -138,17 +135,12 @@ extension HubFileItem {
     var isSidebarCandidate: Bool { isDirectory && !isPackage && !HubFilesPath.isVolumeRoot(url) }
 }
 
-/// A context menu that runs closures and holds the Hub open while it tracks.
-private final class HubFilesMenu: NSMenu, NSMenuDelegate {
-    private weak var model: HubFilesModel?
+/// A context menu that runs closures.
+private final class HubFilesMenu: NSMenu {
     private var actions: [HubFilesMenuAction] = []
-    /// The shell holding the Hub open while this menu tracks; kept so the release stays balanced.
-    private var holdingShell: HubShell?
 
-    init(model: HubFilesModel) {
-        self.model = model
+    init() {
         super.init(title: "")
-        delegate = self
         autoenablesItems = false
     }
 
@@ -164,17 +156,6 @@ private final class HubFilesMenu: NSMenu, NSMenuDelegate {
         item.target = target
         item.isEnabled = enabled
         addItem(item)
-    }
-
-    func menuWillOpen(_ menu: NSMenu) {
-        guard holdingShell == nil, let shell = model?.shell else { return }
-        holdingShell = shell
-        shell.beginHold(.menu)
-    }
-
-    func menuDidClose(_ menu: NSMenu) {
-        holdingShell?.endHold(.menu)
-        holdingShell = nil
     }
 }
 

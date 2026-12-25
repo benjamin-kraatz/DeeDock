@@ -5,12 +5,8 @@ import Observation
 /// the estimates and the access step, the model download, and setup itself.
 ///
 /// ## Presentation
-/// Onboarding is a sheet-like card over the Hub (`LookoutSetupOverlay`), not a window of its own. While it shows,
-/// it holds the Hub open (`holdHub`, which takes `HubHoldReason.modal`): an anchored Hub otherwise closes when it
-/// loses key status or sees a click elsewhere, and both happen here on purpose. macOS's Files and Folders prompt
-/// comes from another process, and the folder picker is an `NSOpenPanel` that takes key status; the Apps tab's file
-/// chooser already relies on the same hold. Sleep and display changes still close an anchored Hub (`suspend`), and so
-/// do ⌘W and opening Settings; onboarding then ends as if closed, and opens where it left next time.
+/// Onboarding is a sheet-like card over the Hub (`LookoutSetupOverlay`), not a window of its own. Closing the Hub
+/// ends it as if closed, and it opens where it left next time.
 ///
 /// ## Lifetime
 /// One coordinator exists for the app's lifetime (`HubCoordinator` makes it), so its draft and its downloader outlive
@@ -31,8 +27,6 @@ final class LookoutSetupCoordinator {
     let engine: LookoutEngine
     let downloader: LookoutModelDownloader
 
-    /// Holds (true) or releases (false) the Hub open while the card shows.
-    @ObservationIgnored var holdHub: (Bool) -> Void = { _ in }
     /// Makes the Hub key again after the folder picker or a macOS prompt took key status.
     @ObservationIgnored var refocusHub: () -> Void = {}
     /// "Start searching": puts the caret in the Files search field.
@@ -90,7 +84,6 @@ final class LookoutSetupCoordinator {
         direction = .forward
         downloader.refresh()
         isPresented = true
-        holdHub(true)
         observeActivation()
         stepDidAppear()
     }
@@ -115,7 +108,6 @@ final class LookoutSetupCoordinator {
     private func end() {
         guard isPresented else { return }
         isPresented = false
-        holdHub(false)
         stopObservingActivation()
         if committed {
             committed = false

@@ -20,7 +20,6 @@ final class LauncherFileActionState {
     var destinations = LauncherFileDestinationsStore()
     @ObservationIgnored var actionsController: ActionTilesController?
     @ObservationIgnored var catalog: ApplicationCatalog?
-    @ObservationIgnored var didOpen: (() -> Void)?
     /// Called when an activation is accepted (Find Similar included), for the Apps tab's visit
     /// count. Wired by ``LauncherState/begin(pins:foregroundID:)`` and cleared by ``end()``.
     @ObservationIgnored var didStartAction: (() -> Void)?
@@ -41,19 +40,6 @@ final class LauncherFileActionState {
 
     var isActive: Bool { context != nil }
     var isBusy: Bool { status.isPending || chooser.isChoosing }
-    /// True while a native file or folder panel is open. The Hub must not close for outside clicks
-    /// or focus loss in that interval; closing it cancels the panel.
-    var isChoosing: Bool { chooser.isChoosing }
-
-    /// Called when ``isChoosing`` flips. The Hub's Apps tab takes a modal hold for that interval.
-    var choosingChanged: ((Bool) -> Void)? {
-        get { chooser.choosingChanged }
-        set { chooser.choosingChanged = newValue }
-    }
-
-    /// In-process file or folder panels this mode presented. Powerbox panels have no window here.
-    func ownsChooserWindow(_ window: NSWindow) -> Bool { chooser.owns(window) }
-
     func configure(destinations: LauncherFileDestinationsStore, actions: ActionTilesController,
                    catalog: ApplicationCatalog) {
         self.destinations = destinations
@@ -81,7 +67,6 @@ final class LauncherFileActionState {
     func end() {
         chooser.cancel()
         resetForPresentation()
-        didOpen = nil
         didStartAction = nil
     }
 
@@ -326,7 +311,6 @@ final class LauncherFileActionState {
                 status = .partial(mixedDetail(item))
             } else {
                 status = .completed
-                didOpen?()
             }
         }
     }

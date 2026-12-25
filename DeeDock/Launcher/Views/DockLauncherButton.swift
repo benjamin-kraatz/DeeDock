@@ -7,7 +7,7 @@ import SwiftUI
 /// added by ``DockUtilityMoveModifier``, change that position.
 ///
 /// Native docks draw the Glow tile: ``LauncherTileArtwork`` over a rainbow halo that brightens and
-/// grows while the Hub is open and turns while the Hub is open or the pointer rests on the tile. A
+/// grows while the Hub is open and turns while the Hub has keyboard focus or the pointer rests on the tile. A
 /// progress ring circles the tile while the Hub's Files tab copies or moves in the background with
 /// the Hub closed. Line docks draw the catalog's DOKK mark, lit while the Hub is open, like every
 /// other line tile.
@@ -22,6 +22,7 @@ struct DockLauncherButton: View {
     @AccessibilityFocusState private var focused: Bool
 
     private var hubOpen: Bool { interaction.hubTile?.isOpen == true }
+    private var hubFocused: Bool { interaction.hubTile?.isFocused == true }
     /// Transfer progress while the Hub is closed. An open Hub shows its own progress.
     private var ringProgress: Double? {
         guard let tile = interaction.hubTile, !tile.isOpen else { return nil }
@@ -51,11 +52,11 @@ struct DockLauncherButton: View {
             ) {
                 ZStack {
                     // A resting dock pays nothing per frame: the halo only turns while it has a
-                    // reason to (the Hub is open, or the pointer is on the tile) and the dock is shown.
+                    // reason to (the Hub has focus, or the pointer is on the tile) and the dock is shown.
                     // Inside an island the purple glass carries the resting colour, so the halo
                     // appears only while the pointer rests on the tile or the Hub is open.
                     DockHubTileHalo(size: size, open: hubOpen,
-                                    turning: !reduceMotion && interaction.exposesContent && (hubOpen || tileHovered),
+                                    turning: !reduceMotion && interaction.exposesContent && (hubFocused || tileHovered),
                                     resting: interaction.islands != nil && !hubOpen && !tileHovered)
                     LauncherTileArtwork(size: size)
                         .phaseAnimator([1.0, 0.88, 1.0], trigger: interaction.hubTile?.pulse ?? 0) { view, scale in
@@ -70,7 +71,7 @@ struct DockLauncherButton: View {
                 }
             }
             .animation(.easeOut(duration: 0.25), value: progress == nil)
-            // The Hub points at this tile, so a line glyph keeps glowing while it is open.
+            // Like a running indicator: a line glyph keeps glowing while the Hub is open.
             .transformEnvironment(\.dockTileHovered) { $0 = $0 || hubOpen }
             .contentShape(.rect)
         }

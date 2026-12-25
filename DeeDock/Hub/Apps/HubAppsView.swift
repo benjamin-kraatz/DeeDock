@@ -28,7 +28,6 @@ struct HubAppsView: View {
             .frame(width: geometry.size.width, height: geometry.size.height, alignment: .top)
             .onChange(of: columns, initial: true) { _, columns in launcher.navigationColumns = columns }
         }
-        .background { HubAppsWindowReader { model.hostWindow = $0 } }
         // Files dropped on the open tab start file actions, as a drop on the DOKK tile does.
         .modifier(HubAppsFileDrop(model: model))
         // A click anywhere in the results ends arrow-key navigation, like the old launcher.
@@ -38,7 +37,6 @@ struct HubAppsView: View {
         .confirmationDialog(Text(.launcherClearHistory), isPresented: $confirmClear) {
             Button(role: .destructive) { launcher.clearHistory() } label: { Text(.launcherClearHistory) }
         } message: { Text(.launcherClearHistoryDetail) }
-        .onChange(of: confirmClear) { _, presented in model.setDialogPresented(presented) }
     }
 
     @ViewBuilder private func content(columns: Int) -> some View {

@@ -18,7 +18,7 @@ struct LookoutSetupSheetPreview: View {
 
     var body: some View {
         LookoutSetupOverlay(setup: setup, reduceMotion: reduceMotion, reduceTransparency: reduceTransparency)
-            .frame(width: HubStyle.anchoredSize.width, height: HubStyle.anchoredSize.height)
+            .frame(width: HubStyle.defaultSize.width, height: HubStyle.defaultSize.height)
             .background {
                 LinearGradient(colors: [.indigo, .teal], startPoint: .topLeading, endPoint: .bottomTrailing)
                     .overlay(.regularMaterial)

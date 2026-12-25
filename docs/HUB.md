@@ -1,10 +1,11 @@
 # DOKK Hub
 
-The DOKK Hub is one large glass panel for apps, windows, and files. It opens from the DOKK tile,
-which replaced the App Launcher tile. The header holds the DOKK wordmark, the **Apps**, **Windows**,
-and **Files** switcher, a search field for the visible tab, a pin button, and a close button.
+The DOKK Hub is one large glass window for apps, windows, and files. It opens from the DOKK tile,
+which replaced the App Launcher tile. The header holds the window's traffic lights, the DOKK
+wordmark, the **Apps**, **Windows**, and **Files** switcher, and a search field for the visible tab.
 
-Only one Hub exists. It opens on the display whose tile, Focus Dock, or drop opened it. The Hub
+Only one Hub exists. It opens above the dock whose tile, Focus Dock, or drop opened it, or where you
+last left it from that dock. The Hub
 replaced both launcher styles: the Compact popover and the Full presentation that expanded the
 dock. The Apps tab carries the whole launcher. Validation status is in the
 [acceptance notes](ACCEPTANCE.md#dee-121-dokk-hub).
@@ -26,65 +27,49 @@ selection, to open the Apps tab in file-action mode. For one picture, or one fil
 the file actions start with **Find Similar**, which searches with it in the Files tab. The Windows tab does not accept drops. **Open in Hub** on a folder stack, the Downloads stack, or a drive opens the
 Files tab on that folder. See [Open in Hub](#open-in-hub).
 
-### Anchored and detached
+### The window
 
-The Hub opens anchored by default. An anchored Hub is a borderless panel next to the dock with a
-pointer aimed at the tile's resting position, so magnification under the click does not move the
-pointer. It is 1,180 by 640 points, shrunk to fit the display's visible frame with a 16-point
-margin. It opens on the side away from the dock on any edge. The dock stays revealed while an
-anchored Hub points at it, and the Hub follows the tile when the dock moves, resizes, or scrolls.
-The anchored panel floats above other windows and appears on every Space, including over
-full-screen apps.
+The Hub is always a window, like a Finder window. It stays open after you open an app, a window, or a
+file, and when you click elsewhere. Other windows can cover it.
 
-The pin button (**Keep open as a window**) turns the Hub into a normal window with traffic lights.
-The window starts at the anchored panel's size, at least 900 by 500 points and no larger than the
-display's visible frame, centered on the display.
-A detached Hub can be moved and resized down to 900 by 500 points. It stays open after you open an
-app, a window, or a file, like a Finder window. It is a normal-level window that stays on its
-Space. The pin button changes to **Attach to the dock**, which turns it back into an anchored
-panel. The Hub remembers which mode it was in. When it closes as a window, it reopens as one with
-the same frame, moved onto a display that still exists.
+It first opens above the dock: centered on it, 12 points away, on the inner side of whichever screen
+edge the dock is on. It is 1,180 by 640 points, shrunk to fit the display with a 16-point margin. It
+grows out of the DOKK tile when it opens and shrinks toward it when it closes.
+
+Drag the header to move the window, and its edges to resize it down to 900 by 500 points. The Hub
+remembers both:
+
+- Each dock's tile has its own remembered place. If you drag the Hub to another display, the tile you
+  opened it from and the tile on that display both bring it back there.
+- The place belongs to a display. Rearranging displays keeps the window on the same one. While that
+  display is disconnected, the Hub opens above the dock, and the place is used again once the display
+  is back.
+- A place that no longer fits, for example after a resolution change, is moved and resized to fit.
+
+Once the window was moved or resized, the header shows **Move back to the dock**. It glides the window
+back above the dock at the default size and forgets the remembered place.
 
 ### Clicking the tile while the Hub is open
 
-- Anchored on the same display: the Hub closes and the previously active app becomes active again.
-  The click does not reopen it.
-- Anchored on another display: the Hub moves to this display and keeps its tab.
-- Detached: the window comes to the front and the tile pulses once.
+- The Hub has keyboard focus: it closes, and the app you last used becomes active again.
+- The Hub is behind other windows, on another Space, or minimized: it comes to the front where you
+  are, and the tile pulses once. Your Space does not change, and the Hub also appears over full-screen
+  apps.
+- The Hub is on another display and was opened from there: it moves to this display and keeps its tab
+  and search text.
 
-### What closes an anchored Hub
+### Closing
 
-- Escape, the close button, and ⌘W close the Hub and reactivate the app that was active before it
-  opened. Escape first clears the visible tab's search, and the tab itself may use it before that.
-  See [Escape order](#escape-order).
-- A click outside the Hub, or another app taking focus, closes it without reactivating anything.
-- Opening an app, a window, a file, a capsule, or a DOKK tool closes it.
-- Opening a folder stack, the Shelf, Focus Dock, or Local History closes it.
-- Sleep, switching to another user, and a display change close it at once, whatever holds it open.
-
-A detached Hub ignores outside clicks and focus loss. Escape only clears its search. The close
-button, its title-bar close button, and ⌘W close it.
-
-### Holds
-
-These keep an anchored Hub open through outside clicks, focus loss, and Escape:
-
-- A drag that started in the Hub, while it is over another app.
-- An open file chooser, an alert or confirmation dialog, or Quick Look.
-- A context menu or options menu from Hub content.
-- A copy or move in the Files tab.
-- An uninstall from the Apps tab while it quits the app and moves it to the Trash, so Finder's
-  password prompt doesn't close the Hub. An uninstall sheet waiting for Full Disk Access stays open
-  for when the Hub opens again.
-- Lookout's onboarding card. It closes when the Hub closes, and opens again where it left off.
-
-Focus moving to a menu, Quick Look, or a sheet or child window of the Hub does not count as focus
-loss.
+The red traffic light and ⌘W close the Hub and reactivate the app you last used. With several browser
+tabs open in Files, ⌘W closes the current one first. Escape never closes the Hub; it clears the search.
+See [Escape order](#escape-order). Closing the Hub does not stop copies or moves, or an uninstall that
+is already running.
 
 ### The DOKK tile
 
-On a dock with app icons, the tile is the DOKK mark on a dark face over a slowly turning rainbow
-halo. The halo brightens and grows while the Hub is open. On a Line dock, the tile glyph stays lit
+On a dock with app icons, the tile is the DOKK mark on a dark face over a rainbow
+halo. The halo brightens and grows while the Hub is open, and turns only while the Hub has keyboard
+focus or the pointer is on the tile. On a Line dock, the tile glyph stays lit
 while the Hub is open. While the Files tab copies or moves files and the Hub is closed, an accent
 progress ring circles the tile. VoiceOver reads the tile as **DOKK Hub** and reads the transfer
 percentage as its value.
@@ -98,9 +83,9 @@ The switcher has a sliding selection pill. ⌘1, ⌘2, and ⌘3 select Apps, Win
 Hub saves the selected tab as soon as you switch.
 
 ⌘F focuses the header search field. Each tab keeps its own search text, and the field shows that
-tab's prompt. The text stays when you switch tabs, and while a detached Hub stays open. Closing the
-Hub, anchored or detached, clears every tab's search text; Files returns from its results to its
-panes. Moving an anchored Hub to another display's tile keeps the text. Typing a character
+tab's prompt. The text stays when you switch tabs, and while the Hub stays open. Closing the
+Hub clears every tab's search text; Files returns from its results to its
+panes. Moving the Hub to another display with that display's tile keeps the text. Typing a character
 while a tab's content has focus moves it into the search field.
 
 ### Escape order
@@ -111,7 +96,6 @@ Each press of Escape does the first of these that applies:
    Lookout's onboarding card, closes Quick Look, cancels a rename, or clears a search with a picture
    (the picture and the words). Windows has no Escape step of its own.
 2. The Hub clears the visible tab's search.
-3. An anchored Hub without a hold closes.
 
 ## Apps tab
 
@@ -136,7 +120,7 @@ character width. A word that matches an app name keeps all of that app's windows
 counts follow the search.
 
 The list refreshes when an app launches, quits, hides, or unhides, and when the Space changes.
-While the Hub is detached, it also refreshes when another app becomes active. There is no timer.
+It also refreshes when another app becomes active. There is no timer.
 A window opened, closed, or moved inside a running app appears after the next refresh or when the
 tab opens again.
 
@@ -159,8 +143,8 @@ Settings**, which opens the matching privacy pane.
   result.
 
 Clicking a card, or pressing Return, unhides a hidden app and raises the window. A minimized window
-is restored. Without Accessibility, DOKK activates the app instead. An anchored Hub then closes and
-leaves focus on that window.
+is restored. Without Accessibility, DOKK activates the app instead. The Hub stays open behind
+that window.
 
 ## Files tab
 
@@ -316,7 +300,7 @@ Right-click empty space for **New Folder**, **Add to Sidebar**, **Reveal in Find
 Path** for the current folder. When the folders are already in the sidebar, the menu offers
 **Remove from Sidebar** instead. Right-click a Favorites row for **Open in New Tab**, **Reveal in
 Finder**, **Copy Path**, and **Remove from Sidebar**. **Copy Path** copies plain text, one
-path per line. **Reveal in Finder** opens Finder with the item selected and closes an anchored Hub.
+path per line. **Reveal in Finder** opens Finder with the item selected.
 
 | Key | Action |
 | --- | --- |
@@ -372,7 +356,7 @@ segment opens that folder in its own pane, so you can climb the path and keep dr
 Finder's path bar.
 
 Dragging out hands other apps ordinary file URLs. If Finder or another app moves the files, that
-app does the move. A drag from an anchored Hub keeps it open while you are over another app.
+app does the move.
 
 ### Copy queue
 
@@ -434,7 +418,7 @@ folder still offers **Open in Finder**, because Finder can often open folders DO
 - Reduce Transparency: the Hub draws an opaque background instead of Liquid Glass, with the tint on
   or off.
 - Increase Contrast: the glass tint is stronger. With **Tint the glass** off, the glass stays clear.
-- An open Hub, anchored or detached, follows changes to Reduce Motion, Reduce Transparency, and
+- An open Hub follows changes to Reduce Motion, Reduce Transparency, and
   Increase Contrast without reopening.
 
 ## Known limitations

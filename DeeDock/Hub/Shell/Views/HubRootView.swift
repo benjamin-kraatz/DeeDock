@@ -113,10 +113,10 @@ private struct HubRootPreview: View {
 
     var body: some View {
         HubRootView(state: state, query: $query, prompt: state.tab.title,
-                    actions: HubHeaderActions(select: { state.select($0) }, togglePin: {}, close: {})) { tab in
+                    actions: HubHeaderActions(select: { state.select($0) }, moveToDock: {})) { tab in
             HubPreviewTabStub(tab: tab)
         }
-        .padding(state.isDetached ? 0 : 28)
+        .padding(28)
         .frame(width: 1240, height: 700)
         .background(backdrop)
     }
@@ -130,18 +130,18 @@ private struct HubRootPreview: View {
     }
 }
 
-#Preview("Anchored, dark") {
+#Preview("Dark") {
     HubRootPreview(state: .preview(tab: .apps))
         .preferredColorScheme(.dark)
 }
 
-#Preview("Anchored, light") {
+#Preview("Light") {
     HubRootPreview(state: .preview(tab: .files))
         .preferredColorScheme(.light)
 }
 
-#Preview("Detached") {
-    HubRootPreview(state: .preview(tab: .windows, detached: true))
+#Preview("Moved") {
+    HubRootPreview(state: .preview(tab: .windows, moved: true))
 }
 
 #Preview("Busy backdrop, dark") {

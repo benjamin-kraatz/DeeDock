@@ -1,14 +1,14 @@
 #if DEBUG
 import SwiftUI
 
-/// The Apps tab at the anchored Hub's content size (panel height minus the header).
+/// The Apps tab at the Hub's default content size (window height minus the header).
 private struct HubAppsPreviewFrame: View {
     let model: HubAppsModel
-    var width: CGFloat = HubStyle.anchoredSize.width
+    var width: CGFloat = HubStyle.defaultSize.width
 
     var body: some View {
         HubAppsView(model: model)
-            .frame(width: width, height: HubStyle.anchoredSize.height - HubStyle.headerHeight)
+            .frame(width: width, height: HubStyle.defaultSize.height - HubStyle.headerHeight)
             .background(.regularMaterial)
     }
 }
@@ -24,7 +24,7 @@ private struct HubAppsPreviewFrame: View {
 }
 
 #Preview("Apps: grid, light, narrow detached window") {
-    HubAppsPreviewFrame(model: HubAppsPreviewData.model(), width: HubStyle.minimumDetachedSize.width)
+    HubAppsPreviewFrame(model: HubAppsPreviewData.model(), width: HubStyle.minimumSize.width)
         .preferredColorScheme(.light)
 }
 

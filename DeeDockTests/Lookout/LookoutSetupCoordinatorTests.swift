@@ -10,31 +10,15 @@ struct LookoutSetupCoordinatorTests {
     private let home = "/Users/tester"
 
     private func coordinator(models: LookoutModelDownloader.FileState = .ready,
-                             access: [String: LookoutFolderAccess] = [:]) -> (LookoutSetupCoordinator, Holds) {
-        let holds = Holds()
-        let setup = LookoutSetupCoordinator(
+                             access: [String: LookoutFolderAccess] = [:]) -> LookoutSetupCoordinator {
+        LookoutSetupCoordinator(
             engine: .inert(), downloader: .inert(state: models),
             inspector: LookoutStubFolderInspector(accessByPath: access), picker: LookoutStubFolderPicker(), home: home)
-        setup.holdHub = { holds.count += $0 ? 1 : -1 }
-        return (setup, holds)
-    }
-
-    final class Holds { var count = 0 }
-
-    @Test("Presenting holds the Hub open, and closing releases it")
-    func holdsTheHub() {
-        let (setup, holds) = coordinator()
-        setup.present()
-        #expect(setup.isPresented && holds.count == 1)
-        setup.close()
-        #expect(!setup.isPresented && holds.count == 0)
-        setup.hubDidClose()
-        #expect(holds.count == 0, "a second end releases nothing")
     }
 
     @Test("Closing partway saves nothing, and opening again resumes at the same step")
     func abandonAndResume() async {
-        let (setup, _) = coordinator()
+        let setup = coordinator()
         setup.present()
         setup.continueStep()
         #expect(setup.draft.step == .folders)
@@ -52,7 +36,7 @@ struct LookoutSetupCoordinatorTests {
 
     @Test("The first pass applies setup with the allowed folders; its buttons only end onboarding")
     func firstPassCommits() async {
-        let (setup, holds) = coordinator(access: [home + "/Documents": .denied])
+        let setup = coordinator(access: [home + "/Documents": .denied])
         setup.present()
         setup.continueStep()   // folders
         setup.continueStep()   // access
@@ -67,7 +51,7 @@ struct LookoutSetupCoordinatorTests {
         #expect(settings.setupCompleted && settings.enabled && !settings.indexOnBattery)
         #expect(settings.folders == [home + "/Desktop", home + "/Downloads"])
         setup.finish(startSearching: false)
-        #expect(!setup.isPresented && holds.count == 0)
+        #expect(!setup.isPresented)
         #expect(setup.draft.step == .welcome, "a finished draft starts over")
         setup.present()
         #expect(!setup.isPresented, "set up already")
@@ -75,7 +59,7 @@ struct LookoutSetupCoordinatorTests {
 
     @Test("The download step waits for the model")
     func downloadGate() async {
-        let (setup, _) = coordinator(models: .waiting)
+        let setup = coordinator(models: .waiting)
         setup.present()
         setup.continueStep()
         setup.continueStep()
@@ -90,7 +74,7 @@ struct LookoutSetupCoordinatorTests {
 
     @Test("Return continues, Escape closes, and the Hub's tab shortcuts wait")
     func keyboard() throws {
-        let (setup, _) = coordinator()
+        let setup = coordinator()
         setup.present()
         #expect(setup.handleKeyDown(try key("\r", code: 36)))
         #expect(setup.draft.step == .folders)

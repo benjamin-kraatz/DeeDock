@@ -180,7 +180,6 @@ struct LauncherSearchBarOverflowMenu: View {
         Button(action: requestClearHistory) {
             Label { Text(.launcherClearHistory) } icon: { Image(systemName: "clock.arrow.circlepath") }
         }
-        // Opening Settings deliberately activates DOKK; an anchored Hub closes as focus leaves it.
         Button {
             state.recordVisit(.tool)
             openWindow.openDockSettings()
