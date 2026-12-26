@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The sheet's surface: frosted material over the Hub's glass, or the mockup's opaque `--sheet` color
+/// The sheet's surface: frosted material over the Hub, or the mockup's opaque `--sheet` color
 /// (`#23242b` dark, `#f7f7f9` light) under Reduce Transparency.
 ///
 /// The done view's trash badge draws the same surface, so it reads as a cut-out of the sheet rather than a

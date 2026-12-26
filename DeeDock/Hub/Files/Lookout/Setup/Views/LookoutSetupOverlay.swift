@@ -79,7 +79,7 @@ struct LookoutSetupSheet: View {
     }
 }
 
-/// A frosted card over the Hub's glass (the mockup's `--sheet`), or its opaque color under Reduce Transparency (the
+/// A frosted card over the Hub (the mockup's `--sheet`), or its opaque color under Reduce Transparency (the
 /// mockup's `.rt` sheet: `#25262e` dark, `#f7f7fa` light).
 private struct LookoutSetupSheetBackground: View {
     let shape: RoundedRectangle

@@ -132,7 +132,6 @@ struct DockSettingsOverrides: Codable, Equatable {
         result.showShelf = defaults.showShelf
         result.showNotificationFeed = defaults.showNotificationFeed
         result.notificationFeedClearsOnClose = defaults.notificationFeedClearsOnClose
-        result.hubGlassTint = defaults.hubGlassTint
         result.groupTileMenus = defaults.groupTileMenus
         result.secondaryDisplayAppsOnly = defaults.secondaryDisplayAppsOnly
         result.showSessionCapsules = defaults.showSessionCapsules

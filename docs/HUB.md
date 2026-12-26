@@ -1,6 +1,6 @@
 # DOKK Hub
 
-The DOKK Hub is one large glass window for apps, windows, and files. It opens from the DOKK tile,
+The DOKK Hub is one large window for apps, windows, and files. It opens from the DOKK tile,
 which replaced the App Launcher tile. The header holds the window's traffic lights, the DOKK
 wordmark, the **Apps**, **Windows**, and **Files** switcher, and a search field for the visible tab.
 
@@ -10,10 +10,10 @@ replaced both launcher styles: the Compact popover and the Full presentation tha
 dock. The Apps tab carries the whole launcher. Validation status is in the
 [acceptance notes](ACCEPTANCE.md#dee-121-dokk-hub).
 
-The glass carries a soft tint in the window background color, white in light mode and near black
-in dark mode, so text and icons stay readable over bright or busy wallpapers. Turn off
-**Settings → Dock Extras → DOKK Hub → Tint the glass** (on by default) for clear glass. An open
-Hub fades to the new setting over a quarter of a second.
+The window has a solid background, light gray in light mode and near black in dark mode, so nothing
+behind it shows through and macOS doesn't have to blur it while the Hub is open. Liquid Glass is kept
+for the header's controls: the tab switcher, the search field, and **Move back to the dock**. Sheets
+and toasts that lie over the Hub's content are frosted.
 
 ## Opening and closing
 
@@ -415,11 +415,8 @@ folder still offers **Open in Finder**, because Finder can often open folders DO
   poof, and slots open without the spring.
 - The picture chip has a VoiceOver label with the picture's name and a Remove action. The results
   bar, Find Similar, and the closeness meter have labels, and Find Similar is a row action.
-- Reduce Transparency: the Hub draws an opaque background instead of Liquid Glass, with the tint on
-  or off.
-- Increase Contrast: the glass tint is stronger. With **Tint the glass** off, the glass stays clear.
-- An open Hub follows changes to Reduce Motion, Reduce Transparency, and
-  Increase Contrast without reopening.
+- Reduce Transparency: the header's glass controls become flat fills, and sheets and toasts are solid.
+- An open Hub follows changes to Reduce Motion and Reduce Transparency without reopening.
 
 ## Known limitations
 

@@ -177,7 +177,6 @@ Registered with the SDK's `register`, so every event carries them.
 | `dock_show_background`, `dock_fade_when_idle` | |
 | `window_peek_enabled`, `window_peek_layout` | |
 | `show_shelf`, `show_trash`, `show_session_capsules`, `show_notification_feed`, `show_volumes`, `soap_bubble_effects` | |
-| `hub_glass_tint` | whether the Hub tints its glass (Settings → Dock Extras → DOKK Hub → Tint the glass) |
 | `group_tile_menus` | whether tile context menus use Options and Dock submenus (Settings → General → Tile Menus) |
 
 The marketing version, build number, and macOS version come from the SDK's default properties.

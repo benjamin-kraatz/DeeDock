@@ -36,12 +36,13 @@ struct HubHeaderView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            HubTabSwitcher(selection: state.tab, reduceMotion: state.reduceMotion, select: actions.select)
+            HubTabSwitcher(selection: state.tab, reduceMotion: state.reduceMotion,
+                           reduceTransparency: state.reduceTransparency, select: actions.select)
 
             HStack(spacing: 6) {
                 if state.isMoved {
                     HubHeaderButton(symbol: "dock.arrow.down.rectangle", label: .hubMoveToDockHelp,
-                                    action: actions.moveToDock)
+                                    reduceTransparency: state.reduceTransparency, action: actions.moveToDock)
                         .transition(state.reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.8)))
                 }
                 HubSearchField(query: $query, prompt: prompt, state: state, extras: extras)

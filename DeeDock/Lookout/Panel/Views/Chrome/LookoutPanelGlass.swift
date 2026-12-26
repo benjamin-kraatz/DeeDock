@@ -2,8 +2,8 @@ import SwiftUI
 
 /// The panel's material and its open and close poses.
 ///
-/// Liquid Glass in the rounded outline with a tint of the window background so text reads over any wallpaper, as the
-/// Hub's glass does (`HubStyle.glassTintOpacity`, stronger under Increase Contrast); Reduce Transparency swaps it for
+/// Liquid Glass in the rounded outline with a tint of the window background so text reads over any wallpaper, at
+/// `HubStyle.glassTintOpacity` (stronger under Increase Contrast); Reduce Transparency swaps it for
 /// that color at full opacity, with one view structure either way so the content keeps its identity (and the field its
 /// focus) when the option changes.
 ///

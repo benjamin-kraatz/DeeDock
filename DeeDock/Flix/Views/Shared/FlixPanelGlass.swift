@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// Flix Pick's surface: native Liquid Glass tinted with the window background colour, as the Hub
-/// draws its glass, with a hairline rim and soft shadow (Flix Pick passes its own corner and shadow).
+/// Flix Pick's surface: native Liquid Glass tinted with the window background colour, with a hairline rim and soft shadow (Flix Pick passes its own corner and shadow).
 ///
 /// The tint keeps rows readable over any wallpaper; Increase Contrast strengthens it and the rim.
 /// Reduce Transparency raises the tint to a solid fill and sets the glass to `.identity`. Both

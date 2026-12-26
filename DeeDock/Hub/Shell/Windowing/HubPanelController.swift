@@ -5,9 +5,9 @@ import SwiftUI
 /// exists only while the Hub is on screen.
 ///
 /// ## Geometry
-/// AppKit owns the window frame and SwiftUI's glass fills it. The open and close transitions scale
-/// the glass inside the window about ``HubShellState/transitionOrigin`` while the window fades, so
-/// its traffic lights and shadow come and go with the glass.
+/// AppKit owns the window frame and SwiftUI's solid surface fills it. The open and close transitions scale
+/// the surface inside the window about ``HubShellState/transitionOrigin`` while the window fades, so
+/// its traffic lights and shadow come and go with it.
 ///
 /// ## Remembering the frame
 /// ``frameChanged`` reports only frames that come from the person, or a window manager acting for
@@ -52,6 +52,7 @@ final class HubPanelController {
                                      .fullSizeContentView],
                          backing: .buffered, defer: true)
         panel.title = String(localized: .hubTitle)
+        // The surface is solid, but its rounded corners and the open and close poses are not.
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = true
@@ -254,14 +255,12 @@ final class HubPanelController {
         }
     }
 
-    /// Copies Reduce Motion, Reduce Transparency, and Increase Contrast from the workspace into the
-    /// shell state. Called on every open and again when the display options change, so an open Hub
+    /// Copies Reduce Motion and Reduce Transparency from the workspace into the shell state. Called on every open and again when the display options change, so an open Hub
     /// follows them.
     func readAccessibilityOptions() {
         let workspace = NSWorkspace.shared
         state.reduceMotion = workspace.accessibilityDisplayShouldReduceMotion
         state.reduceTransparency = workspace.accessibilityDisplayShouldReduceTransparency
-        state.increaseContrast = workspace.accessibilityDisplayShouldIncreaseContrast
     }
 
     // MARK: - Frame
@@ -310,10 +309,9 @@ final class HubPanelController {
     /// Makes the whole window frame take its own clicks and scrolls.
     ///
     /// A non-opaque window with a clear background is hit-tested by alpha: the window server sends
-    /// events on fully transparent pixels to the window behind it. Liquid Glass is composited by the
-    /// window server rather than drawn into the window's backing, so every gap between tiles, rows,
-    /// and header controls counts as transparent. Without this, a click or scroll over empty glass
-    /// reached the app behind the Hub. Only an explicit `false` turns alpha hit-testing off, so it is
+    /// events on fully transparent pixels to the window behind it. The Hub's surface is solid at rest,
+    /// but while it opens it is still scaled down inside the window, and a click or scroll beside it
+    /// must not reach the app behind the Hub. Only an explicit `false` turns alpha hit-testing off, so it is
     /// set again once the window exists on screen (the panel is deferred).
     /// `DockPopoverPanelController` does the same for glass popovers.
     private func receivePointerEventsOnTransparentPixels() {

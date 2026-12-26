@@ -29,17 +29,17 @@ extension HubTab {
     }
 }
 
-/// The segmented Apps / Windows / Files switcher with a sliding pill.
+/// The segmented Apps / Windows / Files switcher: a glass track with a sliding pill.
 ///
 /// The pill moves with ``HubStyle/motion`` through a matched geometry effect, so it slides
 /// between segments instead of cross-fading. Reduce Motion moves it without animation.
 struct HubTabSwitcher: View {
     let selection: HubTab
     let reduceMotion: Bool
+    var reduceTransparency = false
     let select: (HubTab) -> Void
 
     @Namespace private var pill
-    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         HStack(spacing: 0) {
@@ -48,11 +48,9 @@ struct HubTabSwitcher: View {
             }
         }
         .padding(3)
-        .background(Color.primary.opacity(colorScheme == .dark ? 0.07 : 0.05),
-                    in: .rect(cornerRadius: 13, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 13, style: .continuous)
-                .strokeBorder(Color.primary.opacity(colorScheme == .dark ? 0.08 : 0.075), lineWidth: 0.5)
+        .background {
+            HubHeaderGlass(shape: RoundedRectangle(cornerRadius: 13, style: .continuous),
+                           reduceTransparency: reduceTransparency)
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(.hubTabSwitcherLabel))
@@ -88,6 +86,7 @@ struct HubTabSwitcher: View {
 }
 
 /// The raised pill under the selected segment: white in light mode, a brighter chip in dark mode.
+/// A plain fill, because glass on the glass track would blur it a second time.
 private struct HubTabPill: View {
     @Environment(\.colorScheme) private var colorScheme
 

@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// The header search field, bound to the visible tab's query and prompt.
+/// The header's glass search field, bound to the visible tab's query and prompt.
 ///
 /// Focus is driven from AppKit through request counters on ``HubShellState`` (⌘F, opening on a
 /// tab, a tab's `focusSearchField()`), and the field reports its own focus back so the key monitor
@@ -67,6 +67,7 @@ struct HubSearchField: View {
         .padding(.trailing, 8)
         .frame(width: HubStyle.searchFieldWidth + (drop.isShown ? Self.wellGrowth : 0), height: 34)
         .background(fill(drop), in: shape)
+        .background { HubHeaderGlass(shape: shape, reduceTransparency: state.reduceTransparency) }
         .overlay { shape.strokeBorder(stroke(drop), lineWidth: strokeWidth(drop, targeted: targeted)) }
         .overlay {
             HubSearchWellHalo(shape: shape, drop: drop, targeted: targeted, reduceMotion: state.reduceMotion)
@@ -144,16 +145,17 @@ struct HubSearchField: View {
         }
     }
 
+    /// The drop well's wash over the glass; at rest the glass is the field's whole background.
     private func fill(_ drop: HubSearchDropState) -> Color {
         switch drop {
-        case .none: Color.primary.opacity(colorScheme == .dark ? 0.07 : 0.05)
+        case .none: .clear
         case .accepting: LookoutTheme(colorScheme).accentSoft
         case .refusing: LookoutTheme.paused.opacity(0.10)
         }
     }
 
     private func stroke(_ drop: HubSearchDropState) -> Color {
-        wellTint(drop) ?? Color.primary.opacity(colorScheme == .dark ? 0.08 : 0.075)
+        wellTint(drop) ?? .clear
     }
 
     private func strokeWidth(_ drop: HubSearchDropState, targeted: Bool) -> CGFloat {

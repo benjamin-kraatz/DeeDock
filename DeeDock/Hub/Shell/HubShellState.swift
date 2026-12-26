@@ -28,7 +28,7 @@ final class HubShellState {
     var transitionOrigin: UnitPoint = .bottom
     /// The edge of the dock the Hub opened from. The transitions travel toward it.
     var dockEdge: DockEdge = .bottom
-    /// Drives the open and close transitions of the glass and its content.
+    /// Drives the open and close transitions of the surface and its content.
     var phase: HubPresentationPhase = .entering
     /// Incremented to move keyboard focus to the search field.
     private(set) var searchFocusRequest = 0
@@ -42,13 +42,9 @@ final class HubShellState {
     /// Reduce Motion, read from the workspace on open and on change
     /// (`HubPanelController.readAccessibilityOptions()`). The open and close transitions depend on it.
     var reduceMotion = false
-    /// Reduce Transparency, read like ``reduceMotion``. The glass falls back to an opaque fill.
+    /// Reduce Transparency, read like ``reduceMotion``. The header's glass controls fall
+    /// back to flat fills.
     var reduceTransparency = false
-    /// Increase Contrast, read like ``reduceMotion``. The glass takes a stronger tint.
-    var increaseContrast = false
-    /// Whether the glass carries its readability tint (`DockSettings.hubGlassTint`). The dock
-    /// coordinator sets it on launch and on every settings change, so an open Hub follows the switch.
-    var glassTint = true
 
     init(tab: HubTab) {
         self.tab = tab
@@ -73,14 +69,11 @@ final class HubShellState {
 
 extension HubShellState {
     /// Deterministic state for previews: shown, with the given tab.
-    static func preview(tab: HubTab, moved: Bool = false, reduceTransparency: Bool = false,
-                        increaseContrast: Bool = false, glassTint: Bool = true) -> HubShellState {
+    static func preview(tab: HubTab, moved: Bool = false, reduceTransparency: Bool = false) -> HubShellState {
         let state = HubShellState(tab: tab)
         state.isMoved = moved
         state.phase = .shown
         state.reduceTransparency = reduceTransparency
-        state.increaseContrast = increaseContrast
-        state.glassTint = glassTint
         return state
     }
 }

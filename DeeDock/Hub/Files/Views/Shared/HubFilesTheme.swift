@@ -38,7 +38,7 @@ enum HubFilesMetrics {
 
 /// Fills and strokes from the mockup's light and dark variables.
 ///
-/// Translucent tints over the Hub's glass, so the material shows through as in the mockup.
+/// Translucent tints over the Hub's solid surface (``HubStyle/surface(_:)``).
 struct HubFilesTheme {
     let scheme: ColorScheme
 
@@ -61,7 +61,7 @@ struct HubFilesTheme {
     var line: Color { ink.opacity(isDark ? 0.08 : 0.075) }
     /// The stronger hairline on floating surfaces and the dashed end slot.
     var strongLine: Color { ink.opacity(isDark ? 0.15 : 0.12) }
-    /// Sidebar backdrop over the panel material.
+    /// Sidebar backdrop over the surface.
     var sidebar: Color { isDark ? Color.black.opacity(0.10) : Color.white.opacity(0.22) }
     /// Preview well.
     var well: Color { isDark ? Color.black.opacity(0.16) : Color.white.opacity(0.35) }

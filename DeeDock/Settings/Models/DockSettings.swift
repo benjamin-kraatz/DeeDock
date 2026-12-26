@@ -69,11 +69,6 @@ struct DockSettings: Codable, Equatable {
     /// Whether closing the notification feed removes the entries that were shown while it was open.
     /// Entries that arrive while it is closed stay. Off by default; shared across displays.
     var notificationFeedClearsOnClose: Bool = false
-    /// Whether the DOKK Hub lays a tint over its glass so its content stays readable over bright or
-    /// busy backgrounds. Off leaves the glass clear. Documents saved before this key decode as on,
-    /// so existing users get the tint too. Reduce Transparency's opaque background ignores it.
-    /// Shared across displays.
-    var hubGlassTint: Bool = true
     /// Whether dock tile context menus fold pin management and tools into an **Options** submenu
     /// and Auto-Hide, Position, and Settings into a **Dock** submenu (DEE-167). Off keeps the
     /// earlier flat list. Documents saved before this key decode as on, so updating users get the
@@ -212,7 +207,7 @@ extension DockSettings {
         case showBackground, backgroundOpacity, fadeWhenIdle, fadeTarget, idleOpacity, idleDelay, fadeOutDuration, restoreDuration
         case showAppBadges, showAppBadgeCounts
         case launcherPosition, appVisibility, secondaryDisplayAppsOnly, showShelf, showNotificationFeed, notificationFeedClearsOnClose, showSessionCapsules, showTrash, confirmBeforeEmptyingTrash, tooltipPreset
-        case hubGlassTint, groupTileMenus
+        case groupTileMenus
         case showVolumes, showDiskImages, showNetworkVolumes, showTimeMachineVolumes, confirmBeforeEjectingDisks
         case windowPeekEnabled, windowPeekSplitEnabled, windowPeekEnlargeEnabled, windowPeekResourcesEnabled
         case windowPeekSize, windowPeekLayout, windowPeekStyle
@@ -246,7 +241,6 @@ extension DockSettings {
         showShelf = try values.decodeIfPresent(Bool.self, forKey: .showShelf) ?? true
         showNotificationFeed = try values.decodeIfPresent(Bool.self, forKey: .showNotificationFeed) ?? false
         notificationFeedClearsOnClose = try values.decodeIfPresent(Bool.self, forKey: .notificationFeedClearsOnClose) ?? false
-        hubGlassTint = try values.decodeIfPresent(Bool.self, forKey: .hubGlassTint) ?? true
         groupTileMenus = try values.decodeIfPresent(Bool.self, forKey: .groupTileMenus) ?? true
         let legacy = try decoder.container(keyedBy: LegacyCodingKeys.self)
         launcherPosition = try values.decodeIfPresent(LauncherDockPosition.self, forKey: .launcherPosition)

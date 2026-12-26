@@ -28,7 +28,7 @@ struct LookoutTheme {
     var markText: Color {
         isDark ? Color(red: 1, green: 226 / 255, blue: 122 / 255) : Color(red: 107 / 255, green: 78 / 255, blue: 0)
     }
-    /// Cards (promo, honest empty state, "why it matched") over the Hub's glass.
+    /// Cards (promo, honest empty state, "why it matched") over the Hub's surface.
     var card: Color { isDark ? Color.white.opacity(0.045) : Color.white.opacity(0.5) }
     /// The stronger hairline around the promo card and thumbnails (`--line2`).
     var strongLine: Color { isDark ? Color.white.opacity(0.15) : Color.black.opacity(0.12) }

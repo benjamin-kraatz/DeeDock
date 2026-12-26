@@ -171,7 +171,6 @@ enum AnalyticsContext {
          "show_trash": AnalyticsValue(settings.showTrash),
          "show_session_capsules": AnalyticsValue(settings.showSessionCapsules),
          "show_notification_feed": AnalyticsValue(settings.showNotificationFeed),
-         "hub_glass_tint": AnalyticsValue(settings.hubGlassTint),
          "group_tile_menus": AnalyticsValue(settings.groupTileMenus),
          "show_volumes": AnalyticsValue(settings.showVolumes),
          "soap_bubble_effects": AnalyticsValue(settings.soapBubbleEffects)]
