@@ -12,14 +12,21 @@ enum HubStyle {
     /// Distance kept between the window at its default place and the visible frame's edges.
     static let screenMargin: CGFloat = 16
 
-    /// Opacity of the tint between the glass and the content: the window background color, white in
-    /// light mode and near black in dark mode.
+    /// The window's solid background: the mockup's opaque `--panel`, `#1e1f25` dark and `#f4f4f7` light.
+    ///
+    /// Not `windowBackgroundColor`, which is pure white in light mode. The Hub's cards, sidebar, and
+    /// preview well are white at partial opacity there and would disappear on it.
+    static func surface(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? Color(red: 30 / 255, green: 31 / 255, blue: 37 / 255)
+            : Color(red: 244 / 255, green: 244 / 255, blue: 247 / 255)
+    }
+
+    /// Opacity of the window background color under the glass of DOKK's small floating panels, the
+    /// Lookout panel and Flix Pick. The Hub itself is solid (``surface(_:)``).
     ///
     /// Without it the glass lets a bright, dark, or busy backdrop through strongly enough that text
     /// loses its contrast. Dark mode takes more, because light text washes out over a bright window
-    /// sooner than dark text sinks into a dark wallpaper. Increase Contrast takes about the approved
-    /// mockup's panel opacity (`--panel`, 0.66 dark and 0.70 light). `HubGlassMaterial` applies it,
-    /// unless `DockSettings.hubGlassTint` is off.
+    /// sooner than dark text sinks into a dark wallpaper.
     static func glassTintOpacity(dark: Bool, increaseContrast: Bool) -> Double {
         if increaseContrast { return 0.7 }
         return dark ? 0.45 : 0.4

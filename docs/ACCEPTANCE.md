@@ -481,24 +481,25 @@ None of these scenarios has been exercised.
 - [ ] The Windows tab after a Space change.
 - [ ] Sleep and wake, and a display change, with a transfer running.
 
-### DEE-144 glass tint
+### Solid Hub surface
 
-Implemented on `codex/dee-144-hub-glass-tint`. The Hub's Liquid Glass now carries a fill of the
-window background color between the glass and the content: 40 % in light mode, 45 % in dark mode,
-and 70 % with Increase Contrast. **Settings → Dock Extras → DOKK Hub → Tint the glass** turns it
-off. The switch is on by default, and settings saved before it existed decode as on. Reduce
-Transparency keeps the opaque background. The opacities were chosen from contrast estimates, not
-tuned on screen.
+Replaces the full-window Liquid Glass and the DEE-144 glass tint, including its **Tint the glass**
+switch and the `hub_glass_tint` analytics property. The window background is the mockup's opaque panel
+color. Only the tab switcher, the search field, and **Move back to the dock** are Liquid Glass.
+A stored tint preference is ignored.
+
+Validation on 2026-12-26: `scripts/build-and-test.sh` passed (1,462 tests); none of them cover the
+Hub's look. It was not checked on screen, and resource use was not measured.
 
 Hands-on acceptance still needed:
 
-- [ ] Light and dark mode over a bright photo, a white window, and a busy wallpaper. Primary and secondary text, the tab switcher, and the search placeholder read clearly,
-  and the glass still shows the desktop.
-- [ ] Turn the switch off and on with the Hub open: the tint fades out and back.
-- [ ] Increase Contrast and Reduce Transparency, switched on and off with the Hub open:
-  the glass follows, and focus and scroll positions stay put.
-- [ ] The window's shadow, which macOS draws from the window's alpha and now includes the
-  tint.
+- [ ] Light and dark mode: cards, the Files sidebar, and the preview well stand out from the
+  background, and the header's glass controls read clearly.
+- [ ] Opening, closing, and resizing: rounded corners and the shadow are clean, with no halo.
+- [ ] A picture dragged over the Hub in Files: the search field still turns into the drop well.
+- [ ] Reduce Transparency switched on and off with the Hub open: the header controls follow, and the
+  search field keeps its focus.
+- [ ] WindowServer's CPU and GPU use with the Hub open over a playing video, against 0.35.1.
 
 ### Known gaps from code review
 

@@ -1,13 +1,13 @@
 import SwiftUI
 
-/// The Hub's whole SwiftUI tree: glass, header, and the visible tab's content.
+/// The Hub's whole SwiftUI tree: surface, header, and the visible tab's content.
 ///
 /// `query` and `prompt` belong to the visible tab's model; the coordinator passes bindings that
 /// follow ``HubShellState/tab``. `content` builds one tab's view. Tab models are told about
 /// visibility by the coordinator, not by this view's appearance, so a SwiftUI re-render never
 /// starts or stops a tab's discovery.
 ///
-/// `overlay` covers the header and the tab inside the glass, for a sheet-like card such as Lookout's
+/// `overlay` covers the header and the tab inside the window's outline, for a sheet-like card such as Lookout's
 /// onboarding; it is empty otherwise.
 struct HubRootView<Content: View, Overlay: View>: View {
     let state: HubShellState
@@ -23,7 +23,7 @@ struct HubRootView<Content: View, Overlay: View>: View {
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        HubGlassContainer(state: state) {
+        HubWindowSurface(state: state) {
             VStack(spacing: 0) {
                 HubHeaderView(state: state, query: $query, prompt: prompt, actions: actions, extras: extras)
                 Rectangle()
@@ -106,8 +106,7 @@ private struct HubPreviewTabStub: View {
 
 private struct HubRootPreview: View {
     let state: HubShellState
-    /// A bright, high-contrast backdrop instead of the calm gradient: where untinted glass loses its
-    /// text.
+    /// A bright, high-contrast backdrop instead of the calm gradient. None of it may show through.
     var busyBackdrop = false
     @State private var query = ""
 
@@ -149,13 +148,8 @@ private struct HubRootPreview: View {
         .preferredColorScheme(.dark)
 }
 
-#Preview("Busy backdrop, dark, tint off") {
-    HubRootPreview(state: .preview(tab: .files, glassTint: false), busyBackdrop: true)
-        .preferredColorScheme(.dark)
-}
-
-#Preview("Busy backdrop, light, Increase Contrast") {
-    HubRootPreview(state: .preview(tab: .apps, increaseContrast: true), busyBackdrop: true)
+#Preview("Busy backdrop, light, moved") {
+    HubRootPreview(state: .preview(tab: .apps, moved: true), busyBackdrop: true)
         .preferredColorScheme(.light)
 }
 
