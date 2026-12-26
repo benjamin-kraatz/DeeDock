@@ -171,7 +171,7 @@ actor FakeIndexReader: LookoutIndexSearching {
 /// takes milliseconds here can wait seconds for a thread. It only bounds a test that's really stuck; a passing test
 /// returns as soon as its condition holds. Polling starts every 2 ms and backs off to every 50 ms, so dozens of
 /// waiting tests don't keep the main actor busy with checks.
-@MainActor func eventually(timeout: Duration = .seconds(30), _ condition: () async -> Bool) async -> Bool {
+@MainActor func eventually(timeout: Duration = .seconds(120), _ condition: () async -> Bool) async -> Bool {
     let deadline = ContinuousClock.now + timeout
     var pause = Duration.milliseconds(2)
     while ContinuousClock.now < deadline {
