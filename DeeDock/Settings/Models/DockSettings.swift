@@ -103,6 +103,9 @@ struct DockSettings: Codable, Equatable {
     /// Shows the hovered app's current CPU, memory, and network in Window Peek. Shared across displays and opt-in.
     /// Nothing is stored. Network is read from a private interface only while a Peek is open.
     var windowPeekResourcesEnabled: Bool = false
+    /// Screens captured window previews on-device and covers windows that look sensitive in Window Peek and Hub Windows.
+    /// Shared across displays and off by default.
+    var windowPeekHideSensitiveEnabled: Bool = false
     var windowPeekSize: WindowPeekSize = .medium
     var windowPeekLayout: WindowPeekLayout = .grid
     var windowPeekStyle: WindowPeekStyle = .glass
@@ -209,7 +212,7 @@ extension DockSettings {
         case launcherPosition, appVisibility, secondaryDisplayAppsOnly, showShelf, showNotificationFeed, notificationFeedClearsOnClose, showSessionCapsules, showTrash, confirmBeforeEmptyingTrash, tooltipPreset
         case groupTileMenus
         case showVolumes, showDiskImages, showNetworkVolumes, showTimeMachineVolumes, confirmBeforeEjectingDisks
-        case windowPeekEnabled, windowPeekSplitEnabled, windowPeekEnlargeEnabled, windowPeekResourcesEnabled
+        case windowPeekEnabled, windowPeekSplitEnabled, windowPeekEnlargeEnabled, windowPeekResourcesEnabled, windowPeekHideSensitiveEnabled
         case windowPeekSize, windowPeekLayout, windowPeekStyle
         case windowPeekIncludeMinimized, windowPeekIncludeUntitled, windowPeekHoverDelay
         case windowMarkupFormat, windowMarkupSearchEngine, windowMarkupFolder
@@ -258,6 +261,7 @@ extension DockSettings {
         windowPeekSplitEnabled = try values.decodeIfPresent(Bool.self, forKey: .windowPeekSplitEnabled) ?? false
         windowPeekEnlargeEnabled = try values.decodeIfPresent(Bool.self, forKey: .windowPeekEnlargeEnabled) ?? false
         windowPeekResourcesEnabled = try values.decodeIfPresent(Bool.self, forKey: .windowPeekResourcesEnabled) ?? false
+        windowPeekHideSensitiveEnabled = try values.decodeIfPresent(Bool.self, forKey: .windowPeekHideSensitiveEnabled) ?? false
         windowPeekSize = try values.decodeIfPresent(WindowPeekSize.self, forKey: .windowPeekSize) ?? .medium
         windowPeekLayout = try values.decodeIfPresent(WindowPeekLayout.self, forKey: .windowPeekLayout) ?? .grid
         windowPeekStyle = try values.decodeIfPresent(WindowPeekStyle.self, forKey: .windowPeekStyle) ?? .glass

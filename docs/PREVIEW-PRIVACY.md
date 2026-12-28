@@ -1,6 +1,8 @@
 # Sensitive window previews
 
-Window Peek and Hub Windows show the app icon until they have classified the captured frame. DOKK covers a sensitive result. Click **Show preview** or select the window and press **Option-R**. Click the crossed-out eye or press **Option-R** again to cover it. The reveal expires on a window switch, refresh, or close. A missing capture or failed classification shows the app icon and **Preview unavailable**.
+Sensitive preview hiding is optional and off by default. Turn on **Hide sensitive windows** in **Settings → Features → Window Peek** (`windowPeekHideSensitiveEnabled`, shared across displays) to enable it. While it is off, Window Peek and Hub Windows show captured frames directly without running the classifier.
+
+When it is on, Window Peek and Hub Windows show the app icon until they have classified the captured frame. DOKK covers a sensitive result. Click **Show preview** or select the window and press **Option-R**. Click the crossed-out eye or press **Option-R** again to cover it. The reveal expires on a window switch, refresh, or close. A missing capture or failed classification shows the app icon and **Preview unavailable**.
 
 Window Peek uses session-scoped window tokens. It joins Accessibility and ScreenCaptureKit windows by process, title, and frame, and uses ScreenCaptureKit metadata when Accessibility is unavailable. Cards request one-shot captures as they enter view. A window action can replace a card and request another capture. Hub Windows uses window-server numbers tied to its discovery session and discards previous frames when it rediscovers windows.
 

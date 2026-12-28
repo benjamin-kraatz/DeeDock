@@ -456,11 +456,14 @@ final class WindowPeekEnlargeController {
     private func requestDetail(for card: WindowPeekCard, exhibit: WindowPeekExhibit, pixels: CGSize) {
         let window = card.window
         guard !window.isMinimized else { return }
+        let hideSensitive = peek?.state.settings.windowPeekHideSensitiveEnabled ?? false
         captureTask = Task { @MainActor [weak self, thumbnails, classifier] in
             let image = await thumbnails.capture(window, fittingPixels: pixels)
             guard let self, !Task.isCancelled, staged === exhibit else { return }
             guard let image else { captureTask = nil; return }
-            let preview = await ClassifiedWindowPreview.classify(image, using: classifier)
+            let preview = hideSensitive
+                ? await ClassifiedWindowPreview.classify(image, using: classifier)
+                : ClassifiedWindowPreview.unchecked(image)
             guard !Task.isCancelled, staged === exhibit, let state = peek?.state,
                   state.cards.contains(where: { $0.captureRevision == card.captureRevision }) else { return }
             captureTask = nil

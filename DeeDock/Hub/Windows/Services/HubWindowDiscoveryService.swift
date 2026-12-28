@@ -54,13 +54,17 @@ actor HubWindowDiscoveryService {
         HubWindowDiscovery(windows: [], access: HubWindowAccess(windows: false, thumbnails: false), sessionID: session)
     }
 
-    /// Captures and classifies the window resolved by `session`. Returns nil if discovery replaced it.
-    func thumbnail(_ number: CGWindowID, fittingPixels pixels: CGSize, session: UUID) async -> ClassifiedWindowPreview? {
+    /// Captures the window resolved by `session`, classifying it on-device when `hideSensitive` is true.
+    /// Returns nil if discovery replaced it.
+    func thumbnail(_ number: CGWindowID, fittingPixels pixels: CGSize, session: UUID,
+                   hideSensitive: Bool) async -> ClassifiedWindowPreview? {
         guard sessionID == session, let window = shareable[number] else { return nil }
         do {
             let image = try await WindowScreenshot.capture(window, fittingPixels: pixels)
             guard sessionID == session, !Task.isCancelled else { return nil }
-            let preview = await ClassifiedWindowPreview.classify(image, using: CoreMLWindowPreviewClassifier.shared)
+            let preview = hideSensitive
+                ? await ClassifiedWindowPreview.classify(image, using: CoreMLWindowPreviewClassifier.shared)
+                : ClassifiedWindowPreview.unchecked(image)
             return sessionID == session && !Task.isCancelled ? preview : nil
         } catch is CancellationError {
             return nil

@@ -92,6 +92,12 @@ final class HubWindowsModel: HubTabModel {
 
     // MARK: Dependencies and owned work
 
+    /// Whether captured thumbnails are screened on-device and covered when they look sensitive.
+    /// Off by default; wired to shared settings by `DockCoordinator`.
+    @ObservationIgnored var hideSensitivePreviews: () -> Bool = { false }
+    /// Tracks the value active during the current capture session so toggling the setting refreshes
+    /// an already-open Windows tab without responding to unrelated settings edits.
+    @ObservationIgnored private var activeHideSensitivePreviews = false
     @ObservationIgnored private let source: any HubWindowsSource
     @ObservationIgnored private let openAccessibilitySettingsAction: @MainActor () -> Void
     @ObservationIgnored private let openScreenRecordingSettingsAction: @MainActor () -> Void
@@ -228,10 +234,17 @@ final class HubWindowsModel: HubTabModel {
                                               order: orderedItems.map(\.id), frames: cardFrames)
     }
 
+    /// Re-captures thumbnails when the user toggles sensitive-preview hiding while the tab is open.
+    func privacySettingDidChange() {
+        guard shell != nil, hideSensitivePreviews() != activeHideSensitivePreviews else { return }
+        refresh()
+    }
+
     // MARK: Discovery
 
     /// Clears previews before rediscovery so a recycled window-server number cannot inherit a frame.
     private func refresh() {
+        activeHideSensitivePreviews = hideSensitivePreviews()
         discovery?.cancel()
         cancelCaptures()
         previews = [:]
@@ -295,11 +308,12 @@ final class HubWindowsModel: HubTabModel {
 
     private func pumpCaptures() {
         guard let sessionID else { return }
-        let source = source, generation = generation
+        let source = source, generation = generation, hideSensitive = activeHideSensitivePreviews
         while captures.count < Self.thumbnailConcurrency, !captureQueue.isEmpty {
             let (number, pixels) = captureQueue.removeFirst()
             captures[number] = Task { [weak self] in
-                let image = await source.thumbnail(number, fittingPixels: pixels, session: sessionID)
+                let image = await source.thumbnail(number, fittingPixels: pixels, session: sessionID,
+                                                   hideSensitive: hideSensitive)
                 guard let self, !Task.isCancelled, self.generation == generation else { return }
                 self.captures[number] = nil
                 if let image { self.previews[number] = image }

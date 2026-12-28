@@ -397,6 +397,7 @@ final class DockCoordinator {
             if self?.settings.value.groupTileMenus == false { self?.discovery.markUsed(.groupedTileMenus) }
             self?.configureVolumeReads()
             self?.scheduleShelfSemanticWarmup()
+            self?.hub.windows.privacySettingDidChange()
             self?.refreshPanels()
         }
         displayService.didChange = { [weak self] in
@@ -919,6 +920,9 @@ final class DockCoordinator {
     private func configureHub() {
         // The Lookout status chip opens Lookout's section; the view that calls this opens the window itself.
         hub.files.onOpenLookoutSettings = { [weak self] in self?.settingsLookoutRequest = true }
+        hub.windows.hideSensitivePreviews = { [weak self] in
+            self?.settings.value.windowPeekHideSensitiveEnabled ?? false
+        }
         let launcher = hub.apps.launcher
         launcher.fileActions.configure(destinations: fileDestinations, actions: actionTiles, catalog: catalog)
         configureLauncherSearch(launcher)

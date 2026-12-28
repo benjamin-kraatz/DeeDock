@@ -28,6 +28,11 @@ nonisolated struct ClassifiedWindowPreview: Sendable {
         return Self(image: image, decision: decision)
     }
 
+    /// Marks a captured frame clear directly when sensitive-preview hiding is turned off.
+    static func unchecked(_ image: CGImage) -> Self {
+        Self(image: image, decision: .clear)
+    }
+
     fileprivate var revealableImage: CGImage? { decision == .sensitive ? image : nil }
 }
 

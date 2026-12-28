@@ -114,6 +114,72 @@ struct WindowPreviewPrivacyTests {
         #expect(reopened.cards.allSatisfy { $0.preview == nil })
     }
 
+    @Test("Sensitive preview hiding defaults to off, migrates existing settings to off, and survives presets")
+    func settingsMigration() throws {
+        let encoder = JSONEncoder()
+        let decoder = JSONDecoder()
+        var settings = DockSettings.defaults
+        #expect(!settings.windowPeekHideSensitiveEnabled)
+        settings.windowPeekHideSensitiveEnabled = true
+        let data = try encoder.encode(settings)
+        #expect(try decoder.decode(DockSettings.self, from: data).windowPeekHideSensitiveEnabled)
+        #expect(DockSettingsOverrides().resolving(settings).windowPeekHideSensitiveEnabled)
+        var legacy = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        legacy.removeValue(forKey: "windowPeekHideSensitiveEnabled")
+        let migrated = try decoder.decode(DockSettings.self, from: JSONSerialization.data(withJSONObject: legacy))
+        #expect(!migrated.windowPeekHideSensitiveEnabled)
+        #expect(!DockSettingsOverrides().resolving(migrated).windowPeekHideSensitiveEnabled)
+        for preset in WindowPeekPreset.allCases {
+            var candidate = settings
+            preset.apply(to: &candidate)
+            #expect(candidate.windowPeekHideSensitiveEnabled)
+        }
+    }
+
+    @Test("Unchecked frames are immediately clear with no reveal control")
+    func uncheckedFrame() throws {
+        let state = makePeek().state
+        let preview = ClassifiedWindowPreview.unchecked(try image())
+        #expect(preview.decision == .clear)
+        #expect(preview.clearedImage != nil)
+        state.applyPreview(preview, to: state.cards[0])
+        #expect(state.cards[0].thumbnail != nil)
+        #expect(!state.cards[0].previewUnavailable)
+        #expect(state.previewControl(for: state.cards[0]) == nil)
+    }
+
+    @Test("Hub Windows passes the privacy setting to thumbnail capture and refreshes when toggled while open")
+    func hubWindowsPrivacyToggle() async throws {
+        let sample = try image()
+        let source = RecordingHubWindowsSource(image: sample)
+        let model = HubWindowsModel(source: source, openAccessibilitySettings: {}, openScreenRecordingSettings: {})
+        var hideSensitive = false
+        model.hideSensitivePreviews = { hideSensitive }
+        let shell = StubHubShell()
+
+        model.hubTabDidAppear(shell: shell)
+        await source.waitForCaptureCount(1)
+        #expect(source.hideSensitiveFlags == [false])
+
+        // An unrelated settings change must not trigger a rediscovery.
+        model.privacySettingDidChange()
+        await Task.yield()
+        #expect(source.discoverCount == 1)
+
+        // Turning privacy on while the tab is open refreshes and re-captures with hideSensitive = true.
+        hideSensitive = true
+        model.privacySettingDidChange()
+        await source.waitForCaptureCount(2)
+        #expect(source.hideSensitiveFlags == [false, true])
+
+        // Once the tab disappears, toggling the setting does not refresh.
+        model.hubTabDidDisappear(.closed)
+        hideSensitive = false
+        model.privacySettingDidChange()
+        await Task.yield()
+        #expect(source.discoverCount == 2)
+    }
+
     @Test("The bundled Core ML model produces a sensitive confidence score")
     func bundledModel() throws {
         let url = try #require(Bundle.main.url(forResource: "SensitiveWindowPreview", withExtension: "mlmodelc"))
@@ -183,5 +249,59 @@ private actor SuspendedPreviewClassifier: WindowPreviewClassifying {
     func finish(_ decision: WindowPreviewDecision) {
         result?.resume(returning: decision)
         result = nil
+    }
+}
+
+@MainActor
+private final class StubHubShell: HubShell {
+    func close() {}
+    func select(_ tab: HubTab) {}
+    func focusSearchField() {}
+    func focusContent() {}
+}
+
+@MainActor
+private final class RecordingHubWindowsSource: HubWindowsSource {
+    private let image: CGImage
+    private(set) var discoverCount = 0
+    private(set) var hideSensitiveFlags: [Bool] = []
+    private var captureWaiter: (target: Int, continuation: CheckedContinuation<Void, Never>)?
+
+    init(image: CGImage) { self.image = image }
+
+    func runningApps() -> [HubRunningApp] {
+        [HubRunningApp(
+            app: HubRunningAppSnapshot(id: "test.app", name: "Test", processIdentifier: 42, isHidden: false, isActive: true),
+            icon: NSImage(size: CGSize(width: 16, height: 16)))]
+    }
+
+    func discover(apps: [HubRunningAppSnapshot]) async -> HubWindowDiscovery {
+        discoverCount += 1
+        let window = HubDiscoveredWindow(
+            id: UUID(), appID: "test.app", processIdentifier: 42, title: "Main",
+            frame: CGRect(x: 0, y: 0, width: 800, height: 500), state: .visible,
+            token: nil, captureID: 101, stackOrder: 0)
+        return HubWindowDiscovery(windows: [window], access: HubWindowAccess(windows: true, thumbnails: true),
+                                  sessionID: UUID())
+    }
+
+    func thumbnail(_ number: CGWindowID, fittingPixels pixels: CGSize, session: UUID,
+                   hideSensitive: Bool) async -> ClassifiedWindowPreview? {
+        hideSensitiveFlags.append(hideSensitive)
+        if let waiter = captureWaiter, hideSensitiveFlags.count >= waiter.target {
+            captureWaiter = nil
+            waiter.continuation.resume()
+        }
+        return ClassifiedWindowPreview.unchecked(image)
+    }
+
+    func activate(_ window: HubDiscoveredWindow) async {}
+    func end(session: UUID) async {}
+
+    func waitForCaptureCount(_ count: Int) async {
+        guard hideSensitiveFlags.count < count else { return }
+        await withCheckedContinuation { continuation in
+            captureWaiter = (count, continuation)
+        }
     }
 }

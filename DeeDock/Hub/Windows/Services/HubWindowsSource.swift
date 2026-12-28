@@ -21,8 +21,10 @@ protocol HubWindowsSource: AnyObject {
     func discover(apps: [HubRunningAppSnapshot]) async -> HubWindowDiscovery
 
     /// Captures one window fitted into `pixels`, or nil when it is gone, protected, or Screen
-    /// Recording is off. Runs off the main actor.
-    func thumbnail(_ number: CGWindowID, fittingPixels pixels: CGSize, session: UUID) async -> ClassifiedWindowPreview?
+    /// Recording is off. When `hideSensitive` is true, runs on-device sensitive-content detection.
+    /// Runs off the main actor.
+    func thumbnail(_ number: CGWindowID, fittingPixels pixels: CGSize, session: UUID,
+                   hideSensitive: Bool) async -> ClassifiedWindowPreview?
 
     /// Brings `window` forward: unhides its app, unminimizes it, and raises the exact window when
     /// Accessibility allows, otherwise activates its app.
@@ -52,8 +54,9 @@ final class LiveHubWindowsSource: HubWindowsSource {
         await service.discover(apps: apps)
     }
 
-    func thumbnail(_ number: CGWindowID, fittingPixels pixels: CGSize, session: UUID) async -> ClassifiedWindowPreview? {
-        await service.thumbnail(number, fittingPixels: pixels, session: session)
+    func thumbnail(_ number: CGWindowID, fittingPixels pixels: CGSize, session: UUID,
+                   hideSensitive: Bool) async -> ClassifiedWindowPreview? {
+        await service.thumbnail(number, fittingPixels: pixels, session: session, hideSensitive: hideSensitive)
     }
 
     func activate(_ window: HubDiscoveredWindow) async {
