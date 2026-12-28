@@ -461,7 +461,9 @@ final class WindowPeekCoordinator {
                     controller?.state.applyPreview(nil, to: request)
                     continue
                 }
-                let preview = await ClassifiedWindowPreview.classify(image, using: previewClassifier)
+                let preview = settings.windowPeekHideSensitiveEnabled
+                    ? await ClassifiedWindowPreview.classify(image, using: previewClassifier)
+                    : ClassifiedWindowPreview.unchecked(image)
                 guard !Task.isCancelled,
                       WindowPeekLifecycle.acceptsResult(expected: currentGeneration, current: generation),
                       let state = controller?.state else { return }

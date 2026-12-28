@@ -35,6 +35,10 @@ struct WindowPeekSettingsPane: View {
                     .disabled(!settings.windowPeekEnabled)
             }
             WindowMarkupSettingsCard(source: source, disabled: !settings.windowPeekEnabled)
+            SettingsCard(title: .windowPeekPrivacyTitle, footnote: .windowPeekPrivacyHelp) {
+                SettingsToggleRow(title: .windowPeekHideSensitiveEnabled,
+                                  isOn: source.binding(\.windowPeekHideSensitiveEnabled))
+            }
             SettingsCard(title: .windowPeekDesignTitle) {
                 SettingsPickerRow(title: .windowPeekSize,
                                   options: WindowPeekSize.settingsOptions,

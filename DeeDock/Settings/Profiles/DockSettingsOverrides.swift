@@ -146,6 +146,7 @@ struct DockSettingsOverrides: Codable, Equatable {
         result.windowPeekSplitEnabled = defaults.windowPeekSplitEnabled
         result.windowPeekEnlargeEnabled = defaults.windowPeekEnlargeEnabled
         result.windowPeekResourcesEnabled = defaults.windowPeekResourcesEnabled
+        result.windowPeekHideSensitiveEnabled = defaults.windowPeekHideSensitiveEnabled
         result.windowPeekSize = defaults.windowPeekSize
         result.windowPeekLayout = defaults.windowPeekLayout
         result.windowPeekStyle = defaults.windowPeekStyle
