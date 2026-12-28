@@ -33960,13 +33960,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Funktionen Kapseln Zwischenstand fortsetzen Apple Intelligence Vision OCR Ablage Dateien Ablegen Stapel Papierkorb leeren bestätigen Window Peek Vorschau Vorschaubilder vertraulich sensibel verdecken Privatsphäre Berechtigungen Bedienungshilfen Bildschirmaufnahme Chronik Verlauf Zeitleiste lokal Sitzung anheften Seifenblasen Effekt klicken anheften ablegen"
+            "value" : "Funktionen Kapseln Zwischenstand fortsetzen Apple Intelligence Vision OCR Ablage Dateien Ablegen Stapel Papierkorb leeren bestätigen Window Peek Vorschau Vorschaubilder Vorschau anzeigen Vertrauliche Vorschauen Vertrauliche Fenster verdecken sensibel Privatsphäre Berechtigungen Bedienungshilfen Bildschirmaufnahme Chronik Verlauf Zeitleiste lokal Sitzung anheften Seifenblasen Effekt klicken anheften ablegen"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "features session capsules checkpoint continue resume apple intelligence vision ocr shelf staging tray drop stack trash bin empty confirm window peek preview thumbnails sensitive hide cover permissions accessibility screen recording capture timeline history scrub local pin session privacy soap bubble pin drop click pop"
+            "value" : "features session capsules checkpoint continue resume apple intelligence vision ocr shelf staging tray drop stack trash bin empty confirm window peek preview thumbnails show preview sensitive previews hide sensitive windows cover permissions accessibility screen recording capture timeline history scrub local pin session privacy soap bubble pin drop click pop"
           }
         }
       }
@@ -47137,13 +47137,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Prüft Fenstervorschauen in Window Peek und im Tab „Fenster“ des Hubs vollständig auf deinem Mac und verdeckt Fenster, die vertraulich aussehen, etwa Anmeldedialoge, Einmalcodes oder private Chats. Mit „Vorschau anzeigen“ oder ⌥R deckst du eine Vorschau vorübergehend auf. Die Erkennung kann auch gewöhnliche Fenster treffen."
+            "value" : "Prüft Fenstervorschauen in Window Peek und im Tab „Fenster“ des Hubs vollständig auf deinem Mac und verdeckt Fenster, die vertraulich aussehen, etwa Anmeldedialoge, Einmalcodes oder private Chats. Mit „Vorschau anzeigen“ oder ⌥R deckst du eine Vorschau vorübergehend auf. Die Erkennung kann auch gewöhnliche Fenster treffen oder vertrauliche übersehen."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Checks window previews in Window Peek and the Hub's Windows tab on your Mac and covers windows that look sensitive, such as sign-in dialogs, one-time codes, or private chats. Click “Show preview” or press ⌥R to reveal a preview temporarily. Detection can also hide ordinary windows."
+            "value" : "Checks window previews in Window Peek and the Hub's Windows tab on your Mac and covers windows that look sensitive, such as sign-in dialogs, one-time codes, or private chats. Click “Show preview” or press ⌥R to reveal a preview temporarily. Detection can hide ordinary windows or miss sensitive ones."
           }
         }
       }
